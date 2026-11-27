@@ -17,6 +17,11 @@ const CustomerList = lazy(() =>
 const TrainerList = lazy(() =>
   import('@/pages/trainers/TrainerList').then((m) => ({ default: m.TrainerList })),
 );
+const DeviceRequests = lazy(() =>
+  import('@/pages/device-requests/DeviceRequests').then((m) => ({
+    default: m.DeviceRequests,
+  })),
+);
 const BranchList = lazy(() =>
   import('@/pages/branches/BranchList').then((m) => ({ default: m.BranchList })),
 );
@@ -92,6 +97,12 @@ export const AppRouter = () =>
             {
               element: <ProtectedRoute permission="trainers" />,
               children: [{ path: '/trainers', element: withSuspense(<TrainerList />) }],
+            },
+            {
+              element: <ProtectedRoute permission="trainers" />,
+              children: [
+                { path: '/device-requests', element: withSuspense(<DeviceRequests />) },
+              ],
             },
             {
               element: <ProtectedRoute permission="branches" />,

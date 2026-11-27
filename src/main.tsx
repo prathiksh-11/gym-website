@@ -21,6 +21,7 @@ const ADMIN_PREFIXES = [
   '/dashbaord',
   '/customers',
   '/trainers',
+  '/device-requests',
   '/branches',
   '/subscriptions',
   '/sessions',

@@ -26,6 +26,11 @@ export const ENDPOINTS = {
     APPROVE: (id: string) => `/payment/cash-order/${id}/approve`,
     REJECT: (id: string) => `/payment/cash-order/${id}/reject`,
   },
+  DEVICE_REQUESTS: {
+    LIST: '/device-requests/list',
+    APPROVE: '/device-requests/approve',
+    REJECT: '/device-requests/reject',
+  },
   COUPONS: {
     ROOT: '/getcoupons',
     CREATE: '/addcoupon',

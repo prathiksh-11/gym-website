@@ -9219,3 +9219,89 @@ html[data-theme='dark'] .ant-table-tbody > tr:hover > td,
   box-shadow: 0 16px 40px rgba(22, 24, 31, 0.09) !important;
 }
 
+
+/* —— Device requests (reuses .coupon layout classes) —— */
+.devreq-status--pending {
+  background: var(--admin-blush);
+  color: var(--admin-orange);
+}
+.devreq-status--approved {
+  background: #e6f4ea;
+  color: #1e8e3e;
+}
+.devreq-status--rejected {
+  background: #fdeaea;
+  color: #d93025;
+}
+.devreq-status--cancelled {
+  background: #f4f5f7;
+  color: #8b919c;
+}
+.devreq-person {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+.devreq-avatar {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--admin-orange);
+  background: var(--admin-blush);
+}
+.devreq-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  background: #f4f5f7;
+  color: var(--admin-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.devreq-device {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.22rem 0.5rem;
+  border-radius: 8px;
+  background: var(--admin-blush);
+  color: var(--admin-orange);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.74rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+.devreq-device--old {
+  background: #f4f5f7;
+  color: #5c6370;
+}
+.devreq-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.devreq-decision strong {
+  display: block;
+  font-size: 0.86rem;
+  color: var(--admin-ink);
+}
+.devreq-decision span {
+  font-size: 0.76rem;
+  color: var(--admin-muted);
+}
+.devreq-reason {
+  margin-top: 0.2rem;
+  font-size: 0.76rem;
+  color: #d93025;
+}
+@media (max-width: 900px) {
+  .devreq-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

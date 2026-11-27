@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import {
   CheckOutlined,
   DeleteOutlined,
@@ -54,6 +55,7 @@ const isCashPaymentNotification = (item: AdminNotification) => {
 
 export const NotificationsPage = () => {
   const { message } = App.useApp();
+  const navigate = useNavigate();
   const [form] = Form.useForm<SendFormValues>();
   const target = Form.useWatch('target', form) as NotificationSendTarget | undefined;
   const [filter, setFilter] = useState<InboxFilter>('all');
@@ -152,6 +154,9 @@ export const NotificationsPage = () => {
     }
     if (isCashPaymentNotification(item)) {
       window.dispatchEvent(new Event(CASH_PAYMENT_REOPEN_EVENT));
+    }
+    if (String(item.type || '').toLowerCase() === 'device_change_request') {
+      navigate('/device-requests');
     }
   };
 
