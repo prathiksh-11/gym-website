@@ -6,6 +6,7 @@ interface BackendActivityUser {
   user_id: number | string;
   name: string;
   mobile?: string | null;
+  branch_names?: string[] | null;
   last_active: string;
   status: UserActivitySession['status'];
 }
@@ -26,6 +27,7 @@ const mapSession = (row: BackendActivityUser): UserActivitySession => ({
   userId: String(row.user_id),
   name: row.name,
   mobile: row.mobile ?? undefined,
+  branchNames: row.branch_names ?? undefined,
   lastActive: row.last_active,
   status: row.status,
 });

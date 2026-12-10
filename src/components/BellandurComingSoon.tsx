@@ -103,17 +103,17 @@ export default function BellandurComingSoon() {
           <h2 className="font-display text-3xl sm:text-5xl md:text-6xl lg:text-[3.75rem] font-black text-zinc-950 tracking-tight leading-[1.12] mb-5">
             Your “I’ll start Monday” era{' '}
             <span className="block sm:inline text-transparent bg-clip-text bg-gradient-to-r from-[#ff5000] via-[#ff6a1f] to-[#ff8c56]">
-              is officially under threat. 🙂
+              is officially over. 🙂
             </span>
           </h2>
 
           {/* Subheading Statement */}
           <div className="space-y-1.5 text-base sm:text-xl md:text-2xl text-zinc-700 font-medium max-w-3xl mx-auto leading-snug">
             <p>
-              Because <span className="font-extrabold text-zinc-950 underline decoration-[#ff5000] decoration-2 underline-offset-4">Game On Fitness Luxury Club</span> is coming.
+              Because <span className="font-extrabold text-zinc-950 underline decoration-[#ff5000] decoration-2 underline-offset-4">Game On Fitness Luxury Club</span> is now open.
             </p>
             <p className="text-sm sm:text-base md:text-lg text-zinc-500 font-normal">
-              And we're not exactly coming quietly.
+              And we are open now. Come say hi!
             </p>
           </div>
 
@@ -155,7 +155,7 @@ export default function BellandurComingSoon() {
               <div className="absolute top-3 left-3 sm:top-5 sm:left-5 flex flex-wrap items-center gap-2 pointer-events-none">
                 <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#ff5000] text-white text-[11px] sm:text-xs font-black uppercase tracking-wider shadow-lg">
                   <Sparkles size={12} className="fill-white" />
-                  Coming Soon
+                  We Are Open Now
                 </div>
                 <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/90 backdrop-blur-md border border-white/40 text-zinc-900 text-[11px] sm:text-xs font-bold shadow-md">
                   <MapPin size={13} className="text-[#ff5000]" />

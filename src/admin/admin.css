@@ -9181,6 +9181,12 @@ html[data-theme='dark'] .ant-table-tbody > tr:hover > td,
   min-width: 220px;
 }
 
+.coupon__user-cell,
+.coupon__mobile,
+.coupon__last-active {
+  white-space: nowrap;
+}
+
 .coupon__user-cell {
   display: flex;
   align-items: center;

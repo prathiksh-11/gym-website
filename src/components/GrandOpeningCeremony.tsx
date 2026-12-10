@@ -245,7 +245,7 @@ export default function GrandOpeningCeremony() {
               <div className="space-y-5 sm:space-y-6">
                 <div className={curtainsOpen ? 'go-reveal-2' : ''}>
                   <p className="text-[11px] font-bold uppercase tracking-[0.35em] text-[#ff5000] mb-3">
-                    Opening Nov 15 · Bellandur
+                    We Are Open Now · Bellandur
                   </p>
                   <h3 className="font-display text-[2rem] sm:text-4xl lg:text-[2.6rem] font-black text-[#2a1410] leading-[1.08] tracking-tight mb-4">
                     Dear Bellandur,

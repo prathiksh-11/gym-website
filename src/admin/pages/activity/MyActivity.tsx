@@ -6,7 +6,7 @@ import relativeTime from 'dayjs/plugin/relativeTime';
 import { Activity, Calendar, Phone } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { PageSkeleton } from '@/components/common';
+import { BranchCell, PageSkeleton } from '@/components/common';
 import { PAGE_SIZE_OPTIONS } from '@/constants';
 import { useMyActivity } from '@/hooks/useMyActivity';
 import { useTableParams } from '@/hooks/useTableParams';
@@ -103,6 +103,7 @@ export const MyActivity = () => {
       title: 'Name',
       dataIndex: 'name',
       key: 'name',
+      width: 240,
       render: (name: string) => (
         <div className="coupon__user-cell">
           <span className="coupon__avatar">{initials(name)}</span>
@@ -117,6 +118,7 @@ export const MyActivity = () => {
       title: 'Mobile',
       dataIndex: 'mobile',
       key: 'mobile',
+      width: 150,
       render: (mobile?: string) => (
         <span className="coupon__mobile">
           <Phone size={14} />
@@ -125,9 +127,17 @@ export const MyActivity = () => {
       ),
     },
     {
+      title: 'Branch',
+      dataIndex: 'branchNames',
+      key: 'branchNames',
+      width: 320,
+      render: (names?: string[]) => <BranchCell names={names} />,
+    },
+    {
       title: 'Last Active',
       dataIndex: 'lastActive',
       key: 'lastActive',
+      width: 220,
       render: (value: string) => (
         <div className="coupon__last-active">
           <span>
@@ -142,6 +152,7 @@ export const MyActivity = () => {
       title: 'Status',
       dataIndex: 'status',
       key: 'status',
+      width: 130,
       render: (status: UserActivitySession['status']) => (
         <Tag color={statusColor(status)}>
           {status === 'online' ? '🟢 ' : ''}
@@ -210,7 +221,7 @@ export const MyActivity = () => {
             pageSizeOptions: PAGE_SIZE_OPTIONS.map(String),
             onChange: (page, pageSize) => setPage(page, pageSize),
           }}
-          scroll={{ x: 760 }}
+          scroll={{ x: 1120 }}
         />
       </div>
     </div>

@@ -8,6 +8,7 @@ export interface DeviceRequest {
   trainerId: number;
   trainerName: string;
   trainerMobile: string;
+  branchIds: number[] | null;
   requestType: 'initial' | 'change';
   existingDeviceId: string | null;
   requestedDeviceId: string;

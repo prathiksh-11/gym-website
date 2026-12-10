@@ -120,7 +120,7 @@ import KasavanahalliTrainerSamrat from '../assets/KASAVANAHALLI/kasavanahalli_tr
 import KasavanahalliTrainerGirish from '../assets/KASAVANAHALLI/kasavanahalli_trainer_girish.png';
 
 // BELLANDUR (NEW BRANCH)
-import BellandurOpening from '../assets/BELLANDUR/bellandur_opening.png';
+import BellandurOpening from '../assets/BELLANDUR/bellandur_open_now.webp';
 
 import bannerimage from '../assets/bannerImage.jpeg';
 

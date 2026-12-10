@@ -9,7 +9,9 @@ import {
   deviceRequestApi,
   type DeviceRequest,
 } from '@/api/deviceRequest.api';
+import { BranchCell } from '@/components/common';
 import { PAGE_SIZE_OPTIONS } from '@/constants';
+import { useBranchesAll } from '@/hooks/useBranches';
 import { formatDateTime } from '@/utils/format';
 
 type Filter = 'pending' | 'approved' | 'rejected' | 'all';
@@ -31,6 +33,14 @@ export const DeviceRequests = () => {
     queryFn: () => deviceRequestApi.list('all'),
     refetchInterval: 30000,
   });
+
+  const { data: branches = [] } = useBranchesAll();
+  const branchNames = useMemo(
+    () => new Map(branches.map((b) => [String(b.id), b.name])),
+    [branches],
+  );
+  const namesFor = (ids: DeviceRequest['branchIds']) =>
+    (ids ?? []).flatMap((id) => branchNames.get(String(id)) ?? []);
 
   const counts = useMemo(
     () => ({
@@ -88,6 +98,11 @@ export const DeviceRequests = () => {
           </div>
         </div>
       ),
+    },
+    {
+      title: 'Branch',
+      width: 260,
+      render: (_, r) => <BranchCell names={namesFor(r.branchIds)} />,
     },
     {
       title: 'Type',
@@ -257,7 +272,7 @@ export const DeviceRequests = () => {
             showSizeChanger: true,
             pageSizeOptions: PAGE_SIZE_OPTIONS.map(String),
           }}
-          scroll={{ x: 1000 }}
+          scroll={{ x: 1300 }}
         />
       </section>
 
