@@ -12,6 +12,8 @@ export const trainerService = {
   create: (payload: Omit<Trainer, 'id'>) => trainerApi.create(payload),
   update: (id: string, payload: Partial<Trainer>) =>
     trainerApi.update(id, payload),
+  setStatus: (id: string, status: 'active' | 'inactive') =>
+    trainerApi.setStatus(id, status),
   remove: (id: string) => trainerApi.remove(id),
   downloadSummaryReport: (params: {
     branchId?: number | string;

@@ -113,16 +113,17 @@ export const useTrainerMutations = () => {
     },
   });
 
-  const remove = useMutation({
-    mutationFn: (id: string) => trainerService.remove(id),
-    onSuccess: () => {
-      message.success('Employee deleted');
+  const setStatus = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: 'active' | 'inactive' }) =>
+      trainerService.setStatus(id, status),
+    onSuccess: (_data, { status }) => {
+      message.success(status === 'inactive' ? 'Employee disabled' : 'Employee enabled');
       invalidate();
     },
     onError: (error: { message?: string }) => {
-      message.error(error.message ?? 'Failed to delete employee');
+      message.error(error.message ?? 'Failed to change employee status');
     },
   });
 
-  return { create, update, remove };
+  return { create, update, setStatus };
 };
