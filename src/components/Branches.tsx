@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
+import { branchPath } from '../data/branches';
 import { useIntersectionObserver } from '../hooks/useIntersectionObserver';
 import { MapPin, ArrowUpRight, Navigation, LocateFixed } from 'lucide-react';
 import { IMAGES } from './image_constant';
@@ -106,11 +107,6 @@ function BranchCard({
   distance: number | null;
   isNearest: boolean;
 }) {
-  const openBranch = () => {
-    window.location.hash = `#branch/${branch.id}`;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
   const tagStyle =
     branch.tag === 'Luxury'
       ? 'bg-[#ff5000] text-white'
@@ -119,10 +115,10 @@ function BranchCard({
         : 'bg-[#fff0e8] text-[#e04800]';
 
   return (
-    <article
-      className={`reveal ${isVisible ? 'visible' : ''} group cursor-pointer`}
+    <Link
+      to={branchPath(branch.id)}
+      className={`reveal ${isVisible ? 'visible' : ''} group cursor-pointer block`}
       style={{ transitionDelay: `${index * 80}ms` }}
-      onClick={openBranch}
     >
       <div
         className={`relative h-full flex flex-col rounded-[1.75rem] overflow-hidden bg-white border transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[0_28px_60px_rgba(22,24,31,0.12)] ${
@@ -185,7 +181,7 @@ function BranchCard({
           </div>
         </div>
       </div>
-    </article>
+    </Link>
   );
 }
 
@@ -305,17 +301,13 @@ export default function Branches() {
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  window.location.hash = `#branch/${nearest.branch.id}`;
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
+              <Link
+                to={branchPath(nearest.branch.id)}
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#16181f] text-white text-sm font-semibold hover:bg-[#ff5000] transition-colors duration-300 shrink-0"
               >
                 View Details
                 <ArrowUpRight size={15} />
-              </button>
+              </Link>
             </div>
           )}
         </div>
@@ -338,7 +330,7 @@ export default function Branches() {
 
         <div className="mt-12 text-center">
           <Link
-            to="/locations"
+            to="/gyms"
             className="btn-premium-secondary inline-flex items-center gap-2 px-8 py-3.5 rounded-full text-sm font-semibold"
           >
             Explore All Locations
