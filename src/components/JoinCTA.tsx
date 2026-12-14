@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { useIntersectionObserver } from '../hooks/useIntersectionObserver';
 
 const APP_STORE_URL = 'https://apps.apple.com/app/id6773751865';

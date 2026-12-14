@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { IMAGES } from './image_constant';
-import { branchData } from './BranchDetail';
-import { MapPin, Navigation, X, ArrowRight, Sparkles, Award, Users } from 'lucide-react';
+import { BRANCH_SLUGS, branchData, branchMeta, branchPath } from '../data/branches';
+import { MapPin, Navigation, X, ArrowRight, Award, Users } from 'lucide-react';
 
 const rotatingWords = [
   'Stronger.',
@@ -11,26 +12,12 @@ const rotatingWords = [
   'The person you promised yourself.',
 ];
 
-const branchCoords: Record<string, { lat: number; lng: number }> = {
-  arekere: { lat: 12.9077, lng: 77.6176 },
-  'vijaya-bank-layout': { lat: 12.9165, lng: 77.6101 },
-  'btm-layout-1': { lat: 12.9135, lng: 77.6089 },
-  'btm-layout-2': { lat: 12.9142, lng: 77.6095 },
-  'wilson-garden': { lat: 12.9519, lng: 77.5944 },
-  vijayanagar: { lat: 12.9716, lng: 77.5375 },
-  akshayanagar: { lat: 12.9077, lng: 77.6317 },
-  'sarjapur-road': { lat: 12.9299, lng: 77.6838 },
-  kasavanahalli: { lat: 12.9014, lng: 77.6725 },
-};
-
-const branches = Object.entries(branchData)
-  .filter(([id]) => branchCoords[id])
-  .map(([id, data]) => ({
-    id,
-    name: data.name,
-    lat: branchCoords[id].lat,
-    lng: branchCoords[id].lng,
-  }));
+const branches = BRANCH_SLUGS.map((id) => ({
+  id,
+  name: branchData[id].name,
+  lat: branchMeta[id].lat,
+  lng: branchMeta[id].lng,
+}));
 
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 6371;
@@ -198,13 +185,13 @@ export default function Hero() {
             className={`section-ornament mb-6 ${loaded ? 'hero-fade-up' : 'opacity-0'}`}
             style={{ animationDelay: '0.15s' }}
           >
-            <span className="font-display italic text-base md:text-lg text-[#f0a8a2] tracking-wide drop-shadow-sm">
-              Game On Fitness
-            </span>
+            <h1 className="font-display italic text-base md:text-lg font-normal text-[#f0a8a2] tracking-wide drop-shadow-sm">
+              Game On Fitness · Gyms across Bengaluru
+            </h1>
           </div>
 
           {/* Animated Headline with Smooth Word Transition */}
-          <h1
+          <p
             className="font-display font-bold leading-[1.06] tracking-tight text-white mb-6"
             style={{ textShadow: '0 8px 40px rgba(0,0,0,0.4)' }}
           >
@@ -230,7 +217,7 @@ export default function Hero() {
                 {rotatingWords[wordIndex]}
               </span>
             </span>
-          </h1>
+          </p>
 
           {/* Accent Line with Shimmer */}
           <div
@@ -368,15 +355,12 @@ export default function Hero() {
                 </p>
               </div>
             </div>
-            <button
-              onClick={() => {
-                window.location.hash = `#branch/${nearestBranch.id}`;
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="w-full mt-3 py-2 rounded-xl bg-[#16181f] text-white text-xs font-bold hover:bg-[#ff5000] transition-all cursor-pointer"
+            <Link
+              to={branchPath(nearestBranch.id)}
+              className="block text-center w-full mt-3 py-2 rounded-xl bg-[#16181f] text-white text-xs font-bold hover:bg-[#ff5000] transition-all cursor-pointer"
             >
               View Details →
-            </button>
+            </Link>
           </div>
         </div>
       )}

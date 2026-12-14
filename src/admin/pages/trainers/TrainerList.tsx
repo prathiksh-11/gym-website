@@ -1,7 +1,6 @@
 import dayjs from 'dayjs';
 import {
   CalendarOutlined,
-  DeleteOutlined,
   DownloadOutlined,
   EditOutlined,
   EyeOutlined,
@@ -19,10 +18,12 @@ import {
   Form,
   Input,
   Modal,
+  Popconfirm,
   Progress,
   Select,
   Skeleton,
   Space,
+  Switch,
   Table,
   Tag,
   Tooltip,
@@ -42,7 +43,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { StatusBadge, PageSkeleton, confirmDelete } from '@/components/common';
+import { StatusBadge, PageSkeleton } from '@/components/common';
 import { PAGE_SIZE_OPTIONS, TRAINER_TYPE_OPTIONS, resolveTrainerType, trainerTypeLabel, trainerTypeTagColor } from '@/constants';
 import { useBranches } from '@/hooks/useBranches';
 import {
@@ -86,7 +87,7 @@ export const TrainerList = () => {
 
   const { data: allTrainers, isLoading: loadingAll } = useTrainersAll();
   const { data, isLoading } = useTrainers(params, branchNameById);
-  const { create, update, remove } = useTrainerMutations();
+  const { create, update, setStatus } = useTrainerMutations();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { data: details, isLoading: loadingDetails } = useTrainerDetails(selectedId);
@@ -432,6 +433,7 @@ export const TrainerList = () => {
                       {trainerTypeLabel(resolveTrainerType(record))}
                       {record.gender ? ` · ${record.gender}` : ''}
                     </small>
+                    {record.status === 'inactive' && <Tag color="error">Disabled</Tag>}
                   </div>
                 </div>
               ),
@@ -490,7 +492,7 @@ export const TrainerList = () => {
             {
               title: 'Actions',
               key: 'actions',
-              width: 150,
+              width: 180,
               render: (_, record) => (
                 <div onClick={(e) => e.stopPropagation()} style={{ display: 'flex', gap: '0.2rem', alignItems: 'center' }}>
                   <Tooltip title="Export Trainer Report">
@@ -517,20 +519,31 @@ export const TrainerList = () => {
                       aria-label={`Edit ${record.name}`}
                     />
                   </Tooltip>
-                  <Tooltip title="Delete Employee">
-                    <Button
-                      type="text"
-                      danger
-                      icon={<DeleteOutlined />}
-                      onClick={() =>
-                        confirmDelete({
-                          title: 'Delete employee?',
-                          onOk: () => remove.mutateAsync(record.id),
+                  {record.id !== String(user?.id) && (
+                    <Popconfirm
+                      title={record.status === 'inactive' ? 'Enable employee?' : 'Disable employee?'}
+                      description={
+                        record.status === 'inactive'
+                          ? 'They will be able to sign in again.'
+                          : 'They will be signed out and unable to sign in.'
+                      }
+                      okText={record.status === 'inactive' ? 'Enable' : 'Disable'}
+                      okButtonProps={{ danger: record.status !== 'inactive' }}
+                      onConfirm={() =>
+                        setStatus.mutateAsync({
+                          id: record.id,
+                          status: record.status === 'inactive' ? 'active' : 'inactive',
                         })
                       }
-                      aria-label={`Delete ${record.name}`}
-                    />
-                  </Tooltip>
+                    >
+                      <Switch
+                        size="small"
+                        checked={record.status !== 'inactive'}
+                        loading={setStatus.isPending && setStatus.variables?.id === record.id}
+                        aria-label={`${record.status === 'inactive' ? 'Enable' : 'Disable'} ${record.name}`}
+                      />
+                    </Popconfirm>
+                  )}
                 </div>
               ),
             },

@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router';
 import { Menu, X, ArrowUpRight } from 'lucide-react';
 
 const navLinks = [
   { label: 'Home', href: '/', type: 'route' as const },
   { label: 'About', href: '/about', type: 'route' as const },
-  { label: 'Locations', href: '/locations', type: 'route' as const },
+  { label: 'Locations', href: '/gyms', type: 'route' as const },
   { label: 'Careers', href: '/careers', type: 'route' as const },
   { label: 'App', href: '/download', type: 'route' as const },
   { label: 'Contact', href: '/contact', type: 'route' as const },
@@ -17,7 +17,6 @@ export default function Navbar() {
   const [hoveredLink, setHoveredLink] = useState('');
   const [mounted, setMounted] = useState(false);
   const location = useLocation();
-  const navigate = useNavigate();
 
   useEffect(() => {
     const t = setTimeout(() => setMounted(true), 60);
@@ -42,9 +41,8 @@ export default function Navbar() {
     setMenuOpen(false);
   }, [location.pathname]);
 
-  const handleNav = (link: (typeof navLinks)[0]) => {
+  const handleNav = () => {
     setMenuOpen(false);
-    navigate(link.href);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -72,17 +70,16 @@ export default function Navbar() {
                 : 'bg-white/75 shadow-[0_10px_40px_rgba(22,24,31,0.06)] border border-white/90 backdrop-blur-lg'
             }`}
           >
-            <button
-              onClick={() => {
-                navigate('/');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+            <Link
+              to="/"
+              aria-label="Game On Fitness home"
+              onClick={handleNav}
               className="flex items-center gap-2.5 group pl-1 flex-shrink-0"
             >
               <div className="relative">
                 <div className="absolute -inset-1 rounded-2xl bg-[#ff5000]/20 blur-md opacity-0 group-hover:opacity-100 transition-all duration-500" />
                 <img
-                  src="/logo.png"
+                  src="/logo-256.webp"
                   alt="Game On Fitness"
                   className="relative w-9 h-9 md:w-10 md:h-10 rounded-xl transition-transform duration-500 group-hover:scale-105 group-hover:rotate-[-3deg]"
                 />
@@ -93,16 +90,17 @@ export default function Navbar() {
                   Fitness
                 </span>
               </span>
-            </button>
+            </Link>
 
             <div className="hidden lg:flex items-center gap-1 bg-[#f7f8fb]/80 rounded-full p-1.5 border border-[rgba(22,24,31,0.04)]">
               {navLinks.map((link, i) => {
                 const active = isActive(link);
                 const isHovered = hoveredLink === link.href;
                 return (
-                  <button
+                  <Link
                     key={link.href}
-                    onClick={() => handleNav(link)}
+                    to={link.href}
+                    onClick={handleNav}
                     onMouseEnter={() => setHoveredLink(link.href)}
                     onMouseLeave={() => setHoveredLink('')}
                     className={`nav-link relative text-[13px] font-semibold px-3.5 py-2 rounded-full transition-all duration-300 ${
@@ -119,7 +117,7 @@ export default function Navbar() {
                       />
                     )}
                     <span className="relative z-10">{link.label}</span>
-                  </button>
+                  </Link>
                 );
               })}
             </div>
@@ -182,9 +180,10 @@ export default function Navbar() {
           <p className="font-display italic text-[#ff5000] text-sm mb-4">Navigate</p>
           <div className="space-y-1.5">
             {navLinks.map((link, i) => (
-              <button
+              <Link
                 key={link.href}
-                onClick={() => handleNav(link)}
+                to={link.href}
+                onClick={handleNav}
                 className={`mobile-nav-item flex w-full items-center justify-between text-left px-4 py-3.5 rounded-2xl text-lg font-display font-semibold transition-all duration-300 ${
                   isActive(link)
                     ? 'bg-[#fff0e8] text-[#e04800]'
@@ -201,7 +200,7 @@ export default function Navbar() {
                   size={16}
                   className={isActive(link) ? 'text-[#ff5000]' : 'text-[#c4c8d0]'}
                 />
-              </button>
+              </Link>
             ))}
           </div>
           <Link

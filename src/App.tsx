@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
+import { useNavigate } from 'react-router';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import BellandurComingSoon from './components/BellandurComingSoon';
@@ -10,14 +11,12 @@ import HomeTestimonials from './components/HomeTestimonials';
 import TrustSafety from './components/TrustSafety';
 import GoogleReviews from './components/GoogleReviews';
 import Branches from './components/Branches';
-import BranchDetail from './components/BranchDetail';
 import NewBeginning from './components/NewBeginning';
 import Momentum from './components/Momentum';
 import JoinCTA from './components/JoinCTA';
 import Footer from './components/Footer';
 import BackToTop from './components/BackToTop';
 import Maintenance from './components/Maintenance';
-import { MessageCircle } from 'lucide-react';
 import PromotionalOffers from './components/PromotionalOffers';
 
 import WhatsAppIcon from './components/WhatsAppIcon';
@@ -28,43 +27,26 @@ const WHATSAPP_FREE_TRIAL_URL =
 
 function App() {
   const isMaintenanceMode = false;
-  const [currentBranch, setCurrentBranch] = useState<string | null>(null);
-  const [currentPage, setCurrentPage] = useState<'home' | 'branch'>('home');
+  const navigate = useNavigate();
 
+  // Old links used `/#branch/<id>`; the hash never reaches the server, so
+  // redirect on the client to the real branch URL.
   useEffect(() => {
-    const handleHashChange = () => {
+    const handleHash = () => {
       const hash = window.location.hash;
-
       if (hash.startsWith('#branch/')) {
-        const branchId = hash.replace('#branch/', '');
-        setCurrentBranch(branchId);
-        setCurrentPage('branch');
+        navigate(`/gyms/${hash.replace('#branch/', '')}`, { replace: true });
       } else if (hash === '#admin') {
-        window.location.replace('/dashboard');
-        return;
-      } else {
-        setCurrentPage('home');
-        setCurrentBranch(null);
+        navigate('/dashboard', { replace: true });
       }
     };
-
-    handleHashChange();
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
-
-  const handleBack = () => {
-    window.location.hash = '';
-    setCurrentBranch(null);
-    setCurrentPage('home');
-  };
+    handleHash();
+    window.addEventListener('hashchange', handleHash);
+    return () => window.removeEventListener('hashchange', handleHash);
+  }, [navigate]);
 
   if (isMaintenanceMode) {
     return <Maintenance />;
-  }
-
-  if (currentBranch && currentPage === 'branch') {
-    return <BranchDetail branchId={currentBranch} onBack={handleBack} />;
   }
 
   return (

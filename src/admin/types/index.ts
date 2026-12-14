@@ -99,6 +99,7 @@ export interface UserActivitySession {
   userId: string;
   name: string;
   mobile?: string;
+  branchNames?: string[];
   lastActive: string;
   status: ActivitySessionStatus;
 }

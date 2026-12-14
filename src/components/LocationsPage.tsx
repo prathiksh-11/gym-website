@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
+import { BRANCH_SLUGS, branchData, branchMeta, branchPath } from '../data/branches';
 import {
   ArrowRight,
   ChevronDown,
@@ -9,77 +10,13 @@ import Footer from './Footer';
 import BackToTop from './BackToTop';
 import PageHero from './PageHero';
 import GrandOpeningCeremony from './GrandOpeningCeremony';
-import { IMAGES } from './image_constant';
 
-const destinations = [
-  {
-    id: 'btm-layout-1',
-    name: 'Game On Fitness Premium Club - BTM 1st Stage',
-    address:
-      'Gangotri Bar And Restaurant, Ground, 8th Cross Rd, Old Madiwala, Maruti Nagar, 1st Stage, BTM 1st Stage, Bengaluru, Karnataka 560068',
-    image: IMAGES.Branches.btm1,
-  },
-  {
-    id: 'btm-layout-2',
-    name: 'Game On Fitness Premium Club - BTM 2nd Stage',
-    address:
-      '689-670, 2nd Floor, 7th Main, 7th Cross Rd, BTM Layout 2nd Stage, Bengaluru, Karnataka 560076',
-    image: IMAGES.Branches.btm2,
-  },
-  {
-    id: 'vijayanagar',
-    name: 'Game On Fitness Premium Club - Vijayanagar',
-    address:
-      '119, 1st Floor, 6th Main, 8th Cross Rd, next to BGS Stadium, MC Layout, Vijayanagar, Bengaluru, Karnataka 560040',
-    image: IMAGES.Branches.jpNagar,
-  },
-  {
-    id: 'sarjapur-road',
-    name: 'Game On Fitness Premium Club - Sarjapur Road (Bellandur gate)',
-    address:
-      'No. 648 E, 3rd Floor, next to More Mega Store, Marathahalli-Sarjapur Main Rd, Bellandur Gate, Bengaluru, Karnataka 560035',
-    image: IMAGES.Branches.sarjapurRoad,
-  },
-  {
-    id: 'wilson-garden',
-    name: 'Game On Fitness - Wilson Garden',
-    address:
-      'No. 376, 21, 6th Cross Rd, opposite Traffic Police Station, Vinayaka Nagar, NGO Colony, Wilson Garden, Bengaluru, Karnataka 560027',
-    image: IMAGES.Branches.wilsonGarden,
-  },
-  {
-    id: 'akshayanagar',
-    name: 'Game On Fitness Luxury Club - Akshayanagar',
-    address:
-      '2nd Floor, above Reliance Smart, Bhagyalakshmi Avenue, DLF Newtown, Akshayanagar, Bengaluru, Karnataka 560114',
-    image: IMAGES.Branches.akshayanagar,
-  },
-  {
-    id: 'arekere',
-    name: 'Game On Fitness - Arekere',
-    address:
-      'No. 97, 1st & 2nd Floor, Saibaba Temple Road, 2nd Main, Royal Residency Layout, BTM 4th Stage, 80 Feet Rd, near Arekere, Bengaluru, Karnataka 560076',
-    image: IMAGES.Branches.arekere,
-  },
-  {
-    id: 'vijaya-bank-layout',
-    name: 'Game On Fitness Premium Club - Vijaya Bank Layout',
-    address:
-      '3rd Floor, 8883 886, Bannerghatta Rd, Vijaya Bank Layout, Bilekahalli, Bengaluru, Karnataka 560076',
-    image: IMAGES.Branches.vijayaBankLayout,
-  },
-  {
-    id: 'kasavanahalli',
-    name: 'Game On Fitness Luxury Club - Kasavanahalli',
-    address:
-      '3rd Floor, Hosa Rd, next to Vishal Mega Mart, Kasavanahalli, Bengaluru, Karnataka 560035',
-    image: IMAGES.Branches.kasavanahalli,
-  },
-];
-
-function openBranch(id: string) {
-  window.location.href = `/#branch/${id}`;
-}
+const destinations = BRANCH_SLUGS.map((id) => ({
+  id,
+  name: branchData[id].name,
+  address: branchData[id].address,
+  image: branchMeta[id].cardImage,
+}));
 
 export default function LocationsPage() {
   return (
@@ -90,9 +27,9 @@ export default function LocationsPage() {
         eyebrow="Find Your Game On"
         title={
           <>
-            Choose your
+            Gyms in Bengaluru.
             <br />
-            <span className="italic text-[#ff5000]">destination.</span>
+            <span className="italic text-[#ff5000]">Choose your destination.</span>
           </>
         }
         description="Not every journey begins in the same place. But every great journey begins with the right one."
@@ -118,10 +55,10 @@ export default function LocationsPage() {
             </span>
           </div>
           <h2 className="font-display text-3xl md:text-5xl font-bold text-[#16181f] leading-tight mb-6">
-            10+ Premium Clubs. <span className="italic text-[#ff5000]">One More Coming.</span>
+            10+ Premium Clubs. <span className="italic text-[#ff5000]">Now Open in Bellandur.</span>
           </h2>
           <p className="text-[#6f7685] text-lg leading-relaxed max-w-2xl mx-auto mb-4">
-            Every Game On Fitness branch is custom-designed with imported biomechanical equipment, certified elite coaches, and a high-energy community. A brand-new luxury club is opening soon in Bellandur.
+            Every Game On Fitness branch is custom-designed with imported biomechanical equipment, certified elite coaches, and a high-energy community. A brand-new luxury club is now open in Bellandur.
           </p>
         </div>
       </section>
@@ -176,14 +113,13 @@ export default function LocationsPage() {
                     <MapPin size={20} className="mt-1 shrink-0 text-[#ff5000]" />
                     <p className="text-base md:text-lg leading-relaxed">{branch.address}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => openBranch(branch.id)}
+                  <Link
+                    to={branchPath(branch.id)}
                     className="btn-premium-primary inline-flex items-center justify-center gap-2 self-start text-sm font-semibold px-7 py-3.5 rounded-full shadow-[0_12px_28px_rgba(255,80,0,0.3)] hover:-translate-y-0.5 transition-all duration-300 cursor-pointer"
                   >
                     Experience This Branch
                     <ArrowRight size={16} />
-                  </button>
+                  </Link>
                 </div>
               </article>
             );

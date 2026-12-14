@@ -5,6 +5,7 @@ import {
   ClipboardList,
   CreditCard,
   Dumbbell,
+  Smartphone,
   LayoutDashboard,
   LogOut,
   MapPin,
@@ -74,6 +75,12 @@ const MENU_SECTIONS: NavSection[] = [
         label: 'Employees',
         permission: 'trainers',
         icon: <Dumbbell {...iconProps} />,
+      },
+      {
+        key: '/device-requests',
+        label: 'Device Requests',
+        permission: 'trainers',
+        icon: <Smartphone {...iconProps} />,
       },
       {
         key: '/branches',

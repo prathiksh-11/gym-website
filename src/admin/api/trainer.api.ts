@@ -213,6 +213,15 @@ export const trainerApi = {
     return { ...(await trainerApi.getById(id)), ...payload };
   },
 
+  setStatus: async (id: string, status: 'active' | 'inactive'): Promise<void> => {
+    if (USE_MOCK) {
+      await delay();
+      trainers = trainers.map((t) => (t.id === id ? { ...t, status } : t));
+      return;
+    }
+    await apiClient.post(ENDPOINTS.TRAINERS.UPDATE, { id: Number(id), status });
+  },
+
   remove: async (id: string): Promise<void> => {
     if (USE_MOCK) {
       await delay();
