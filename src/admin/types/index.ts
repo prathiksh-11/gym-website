@@ -12,10 +12,221 @@ export type TrainerType =
   | 'general_trainer'
   | 'pt_trainer'
   | 'membership_coordinator'
-  | 'branch_manager'
   | 'receptionist'
+  | 'branch_manager'
   | 'admin'
-  | 'manager';
+  | 'manager'
+  | 'employee';
+
+export type MaritalStatus = 'single' | 'married' | 'divorced' | 'widowed';
+export type BloodGroup = 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
+export type RelationshipOption =
+  | 'Father'
+  | 'Mother'
+  | 'Spouse'
+  | 'Son'
+  | 'Daughter'
+  | 'Brother'
+  | 'Sister'
+  | 'Other';
+export type EmploymentType = 'full_time' | 'part_time' | 'contract' | 'freelance';
+export type SystemRoleValue = 'super_admin' | 'admin' | 'manager' | 'employee';
+export type EmploymentLifecycleStatus = 'active' | 'on_notice' | 'inactive';
+export type AttendanceMode = 'mobile_app' | 'biometric' | 'both';
+export type WeekDay =
+  | 'Monday'
+  | 'Tuesday'
+  | 'Wednesday'
+  | 'Thursday'
+  | 'Friday'
+  | 'Saturday'
+  | 'Sunday';
+export type SalaryType = 'monthly' | 'daily' | 'hourly';
+export type SalaryTemplateId = 'standard' | 'trainer_split' | 'consolidated' | 'custom';
+export type PaymentMode = 'bank_transfer' | 'upi' | 'cash' | 'cheque';
+export type PfWageBasis = 'capped_15000' | 'actual_basic';
+export type TaxRegime = 'old' | 'new';
+export type LeavePolicyId = 'standard_staff' | 'trainer' | 'probation';
+export type TrainerCommissionCategory = 'personal' | 'general' | 'group_class';
+export type CommissionMethod = 'percentage_of_package' | 'fixed_per_session';
+export type DocumentTypeKey =
+  | 'aadhaar'
+  | 'pan'
+  | 'bank_passbook'
+  | 'photo'
+  | 'appointment_letter'
+  | 'agreement'
+  | 'education_certificate'
+  | 'experience_letter'
+  | 'pf_esi_form'
+  | 'trainer_certification'
+  | 'cpr_first_aid'
+  | 'police_verification';
+
+export interface EmployeeAddress {
+  addressLine?: string;
+  city?: string;
+  state?: string;
+  pinCode?: string;
+}
+
+export interface EmployeeEmergencyContact {
+  name?: string;
+  relationship?: RelationshipOption;
+  mobile?: string;
+}
+
+export interface EmployeeNominee {
+  name?: string;
+  relationship?: RelationshipOption;
+  dateOfBirth?: string;
+  sharePercent?: number;
+}
+
+export interface EmployeeSalaryComponentSplit {
+  basic?: number;
+  hra?: number;
+  conveyance?: number;
+  specialAllowance?: number;
+}
+
+export interface EmployeeSalaryDetails {
+  salaryType?: SalaryType;
+  salaryTemplate?: SalaryTemplateId;
+  grossAmount?: number;
+  componentSplit?: EmployeeSalaryComponentSplit;
+  effectiveFrom?: string;
+  revisionReason?: string;
+  monthlyGross?: number;
+  perDayRate?: number;
+  perHourRate?: number;
+  employerPf?: number;
+  employerEsi?: number;
+  monthlyCtc?: number;
+  annualCtc?: number;
+}
+
+export interface EmployeeBankDetails {
+  paymentMode?: PaymentMode;
+  accountHolderName?: string;
+  accountNumber?: string;
+  confirmAccountNumber?: string;
+  ifsc?: string;
+  bankName?: string;
+  bankBranch?: string;
+  upiId?: string;
+}
+
+export interface EmployeeStatutoryDetails {
+  pan?: string;
+  aadhaar?: string;
+  aadhaarMasked?: string;
+  pfApplicable: boolean;
+  newToPf?: boolean;
+  uan?: string;
+  pfJoiningDate?: string;
+  pfWageBasis?: PfWageBasis;
+  pfAccountNumber?: string;
+  previousUan?: string;
+  esiApplicable: boolean;
+  esiIpNumber?: string;
+  esiJoiningDate?: string;
+  ptApplicable: boolean;
+  ptState?: string;
+  taxRegime?: TaxRegime;
+}
+
+export interface EmployeeLeaveOpeningBalance {
+  casual?: number;
+  sick?: number;
+  earned?: number;
+}
+
+export interface EmployeeLeaveDetails {
+  leavePolicy?: LeavePolicyId;
+  openingBalance?: EmployeeLeaveOpeningBalance;
+}
+
+export interface EmployeeTrainerCommissionDetails {
+  trainerCategory?: TrainerCommissionCategory;
+  commissionMethod?: CommissionMethod;
+  commissionValue?: number;
+  perSessionPay?: number;
+  monthlyTargetType?: 'amount' | 'sessions';
+  monthlyTargetValue?: number;
+  targetIncentiveType?: 'amount' | 'percentage';
+  targetIncentiveValue?: number;
+}
+
+export interface EmployeeDocumentItem {
+  docType: DocumentTypeKey;
+  fileName?: string;
+  fileUrl?: string;
+  documentNumber?: string;
+  expiryDate?: string;
+}
+
+export interface EmployeeExitDetails {
+  noticeDate?: string;
+  lastWorkingDate?: string;
+  exitReason?: string;
+  remarks?: string;
+  targetStatus?: Extract<EmploymentLifecycleStatus, 'on_notice' | 'inactive'>;
+  clearanceAssetsReturned?: boolean;
+  clearanceBiometricRevoked?: boolean;
+  clearanceFnfSettled?: boolean;
+}
+
+export interface EmployeeOnboardingProfile {
+  employeeCode?: string;
+  firstName?: string;
+  lastName?: string;
+  dateOfBirth?: string;
+  fatherOrSpouseName?: string;
+  maritalStatus?: MaritalStatus;
+  bloodGroup?: BloodGroup;
+  currentAddress?: EmployeeAddress;
+  permanentSameAsCurrent?: boolean;
+  permanentAddress?: EmployeeAddress;
+  emergencyContact?: EmployeeEmergencyContact;
+  nominees?: EmployeeNominee[];
+  dateOfJoining?: string;
+  employmentType?: EmploymentType;
+  systemRole?: SystemRoleValue;
+  assignedBranchIds?: string[];
+  primaryBranchId?: string;
+  designation?: string;
+  reportingManagerId?: string;
+  probationEndDate?: string;
+  confirmationDate?: string;
+  employmentStatus?: EmploymentLifecycleStatus;
+  shiftId?: string;
+  weeklyOff?: WeekDay[];
+  shiftEffectiveFrom?: string;
+  attendanceMode?: AttendanceMode;
+  biometricUserId?: string;
+  overtimeEligible?: boolean;
+  lateDeductionApplies?: boolean;
+  salary?: EmployeeSalaryDetails;
+  bank?: EmployeeBankDetails;
+  statutory?: EmployeeStatutoryDetails;
+  leave?: EmployeeLeaveDetails;
+  trainerCommission?: EmployeeTrainerCommissionDetails;
+  documents?: EmployeeDocumentItem[];
+  exit?: EmployeeExitDetails;
+}
+
+export interface MissingPayrollField {
+  stepKey: string;
+  stepTitle: string;
+  field: string;
+  label: string;
+}
+
+export interface PayrollReadinessResult {
+  isReady: boolean;
+  missingFields: MissingPayrollField[];
+}
 
 export interface User {
   id: string;
@@ -26,6 +237,7 @@ export interface User {
   roleId?: number;
   avatar?: string;
   branchId?: string;
+  branchIds?: string[];
   phone?: string;
   showActivityDashboard?: boolean;
 }
@@ -196,14 +408,19 @@ export interface CustomerDetailsApiResponse {
 export interface Trainer {
   id: string;
   name: string;
+  firstName?: string;
+  lastName?: string;
+  employeeCode?: string;
   email: string;
   phone: string;
   specialization: string;
   branchId: string;
   branchIds?: string[];
+  primaryBranchId?: string;
   branchName: string;
   branchNames: string[];
   status: Status;
+  employmentStatus?: EmploymentLifecycleStatus;
   experienceYears: number;
   avatar?: string;
   certifications?: string[];
@@ -213,6 +430,9 @@ export interface Trainer {
   description?: string;
   /** Staff type stored as users.type */
   trainerType?: TrainerType;
+  payrollReady?: boolean;
+  missingPayrollFields?: string[];
+  onboarding?: EmployeeOnboardingProfile;
 }
 
 export interface TrainerHistorySummary {

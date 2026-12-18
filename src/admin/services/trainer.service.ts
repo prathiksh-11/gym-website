@@ -1,5 +1,5 @@
 import { trainerApi } from '@/api/trainer.api';
-import type { PaginatedRequest, Trainer } from '@/types';
+import type { EmployeeExitDetails, PaginatedRequest, Trainer } from '@/types';
 
 export const trainerService = {
   fetchAll: () => trainerApi.fetchAll(),
@@ -14,6 +14,8 @@ export const trainerService = {
     trainerApi.update(id, payload),
   setStatus: (id: string, status: 'active' | 'inactive') =>
     trainerApi.setStatus(id, status),
+  initiateExit: (id: string, exit: EmployeeExitDetails) =>
+    trainerApi.initiateExit(id, exit),
   remove: (id: string) => trainerApi.remove(id),
   downloadSummaryReport: (params: {
     branchId?: number | string;

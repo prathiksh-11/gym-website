@@ -23,6 +23,7 @@ interface BackendProfile {
   image?: string;
   role?: { id?: number; name?: string } | null;
   branch?: { id?: number; name?: string } | null;
+  branch_id?: number[] | number | string | null;
   show_activity_dashboard?: boolean;
 }
 
@@ -72,6 +73,22 @@ const pickBranchId = (branchId: BackendUser['branch_id']) => {
   return String(branchId);
 };
 
+const pickBranchIds = (
+  branchId: BackendUser['branch_id'],
+  fallbackBranch?: { id?: number } | null,
+): string[] | undefined => {
+  if (Array.isArray(branchId)) {
+    const list = branchId.map((id) => String(id)).filter(Boolean);
+    if (list.length) return list;
+  } else if (branchId != null && branchId !== '') {
+    return [String(branchId)];
+  }
+  if (fallbackBranch?.id != null) {
+    return [String(fallbackBranch.id)];
+  }
+  return undefined;
+};
+
 export const mapBackendUser = (raw: BackendUser): User => {
   const role = mapBackendRole(raw.role_id, raw.role_name);
   if (!role || !isAdminPanelRole(raw.role_id, raw.role_name)) {
@@ -82,6 +99,7 @@ export const mapBackendUser = (raw: BackendUser): User => {
   }
 
   const fullName = [raw.name, raw.last_name].filter(Boolean).join(' ').trim();
+  const branchIds = pickBranchIds(raw.branch_id);
 
   return {
     id: String(raw.id),
@@ -93,6 +111,7 @@ export const mapBackendUser = (raw: BackendUser): User => {
     phone: raw.mobile,
     avatar: raw.image || undefined,
     branchId: pickBranchId(raw.branch_id),
+    branchIds,
     showActivityDashboard: Boolean(raw.show_activity_dashboard),
   };
 };
@@ -107,6 +126,7 @@ export const mapBackendProfile = (raw: BackendProfile): User => {
   }
 
   const fullName = [raw.name, raw.last_name].filter(Boolean).join(' ').trim();
+  const branchIds = pickBranchIds(raw.branch_id, raw.branch);
 
   return {
     id: String(raw.id),
@@ -117,7 +137,8 @@ export const mapBackendProfile = (raw: BackendProfile): User => {
     roleId: raw.role?.id != null ? Number(raw.role.id) : undefined,
     phone: raw.mobile,
     avatar: raw.image || undefined,
-    branchId: raw.branch?.id != null ? String(raw.branch.id) : undefined,
+    branchId: branchIds?.[0],
+    branchIds,
     showActivityDashboard: Boolean(raw.show_activity_dashboard),
   };
 };

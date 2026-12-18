@@ -1,10 +1,10 @@
 import dayjs from 'dayjs';
 import {
-  CalendarOutlined,
   DownloadOutlined,
   EditOutlined,
   EyeOutlined,
   FileExcelOutlined,
+  LogoutOutlined,
   PhoneOutlined,
   PlusOutlined,
   SearchOutlined,
@@ -15,14 +15,12 @@ import {
   DatePicker,
   Drawer,
   Empty,
-  Form,
   Input,
   Modal,
   Popconfirm,
   Progress,
   Select,
   Skeleton,
-  Space,
   Switch,
   Table,
   Tag,
@@ -44,6 +42,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { StatusBadge, PageSkeleton } from '@/components/common';
+import { EmployeeFormStepper } from '@/components/trainers/EmployeeFormStepper';
 import { PAGE_SIZE_OPTIONS, TRAINER_TYPE_OPTIONS, resolveTrainerType, trainerTypeLabel, trainerTypeTagColor } from '@/constants';
 import { useBranches } from '@/hooks/useBranches';
 import {
@@ -56,8 +55,11 @@ import {
 import { trainerService } from '@/services/trainer.service';
 import { useAuthStore } from '@/store/auth.store';
 import { useTableParams } from '@/hooks/useTableParams';
-import type { Trainer, TrainerType } from '@/types';
+import type { Branch, EmployeeExitDetails, Trainer } from '@/types';
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/format';
+
+const EMPTY_TRAINERS: Trainer[] = [];
+const EMPTY_BRANCHES: Branch[] = [];
 
 const shortBranch = (name: string) =>
   name
@@ -87,14 +89,14 @@ export const TrainerList = () => {
 
   const { data: allTrainers, isLoading: loadingAll } = useTrainersAll();
   const { data, isLoading } = useTrainers(params, branchNameById);
-  const { create, update, setStatus } = useTrainerMutations();
+  const { create, update, setStatus, initiateExit } = useTrainerMutations();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { data: details, isLoading: loadingDetails } = useTrainerDetails(selectedId);
 
-  const [formOpen, setFormOpen] = useState(false);
+  const [stepperOpen, setStepperOpen] = useState(false);
+  const [stepperMode, setStepperMode] = useState<'create' | 'edit' | 'exit'>('create');
   const [editing, setEditing] = useState<Trainer | null>(null);
-  const [form] = Form.useForm();
 
   // Export Modal state
   const [exportModalOpen, setExportModalOpen] = useState(false);
@@ -204,96 +206,67 @@ export const TrainerList = () => {
       ? 'Trainers & staff across all branches'
       : 'Employees for your assigned branches';
 
+  const resolveRecordBranchIds = (record: Trainer): string[] => {
+    if (record.branchIds && record.branchIds.length > 0) {
+      return Array.from(new Set(record.branchIds.map(String)));
+    }
+    const namesSet = new Set(
+      (record.branchNames?.length ? record.branchNames : [record.branchName])
+        .filter(Boolean)
+        .map((n) => n.trim().toLowerCase()),
+    );
+    const matchedIds = (branchesData?.data ?? [])
+      .filter((b) => {
+        const fullName = b.name.trim().toLowerCase();
+        const shortName = shortBranch(b.name).trim().toLowerCase();
+        return namesSet.has(fullName) || namesSet.has(shortName);
+      })
+      .map((b) => String(b.id));
+
+    if (matchedIds.length > 0) return Array.from(new Set(matchedIds));
+    return record.branchId ? [String(record.branchId)] : [];
+  };
+
   const openCreate = () => {
     setEditing(null);
-    form.resetFields();
-    form.setFieldsValue({
-      gender: 'Male',
-      trainerType: 'general_trainer',
-      branchIds: params.branchId ? [String(params.branchId)] : [],
-    });
-    setFormOpen(true);
+    setStepperMode('create');
+    setStepperOpen(true);
   };
 
   const openEdit = (record: Trainer) => {
-    setEditing(record);
-    let initialBranchIds: string[] = [];
-
-    if (record.branchIds && record.branchIds.length > 0) {
-      initialBranchIds = Array.from(new Set(record.branchIds.map(String)));
-    } else {
-      const namesSet = new Set(
-        (record.branchNames?.length ? record.branchNames : [record.branchName])
-          .filter(Boolean)
-          .map((n) => n.trim().toLowerCase()),
-      );
-
-      const matchedIds = (branchesData?.data ?? [])
-        .filter((b) => {
-          const fullName = b.name.trim().toLowerCase();
-          const shortName = shortBranch(b.name).trim().toLowerCase();
-          return namesSet.has(fullName) || namesSet.has(shortName);
-        })
-        .map((b) => String(b.id));
-
-      if (matchedIds.length > 0) {
-        initialBranchIds = Array.from(new Set(matchedIds));
-      } else if (record.branchId) {
-        initialBranchIds = [String(record.branchId)];
-      }
-    }
-
-    form.setFieldsValue({
-      name: record.name,
-      phone: record.phone,
-      trainerType: resolveTrainerType(record) ?? record.trainerType ?? 'general_trainer',
-      gender: record.gender ?? 'Male',
-      branchIds: initialBranchIds,
-      specialization: record.description ?? record.specialization ?? '',
+    const resolvedBranchIds = resolveRecordBranchIds(record);
+    setEditing({
+      ...record,
+      branchIds: resolvedBranchIds,
+      branchId: record.branchId || resolvedBranchIds[0] || '',
     });
-    setFormOpen(true);
+    setStepperMode('edit');
+    setStepperOpen(true);
   };
 
-  const onSubmit = async () => {
-    const values = await form.validateFields();
-    const rawBranchIds: unknown = values.branchIds;
-    const selectedBranchIds: string[] = Array.isArray(rawBranchIds)
-      ? (rawBranchIds as unknown[]).map((id) => String(id))
-      : rawBranchIds != null && rawBranchIds !== ''
-        ? [String(rawBranchIds)]
-        : [];
+  const openInitiateExit = (record: Trainer) => {
+    const resolvedBranchIds = resolveRecordBranchIds(record);
+    setEditing({
+      ...record,
+      branchIds: resolvedBranchIds,
+      branchId: record.branchId || resolvedBranchIds[0] || '',
+    });
+    setStepperMode('exit');
+    setStepperOpen(true);
+  };
 
-    const selectedBranches = (branchesData?.data ?? []).filter((b) =>
-      selectedBranchIds.includes(String(b.id)),
-    );
-    const branchNames = selectedBranches.map((b) => shortBranch(b.name));
-    const firstBranchId = selectedBranchIds[0] ?? '';
-    const firstBranchName =
-      branchNames[0] ?? editing?.branchName ?? 'Unassigned';
+  const handleSubmitEmployee = async (payload: Omit<Trainer, 'id'>) => {
+    if (editing && stepperMode === 'edit') {
+      await update.mutateAsync({ id: editing.id, payload });
+    } else {
+      await create.mutateAsync(payload);
+    }
+    setStepperOpen(false);
+  };
 
-    const payload: Omit<Trainer, 'id'> = {
-      name: values.name as string,
-      phone: values.phone as string,
-      email: editing?.email ?? '',
-      specialization:
-        (values.description || values.specialization || 'Trainer') as string,
-      branchId: firstBranchId,
-      branchIds: selectedBranchIds,
-      branchName: firstBranchName,
-      branchNames: branchNames.length ? branchNames : editing?.branchNames ?? [],
-      status: editing?.status ?? 'active',
-      experienceYears: editing?.experienceYears ?? 0,
-      avatar: editing?.avatar,
-      gender: values.gender as string | undefined,
-      trainerType: values.trainerType as TrainerType,
-      description: (values.description || values.specialization) as string | undefined,
-      roleId: 4,
-      roleName: 'employee',
-    };
-
-    if (editing) await update.mutateAsync({ id: editing.id, payload });
-    else await create.mutateAsync(payload);
-    setFormOpen(false);
+  const handleSubmitExit = async (id: string, exit: EmployeeExitDetails) => {
+    await initiateExit.mutateAsync({ id, exit });
+    setStepperOpen(false);
   };
 
   const allTrainerCount = Array.isArray(allTrainers) ? allTrainers.length : 0;
@@ -430,10 +403,27 @@ export const TrainerList = () => {
                   <div>
                     <strong>{record.name}</strong>
                     <small>
+                      {record.employeeCode ? `${record.employeeCode} · ` : ''}
                       {trainerTypeLabel(resolveTrainerType(record))}
                       {record.gender ? ` · ${record.gender}` : ''}
                     </small>
-                    {record.status === 'inactive' && <Tag color="error">Disabled</Tag>}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
+                      {record.status === 'inactive' && <Tag color="error">Disabled</Tag>}
+                      {record.employmentStatus === 'on_notice' && (
+                        <Tag color="warning">On notice</Tag>
+                      )}
+                      {record.payrollReady === false && (
+                        <Tooltip
+                          title={
+                            record.missingPayrollFields?.length
+                              ? `Missing for payroll: ${record.missingPayrollFields.join(', ')}`
+                              : 'Missing required payroll details'
+                          }
+                        >
+                          <Tag color="gold">Profile incomplete</Tag>
+                        </Tooltip>
+                      )}
+                    </div>
                   </div>
                 </div>
               ),
@@ -492,7 +482,7 @@ export const TrainerList = () => {
             {
               title: 'Actions',
               key: 'actions',
-              width: 180,
+              width: 215,
               render: (_, record) => (
                 <div onClick={(e) => e.stopPropagation()} style={{ display: 'flex', gap: '0.2rem', alignItems: 'center' }}>
                   <Tooltip title="Export Trainer Report">
@@ -519,6 +509,17 @@ export const TrainerList = () => {
                       aria-label={`Edit ${record.name}`}
                     />
                   </Tooltip>
+                  {record.id !== String(user?.id) && (
+                    <Tooltip title="Initiate Exit">
+                      <Button
+                        type="text"
+                        danger
+                        icon={<LogoutOutlined />}
+                        onClick={() => openInitiateExit(record)}
+                        aria-label={`Initiate exit for ${record.name}`}
+                      />
+                    </Tooltip>
+                  )}
                   {record.id !== String(user?.id) && (
                     <Popconfirm
                       title={record.status === 'inactive' ? 'Enable employee?' : 'Disable employee?'}
@@ -605,7 +606,14 @@ export const TrainerList = () => {
                         <Tag color={trainerTypeTagColor(trainer.trainerType)} style={{ borderRadius: 8, fontWeight: 600 }}>
                           {trainerTypeLabel(trainer.trainerType)}
                         </Tag>
-                        <Tag style={{ borderRadius: 8, fontWeight: 600 }}>ID #{trainer.id}</Tag>
+                        <Tag style={{ borderRadius: 8, fontWeight: 600 }}>
+                          {trainer.employeeCode || `ID #${trainer.id}`}
+                        </Tag>
+                        {trainer.payrollReady === false && (
+                          <Tag color="gold" style={{ borderRadius: 8, fontWeight: 600 }}>
+                            Profile incomplete
+                          </Tag>
+                        )}
                         {details?.isCheckin !== undefined && (
                           <Tag
                             color={details.isCheckin ? 'success' : 'default'}
@@ -617,20 +625,32 @@ export const TrainerList = () => {
                       </div>
                     </div>
                   </div>
-                  <Button
-                    type="primary"
-                    icon={<FileExcelOutlined />}
-                    onClick={() => openDetailedExport(trainer)}
-                    style={{
-                      background: '#ff5000',
-                      borderColor: '#ff5000',
-                      borderRadius: 10,
-                      fontWeight: 600,
-                      boxShadow: '0 2px 8px rgba(255, 80, 0, 0.22)',
-                    }}
-                  >
-                    Download Excel Report
-                  </Button>
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    {trainer.id !== String(user?.id) && (
+                      <Button
+                        danger
+                        icon={<LogoutOutlined />}
+                        onClick={() => openInitiateExit(trainer)}
+                        style={{ borderRadius: 10, fontWeight: 600 }}
+                      >
+                        Initiate Exit
+                      </Button>
+                    )}
+                    <Button
+                      type="primary"
+                      icon={<FileExcelOutlined />}
+                      onClick={() => openDetailedExport(trainer)}
+                      style={{
+                        background: '#ff5000',
+                        borderColor: '#ff5000',
+                        borderRadius: 10,
+                        fontWeight: 600,
+                        boxShadow: '0 2px 8px rgba(255, 80, 0, 0.22)',
+                      }}
+                    >
+                      Download Excel Report
+                    </Button>
+                  </div>
                 </div>
 
                 {/* Dark Analytics Graph Card */}
@@ -981,64 +1001,20 @@ export const TrainerList = () => {
         )}
       </Drawer>
 
-      {/* Add / Edit Employee Form Modal */}
-      <Drawer
-        title={editing ? 'Edit employee' : 'Add employee'}
-        open={formOpen}
-        onClose={() => setFormOpen(false)}
-        width={420}
-        destroyOnClose
-        extra={
-          <Button
-            type="primary"
-            onClick={() => void onSubmit()}
-            loading={create.isPending || update.isPending}
-          >
-            Save
-          </Button>
-        }
-      >
-        <Form form={form} layout="vertical">
-          <Form.Item name="name" label="Name" rules={[{ required: true }]}>
-            <Input />
-          </Form.Item>
-          <Form.Item name="phone" label="Mobile" rules={[{ required: true }]}>
-            <Input />
-          </Form.Item>
-          <Form.Item name="trainerType" label="Type" rules={[{ required: true }]}>
-            <Select options={TRAINER_TYPE_OPTIONS} />
-          </Form.Item>
-          <Form.Item name="gender" label="Gender">
-            <Select
-              options={[
-                { value: 'Male', label: 'Male' },
-                { value: 'Female', label: 'Female' },
-                { value: 'Other', label: 'Other' },
-              ]}
-            />
-          </Form.Item>
-          <Form.Item
-            name="branchIds"
-            label="Branches"
-            rules={[{ required: true, message: 'Please select at least one branch' }]}
-          >
-            <Select
-              mode="multiple"
-              allowClear
-              showSearch
-              optionFilterProp="label"
-              placeholder="Select branch(es)"
-              options={branchesData?.data.map((b) => ({
-                value: String(b.id),
-                label: shortBranch(b.name),
-              }))}
-            />
-          </Form.Item>
-          <Form.Item name="specialization" label="Specialization">
-            <Input />
-          </Form.Item>
-        </Form>
-      </Drawer>
+      {/* Add / Edit / Exit Employee Stepper Drawer */}
+      <EmployeeFormStepper
+        open={stepperOpen}
+        mode={stepperMode}
+        editing={editing}
+        defaultBranchId={params.branchId}
+        existingTrainers={allTrainers ?? EMPTY_TRAINERS}
+        branches={branchesData?.data ?? EMPTY_BRANCHES}
+        currentUser={user}
+        saving={create.isPending || update.isPending || initiateExit.isPending}
+        onCancel={() => setStepperOpen(false)}
+        onSubmitEmployee={handleSubmitEmployee}
+        onSubmitExit={handleSubmitExit}
+      />
 
       {/* Export Report Date Selection Modal */}
       <Modal

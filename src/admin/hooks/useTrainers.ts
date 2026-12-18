@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { message } from 'antd';
 import { useMemo } from 'react';
 import { trainerService } from '@/services/trainer.service';
-import type { PaginatedRequest, Trainer } from '@/types';
+import type { EmployeeExitDetails, PaginatedRequest, Trainer } from '@/types';
 import { filterBySearch, paginate } from '@/utils/query';
 import { resolveTrainerType } from '@/constants';
 
@@ -16,7 +16,7 @@ export const filterTrainers = (
   let filtered = filterBySearch(
     trainers as unknown as Record<string, unknown>[],
     params.search,
-    ['name', 'phone', 'specialization', 'branchName', 'roleName', 'description'],
+    ['name', 'employeeCode', 'phone', 'specialization', 'branchName', 'roleName', 'description'],
   ) as unknown as Trainer[];
 
   if (params.status) {
@@ -125,5 +125,17 @@ export const useTrainerMutations = () => {
     },
   });
 
-  return { create, update, setStatus };
+  const initiateExit = useMutation({
+    mutationFn: ({ id, exit }: { id: string; exit: EmployeeExitDetails }) =>
+      trainerService.initiateExit(id, exit),
+    onSuccess: () => {
+      message.success('Employee exit details saved');
+      invalidate();
+    },
+    onError: (error: { message?: string }) => {
+      message.error(error.message ?? 'Failed to save exit details');
+    },
+  });
+
+  return { create, update, setStatus, initiateExit };
 };

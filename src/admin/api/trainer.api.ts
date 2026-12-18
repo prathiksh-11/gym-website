@@ -2,6 +2,7 @@ import dayjs from 'dayjs';
 import { USE_MOCK } from '@/constants';
 import { delay, MOCK_TRAINERS } from '@/mocks/data';
 import type {
+  EmployeeExitDetails,
   PaginatedRequest,
   PaginatedResponse,
   Trainer,
@@ -10,6 +11,7 @@ import type {
 import {
   mapBackendTrainer,
   mapBackendTrainerHistory,
+  toBackendEmployeePayload,
 } from '@/utils/entity-map';
 import { downloadBlob } from '@/utils/format';
 import { filterBySearch, generateId, paginate } from '@/utils/query';
@@ -50,6 +52,7 @@ const applyLocalFilters = (list: Trainer[], params: PaginatedRequest) => {
     params.search,
     [
       'name',
+      'employeeCode',
       'phone',
       'specialization',
       'branchName',
@@ -155,21 +158,20 @@ export const trainerApi = {
       return created;
     }
 
-    const branchIds =
-      payload.branchIds && payload.branchIds.length > 0
-        ? payload.branchIds.map(Number)
-        : payload.branchId
-          ? [Number(payload.branchId)]
-          : undefined;
-
-    await apiClient.post(ENDPOINTS.TRAINERS.CREATE, {
-      name: payload.name,
-      mobile: payload.phone,
-      type: payload.trainerType,
-      gender: payload.gender,
-      description: payload.description ?? payload.specialization,
-      branch_id: branchIds,
-    });
+    const { data } = await apiClient.post<BackendListResponse>(
+      ENDPOINTS.TRAINERS.CREATE,
+      toBackendEmployeePayload(payload),
+    );
+    const raw = data?.data;
+    if (raw && !Array.isArray(raw)) {
+      return {
+        ...payload,
+        ...mapBackendTrainer(raw),
+        onboarding: payload.onboarding,
+        payrollReady: payload.payrollReady,
+        missingPayrollFields: payload.missingPayrollFields,
+      };
+    }
 
     return {
       ...payload,
@@ -189,28 +191,69 @@ export const trainerApi = {
       return updated;
     }
 
-    const branchIds =
-      payload.branchIds && payload.branchIds.length > 0
-        ? payload.branchIds.map(Number)
-        : payload.branchId
-          ? [Number(payload.branchId)]
-          : undefined;
+    const { data } = await apiClient.post<BackendListResponse>(
+      ENDPOINTS.TRAINERS.UPDATE,
+      {
+        id: Number(id),
+        ...toBackendEmployeePayload(payload),
+      },
+    );
+    const raw = data?.data;
+    if (raw && !Array.isArray(raw)) {
+      return {
+        ...mapBackendTrainer(raw),
+        onboarding: payload.onboarding ?? mapBackendTrainer(raw).onboarding,
+        payrollReady: payload.payrollReady,
+        missingPayrollFields: payload.missingPayrollFields,
+      };
+    }
+    return { ...(await trainerApi.getById(id)), ...payload };
+  },
+
+  initiateExit: async (
+    id: string,
+    exit: EmployeeExitDetails,
+  ): Promise<Trainer> => {
+    const nextStatus = exit.targetStatus === 'inactive' ? 'inactive' : 'active';
+    const nextLifecycle = exit.targetStatus ?? 'on_notice';
+
+    if (USE_MOCK) {
+      await delay();
+      trainers = trainers.map((t) =>
+        t.id === id
+          ? {
+              ...t,
+              status: nextStatus,
+              employmentStatus: nextLifecycle,
+              onboarding: {
+                ...(t.onboarding ?? {}),
+                employmentStatus: nextLifecycle,
+                exit,
+              },
+            }
+          : t,
+      );
+      const updated = trainers.find((t) => t.id === id);
+      if (!updated) throw { message: 'Employee not found', status: 404 };
+      return updated;
+    }
 
     const { data } = await apiClient.post<BackendListResponse>(
       ENDPOINTS.TRAINERS.UPDATE,
       {
         id: Number(id),
-        name: payload.name,
-        mobile: payload.phone,
-        type: payload.trainerType,
-        gender: payload.gender,
-        description: payload.description ?? payload.specialization,
-        branch_id: branchIds,
+        status: nextStatus,
+        employment_status: nextLifecycle,
+        exit,
       },
     );
     const raw = data?.data;
     if (raw && !Array.isArray(raw)) return mapBackendTrainer(raw);
-    return { ...(await trainerApi.getById(id)), ...payload };
+    return {
+      ...(await trainerApi.getById(id)),
+      status: nextStatus,
+      employmentStatus: nextLifecycle,
+    };
   },
 
   setStatus: async (id: string, status: 'active' | 'inactive'): Promise<void> => {

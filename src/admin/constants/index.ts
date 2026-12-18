@@ -1,4 +1,24 @@
-import type { TrainerType, UserRole } from '@/types';
+import type {
+  AttendanceMode,
+  BloodGroup,
+  CommissionMethod,
+  DocumentTypeKey,
+  EmploymentLifecycleStatus,
+  EmploymentType,
+  LeavePolicyId,
+  MaritalStatus,
+  PaymentMode,
+  PfWageBasis,
+  RelationshipOption,
+  SalaryTemplateId,
+  SalaryType,
+  SystemRoleValue,
+  TaxRegime,
+  TrainerCommissionCategory,
+  TrainerType,
+  UserRole,
+  WeekDay,
+} from '@/types';
 
 export const APP_NAME = import.meta.env.VITE_APP_NAME ?? 'Game On';
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
@@ -6,11 +26,13 @@ export { ENABLE_CONSOLE_LOGS, ALLOW_CONSOLE_ERRORS, logger } from '../../config/
 
 export const TRAINER_TYPE_OPTIONS: { value: TrainerType; label: string }[] = [
   { value: 'general_trainer', label: 'General Trainer' },
-  { value: 'pt_trainer', label: 'Personal Trainer' },
+  { value: 'pt_trainer', label: 'PT Trainer' },
   { value: 'membership_coordinator', label: 'Membership Coordinator' },
+  { value: 'receptionist', label: 'Receptionist' },
   { value: 'branch_manager', label: 'Branch Manager' },
   { value: 'admin', label: 'Admin' },
   { value: 'manager', label: 'Manager' },
+  { value: 'employee', label: 'Employee' },
 ];
 
 const TRAINER_TYPE_ALIASES: Record<string, TrainerType> = {
@@ -28,12 +50,14 @@ const TRAINER_TYPE_ALIASES: Record<string, TrainerType> = {
   coordinator: 'membership_coordinator',
   branch_manager: 'branch_manager',
   branchmanager: 'branch_manager',
-  receptionist: 'branch_manager',
-  recept: 'branch_manager',
-  reception: 'branch_manager',
+  receptionist: 'receptionist',
+  recept: 'receptionist',
+  reception: 'receptionist',
   admin: 'admin',
   administrator: 'admin',
   manager: 'manager',
+  employee: 'employee',
+  staff: 'employee',
 };
 
 export const normalizeTrainerType = (
@@ -58,7 +82,7 @@ export const normalizeTrainerType = (
     return 'branch_manager';
   }
   if (d.includes('reception') || d.includes('recept')) {
-    return 'branch_manager';
+    return 'receptionist';
   }
   if (d.includes('manager') && !d.includes('membership')) {
     return 'manager';
@@ -122,16 +146,240 @@ export const trainerTypeTagColor = (type?: TrainerType | string | null) => {
     case 'membership_coordinator':
       return 'purple';
     case 'branch_manager':
-    case 'receptionist':
       return 'green';
+    case 'receptionist':
+      return 'cyan';
     case 'admin':
       return 'geekblue';
     case 'manager':
       return 'gold';
+    case 'employee':
+      return 'default';
     default:
       return 'blue';
   }
 };
+
+export const GENDER_OPTIONS = [
+  { value: 'Male', label: 'Male' },
+  { value: 'Female', label: 'Female' },
+  { value: 'Other', label: 'Other' },
+] as const;
+
+export const MARITAL_STATUS_OPTIONS: { value: MaritalStatus; label: string }[] = [
+  { value: 'single', label: 'Single' },
+  { value: 'married', label: 'Married' },
+  { value: 'divorced', label: 'Divorced' },
+  { value: 'widowed', label: 'Widowed' },
+];
+
+export const BLOOD_GROUP_OPTIONS: { value: BloodGroup; label: string }[] = [
+  { value: 'A+', label: 'A+' },
+  { value: 'A-', label: 'A−' },
+  { value: 'B+', label: 'B+' },
+  { value: 'B-', label: 'B−' },
+  { value: 'AB+', label: 'AB+' },
+  { value: 'AB-', label: 'AB−' },
+  { value: 'O+', label: 'O+' },
+  { value: 'O-', label: 'O−' },
+];
+
+export const RELATIONSHIP_OPTIONS: { value: RelationshipOption; label: string }[] = [
+  { value: 'Father', label: 'Father' },
+  { value: 'Mother', label: 'Mother' },
+  { value: 'Spouse', label: 'Spouse' },
+  { value: 'Son', label: 'Son' },
+  { value: 'Daughter', label: 'Daughter' },
+  { value: 'Brother', label: 'Brother' },
+  { value: 'Sister', label: 'Sister' },
+  { value: 'Other', label: 'Other' },
+];
+
+export const EMPLOYMENT_TYPE_OPTIONS: { value: EmploymentType; label: string }[] = [
+  { value: 'full_time', label: 'Full-time' },
+  { value: 'part_time', label: 'Part-time' },
+  { value: 'contract', label: 'Contract' },
+  { value: 'freelance', label: 'Freelance' },
+];
+
+export const SYSTEM_ROLE_OPTIONS: {
+  value: SystemRoleValue;
+  label: string;
+  roleId: number;
+}[] = [
+  { value: 'super_admin', label: 'Super Admin', roleId: 1 },
+  { value: 'admin', label: 'Admin', roleId: 2 },
+  { value: 'manager', label: 'Manager', roleId: 3 },
+  { value: 'employee', label: 'Employee', roleId: 4 },
+];
+
+export const EMPLOYMENT_STATUS_OPTIONS: {
+  value: EmploymentLifecycleStatus;
+  label: string;
+}[] = [
+  { value: 'active', label: 'Active' },
+  { value: 'on_notice', label: 'On notice' },
+  { value: 'inactive', label: 'Inactive' },
+];
+
+export const WEEKDAY_OPTIONS: { value: WeekDay; label: string; short: string }[] = [
+  { value: 'Monday', label: 'Monday', short: 'Mon' },
+  { value: 'Tuesday', label: 'Tuesday', short: 'Tue' },
+  { value: 'Wednesday', label: 'Wednesday', short: 'Wed' },
+  { value: 'Thursday', label: 'Thursday', short: 'Thu' },
+  { value: 'Friday', label: 'Friday', short: 'Fri' },
+  { value: 'Saturday', label: 'Saturday', short: 'Sat' },
+  { value: 'Sunday', label: 'Sunday', short: 'Sun' },
+];
+
+export const ATTENDANCE_MODE_OPTIONS: { value: AttendanceMode; label: string }[] = [
+  { value: 'mobile_app', label: 'Mobile app' },
+  { value: 'biometric', label: 'Biometric' },
+  { value: 'both', label: 'Both' },
+];
+
+export const BRANCH_SHIFT_PRESETS: {
+  value: string;
+  label: string;
+  timing: string;
+}[] = [
+  { value: 'morning', label: 'Morning Shift (05:30 AM – 02:00 PM)', timing: '05:30 AM – 02:00 PM' },
+  { value: 'general', label: 'General Shift (09:00 AM – 06:00 PM)', timing: '09:00 AM – 06:00 PM' },
+  { value: 'evening', label: 'Evening Shift (01:30 PM – 10:00 PM)', timing: '01:30 PM – 10:00 PM' },
+  { value: 'split_trainer', label: 'Split Trainer Shift (06:00 AM – 10:30 AM & 04:30 PM – 09:00 PM)', timing: '06:00 AM – 10:30 AM & 04:30 PM – 09:00 PM' },
+  { value: 'flexible', label: 'Flexible / Rotational Shift', timing: 'Rotational' },
+];
+
+export const SALARY_TYPE_OPTIONS: { value: SalaryType; label: string }[] = [
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'daily', label: 'Daily' },
+  { value: 'hourly', label: 'Hourly' },
+];
+
+export const SALARY_TEMPLATES: {
+  value: SalaryTemplateId;
+  label: string;
+  description: string;
+  basicPct: number;
+  hraPct: number;
+  conveyancePct: number;
+}[] = [
+  {
+    value: 'standard',
+    label: 'Standard (Basic 50%, HRA 20%, Special balance)',
+    description: 'Basic 50% + HRA 20% + Special allowance balancing to gross',
+    basicPct: 50,
+    hraPct: 20,
+    conveyancePct: 0,
+  },
+  {
+    value: 'trainer_split',
+    label: 'Trainer Split (Basic 40%, HRA 20%, Conveyance 10%, Special balance)',
+    description: 'Basic 40% + HRA 20% + Conveyance 10% + Special balance',
+    basicPct: 40,
+    hraPct: 20,
+    conveyancePct: 10,
+  },
+  {
+    value: 'consolidated',
+    label: 'Consolidated (Basic 100%)',
+    description: 'Entire gross allocated to Basic wage',
+    basicPct: 100,
+    hraPct: 0,
+    conveyancePct: 0,
+  },
+  {
+    value: 'custom',
+    label: 'Custom Split',
+    description: 'Edit Basic, HRA, and Conveyance manually; Special balances to gross',
+    basicPct: 50,
+    hraPct: 20,
+    conveyancePct: 0,
+  },
+];
+
+export const PAYMENT_MODE_OPTIONS: { value: PaymentMode; label: string }[] = [
+  { value: 'bank_transfer', label: 'Bank transfer' },
+  { value: 'upi', label: 'UPI' },
+  { value: 'cash', label: 'Cash' },
+  { value: 'cheque', label: 'Cheque' },
+];
+
+export const PF_WAGE_BASIS_OPTIONS: { value: PfWageBasis; label: string }[] = [
+  { value: 'capped_15000', label: 'Capped at ₹15,000' },
+  { value: 'actual_basic', label: 'Actual basic' },
+];
+
+export const TAX_REGIME_OPTIONS: { value: TaxRegime; label: string }[] = [
+  { value: 'new', label: 'New' },
+  { value: 'old', label: 'Old' },
+];
+
+export const LEAVE_POLICY_OPTIONS: {
+  value: LeavePolicyId;
+  label: string;
+  summary: string;
+}[] = [
+  {
+    value: 'standard_staff',
+    label: 'Standard Staff',
+    summary: '12 Casual · 6 Sick · 12 Earned leaves per year',
+  },
+  {
+    value: 'trainer',
+    label: 'Trainer',
+    summary: '10 Casual · 6 Sick · 10 Earned leaves per year',
+  },
+  {
+    value: 'probation',
+    label: 'Probation',
+    summary: '1 Sick leave per month during probation',
+  },
+];
+
+export const COMMISSION_TRAINER_TYPE_OPTIONS: {
+  value: TrainerCommissionCategory;
+  label: string;
+}[] = [
+  { value: 'personal', label: 'Personal' },
+  { value: 'general', label: 'General' },
+  { value: 'group_class', label: 'Group class' },
+];
+
+export const COMMISSION_METHOD_OPTIONS: {
+  value: CommissionMethod;
+  label: string;
+}[] = [
+  { value: 'percentage_of_package', label: '% of package price' },
+  { value: 'fixed_per_session', label: 'Fixed per completed session' },
+];
+
+export const EMPLOYEE_DOCUMENT_TYPES: {
+  key: DocumentTypeKey;
+  label: string;
+  expiryRequired: boolean;
+}[] = [
+  { key: 'aadhaar', label: 'Aadhaar', expiryRequired: false },
+  { key: 'pan', label: 'PAN', expiryRequired: false },
+  { key: 'bank_passbook', label: 'Bank passbook / cancelled cheque', expiryRequired: false },
+  { key: 'photo', label: 'Photo', expiryRequired: false },
+  { key: 'appointment_letter', label: 'Appointment letter', expiryRequired: false },
+  { key: 'agreement', label: 'Agreement', expiryRequired: false },
+  { key: 'education_certificate', label: 'Education certificate', expiryRequired: false },
+  { key: 'experience_letter', label: 'Experience / relieving letter', expiryRequired: false },
+  { key: 'pf_esi_form', label: 'PF / ESI form', expiryRequired: false },
+  { key: 'trainer_certification', label: 'Trainer certification', expiryRequired: true },
+  { key: 'cpr_first_aid', label: 'CPR / First aid', expiryRequired: true },
+  { key: 'police_verification', label: 'Police verification', expiryRequired: false },
+];
+
+export const EXIT_REASON_OPTIONS = [
+  { value: 'resignation', label: 'Voluntary resignation' },
+  { value: 'termination', label: 'Termination' },
+  { value: 'contract_end', label: 'Contract completion' },
+  { value: 'absconding', label: 'Absconding' },
+  { value: 'mutual', label: 'Mutual separation' },
+];
 
 export const STORAGE_KEYS = {
   TOKEN: 'gym_admin_token',

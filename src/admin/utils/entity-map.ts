@@ -3,6 +3,8 @@ import type {
   BranchDetails,
   BranchPerson,
   Customer,
+  EmployeeOnboardingProfile,
+  EmploymentLifecycleStatus,
   GymEvent,
   PtSession,
   Status,
@@ -16,6 +18,7 @@ import type {
   TrainerStartedSession,
 } from '@/types';
 import { normalizeTrainerType } from '@/constants';
+import { computePayrollReadiness } from '@/utils/payroll';
 
 const asString = (value: unknown, fallback = '') =>
   value == null ? fallback : String(value);
@@ -207,17 +210,56 @@ export const mapBackendTrainer = (raw: Record<string, unknown>): Trainer => {
       ? [fallbackBranchName]
       : [];
 
+  const rawOnboarding =
+    (raw.onboarding ?? raw.payroll_profile) as EmployeeOnboardingProfile | undefined;
+
+  const employeeCode =
+    raw.employee_code != null
+      ? asString(raw.employee_code)
+      : rawOnboarding?.employeeCode ?? undefined;
+
+  const primaryBranchId =
+    raw.primary_branch_id != null
+      ? asString(raw.primary_branch_id)
+      : rawOnboarding?.primaryBranchId ?? branchId;
+
+  const rawEmpStatus = asString(
+    raw.employment_status ?? rawOnboarding?.employmentStatus ?? raw.status ?? 'active',
+  ).toLowerCase();
+  const employmentStatus: EmploymentLifecycleStatus =
+    rawEmpStatus === 'on_notice' || rawEmpStatus === 'inactive'
+      ? rawEmpStatus
+      : 'active';
+
+  const missingPayrollFields = Array.isArray(raw.missing_payroll_fields)
+    ? raw.missing_payroll_fields.map((v) => asString(v)).filter(Boolean)
+    : rawOnboarding
+      ? computePayrollReadiness(rawOnboarding).missingFields.map((m) => m.label)
+      : undefined;
+
+  const payrollReady =
+    typeof raw.payroll_ready === 'boolean'
+      ? raw.payroll_ready
+      : missingPayrollFields
+        ? missingPayrollFields.length === 0
+        : undefined;
+
   return {
     id: asString(raw.id),
     name: fullName,
+    firstName: firstName || undefined,
+    lastName: lastName || undefined,
+    employeeCode,
     email: asString(raw.email),
     phone: asString(raw.mobile ?? raw.phone),
     specialization: description || roleName || 'Trainer',
     branchId,
     branchIds,
+    primaryBranchId: primaryBranchId || undefined,
     branchName: branchNames[0] || fallbackBranchName,
     branchNames: finalBranchNames,
     status: normalizeStatus(raw.status ?? 'active'),
+    employmentStatus,
     experienceYears: asNumber(raw.experience_years ?? raw.experienceYears),
     avatar: resolveImageUrl(raw.image),
     roleId,
@@ -225,7 +267,55 @@ export const mapBackendTrainer = (raw: Record<string, unknown>): Trainer => {
     gender: raw.gender ? asString(raw.gender) : undefined,
     description: description || undefined,
     trainerType,
+    payrollReady,
+    missingPayrollFields,
+    onboarding: rawOnboarding,
   };
+};
+
+export const toBackendEmployeePayload = (
+  payload: Partial<Trainer>,
+): Record<string, unknown> => {
+  const branchIds =
+    payload.branchIds && payload.branchIds.length > 0
+      ? payload.branchIds.map(Number).filter(Number.isFinite)
+      : payload.branchId
+        ? [Number(payload.branchId)].filter(Number.isFinite)
+        : undefined;
+
+  const firstName = payload.firstName?.trim() || payload.name?.trim();
+  const body: Record<string, unknown> = {
+    name: firstName,
+    mobile: payload.phone,
+    type: payload.trainerType,
+    gender: payload.gender,
+    description: payload.description ?? payload.specialization,
+    branch_id: branchIds,
+  };
+
+  if (payload.lastName !== undefined) body.last_name = payload.lastName || null;
+  if (payload.email) body.email = payload.email;
+  if (payload.avatar) body.image = payload.avatar;
+  if (payload.roleId != null) body.role_id = payload.roleId;
+  if (payload.status) body.status = payload.status;
+  if (payload.employeeCode) body.employee_code = payload.employeeCode;
+  if (payload.primaryBranchId) {
+    body.primary_branch_id = Number(payload.primaryBranchId);
+  }
+  if (payload.employmentStatus) {
+    body.employment_status = payload.employmentStatus;
+  }
+  if (payload.payrollReady !== undefined) {
+    body.payroll_ready = payload.payrollReady;
+  }
+  if (payload.missingPayrollFields !== undefined) {
+    body.missing_payroll_fields = payload.missingPayrollFields;
+  }
+  if (payload.onboarding) {
+    body.onboarding = payload.onboarding;
+  }
+
+  return body;
 };
 
 export const mapBackendTrainerHistory = (
