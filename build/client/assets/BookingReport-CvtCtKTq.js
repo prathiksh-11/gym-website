@@ -1,0 +1,1 @@
+import{o as e}from"./chunk-Z7SQORRT-DOuOwivI.js";import{t}from"./jsx-runtime-CriDp1zE.js";var n=t(),r=()=>(0,n.jsx)(e,{to:`/reports`,replace:!0});export{r as BookingReport};

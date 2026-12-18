@@ -177,6 +177,11 @@ export interface EmployeeExitDetails {
   clearanceFnfSettled?: boolean;
 }
 
+export interface EmployeeCustomShift {
+  startTime: string;
+  endTime: string;
+}
+
 export interface EmployeeOnboardingProfile {
   employeeCode?: string;
   firstName?: string;
@@ -201,6 +206,7 @@ export interface EmployeeOnboardingProfile {
   confirmationDate?: string;
   employmentStatus?: EmploymentLifecycleStatus;
   shiftId?: string;
+  customShifts?: EmployeeCustomShift[];
   weeklyOff?: WeekDay[];
   shiftEffectiveFrom?: string;
   attendanceMode?: AttendanceMode;

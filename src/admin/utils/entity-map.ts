@@ -59,14 +59,34 @@ const normalizeGender = (value: unknown): Customer['gender'] => {
   return 'other';
 };
 
+const getApiOrigin = () => {
+  const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
+  return apiBase.replace(/\/api\/?$/, '');
+};
+
 const resolveImageUrl = (image: unknown) => {
   if (!image) return undefined;
   const path = asString(image);
   if (!path) return undefined;
-  if (path.startsWith('http://') || path.startsWith('https://')) return path;
-  const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
-  const origin = apiBase.replace(/\/api\/?$/, '');
+  if (
+    path.startsWith('data:') ||
+    path.startsWith('http://') ||
+    path.startsWith('https://')
+  ) {
+    return path;
+  }
+  const origin = getApiOrigin();
   return `${origin}/${path.replace(/^\//, '')}`;
+};
+
+const toBackendAssetPath = (url?: string) => {
+  if (!url) return undefined;
+  if (url.startsWith('data:')) return url;
+  const origin = getApiOrigin();
+  if (origin && url.startsWith(`${origin}/`)) {
+    return url.slice(origin.length + 1);
+  }
+  return url;
 };
 
 export const mapBackendCustomer = (raw: Record<string, unknown>): Customer => {
@@ -116,8 +136,8 @@ export const mapBackendBranch = (raw: Record<string, unknown>): Branch => ({
   customerCount: asNumber(raw.total_users ?? raw.customer_count),
   trainerCount: asNumber(
     (raw.counts as { employees?: number } | undefined)?.employees ??
-      raw.trainer_count ??
-      raw.employee_count,
+    raw.trainer_count ??
+    raw.employee_count,
   ),
   image: resolveImageUrl(raw.branch_image ?? raw.image),
   openingTime: formatClock(raw.opening_time),
@@ -210,8 +230,20 @@ export const mapBackendTrainer = (raw: Record<string, unknown>): Trainer => {
       ? [fallbackBranchName]
       : [];
 
-  const rawOnboarding =
+  const rawOnboardingRaw =
     (raw.onboarding ?? raw.payroll_profile) as EmployeeOnboardingProfile | undefined;
+
+  const rawOnboarding: EmployeeOnboardingProfile | undefined = rawOnboardingRaw
+    ? {
+      ...rawOnboardingRaw,
+      documents: Array.isArray(rawOnboardingRaw.documents)
+        ? rawOnboardingRaw.documents.map((d) => ({
+          ...d,
+          fileUrl: d.fileUrl ? resolveImageUrl(d.fileUrl) : undefined,
+        }))
+        : rawOnboardingRaw.documents,
+    }
+    : undefined;
 
   const employeeCode =
     raw.employee_code != null
@@ -294,8 +326,10 @@ export const toBackendEmployeePayload = (
   };
 
   if (payload.lastName !== undefined) body.last_name = payload.lastName || null;
-  if (payload.email) body.email = payload.email;
-  if (payload.avatar) body.image = payload.avatar;
+  if (payload.email !== undefined) body.email = payload.email || null;
+  if ('avatar' in payload) {
+    body.image = payload.avatar ? toBackendAssetPath(payload.avatar) : null;
+  }
   if (payload.roleId != null) body.role_id = payload.roleId;
   if (payload.status) body.status = payload.status;
   if (payload.employeeCode) body.employee_code = payload.employeeCode;
@@ -312,7 +346,15 @@ export const toBackendEmployeePayload = (
     body.missing_payroll_fields = payload.missingPayrollFields;
   }
   if (payload.onboarding) {
-    body.onboarding = payload.onboarding;
+    body.onboarding = {
+      ...payload.onboarding,
+      documents: Array.isArray(payload.onboarding.documents)
+        ? payload.onboarding.documents.map((doc) => ({
+          ...doc,
+          fileUrl: toBackendAssetPath(doc.fileUrl),
+        }))
+        : payload.onboarding.documents,
+    };
   }
 
   return body;

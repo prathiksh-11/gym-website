@@ -1,0 +1,1 @@
+import{j as e,o as t}from"./chunk-Z7SQORRT-DOuOwivI.js";import{t as n}from"./jsx-runtime-CriDp1zE.js";var r=n(),i=e(function(){return(0,r.jsx)(t,{to:`/gyms`,replace:!0})});export{i as default};

@@ -1,4 +1,4 @@
-import { Alert, Checkbox, DatePicker, Form, Input, Radio, Select } from 'antd';
+import { Alert, Checkbox, DatePicker, Form, Input, Segmented, Select } from 'antd';
 import type { FormInstance } from 'antd';
 import { EXIT_REASON_OPTIONS } from '@/constants';
 import type { EmployeeStepperFormValues } from '../formTypes';
@@ -69,10 +69,14 @@ export const ExitStep = ({ form, employeeName }: ExitStepProps) => {
           label={<FieldLabel label="Employment status" tier="required" />}
           rules={[{ required: true, message: 'Select target employment status' }]}
         >
-          <Radio.Group optionType="button" buttonStyle="solid">
-            <Radio.Button value="on_notice">On notice</Radio.Button>
-            <Radio.Button value="inactive">Inactive (Exited)</Radio.Button>
-          </Radio.Group>
+          <Segmented
+            shape="round"
+            className="emp-segmented"
+            options={[
+              { label: 'On notice', value: 'on_notice' },
+              { label: 'Inactive (Exited)', value: 'inactive' },
+            ]}
+          />
         </Form.Item>
       </div>
 

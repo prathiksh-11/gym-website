@@ -1,14 +1,11 @@
-import { DeleteOutlined, PlusOutlined, UploadOutlined, UserOutlined } from '@ant-design/icons';
+import { UploadOutlined, UserOutlined } from '@ant-design/icons';
 import {
-  Alert,
   Button,
   Checkbox,
   DatePicker,
   Form,
   Input,
-  InputNumber,
   Select,
-  Tag,
   Upload,
   message,
 } from 'antd';
@@ -18,12 +15,11 @@ import { useEffect } from 'react';
 import {
   BLOOD_GROUP_OPTIONS,
   GENDER_OPTIONS,
-  MARITAL_STATUS_OPTIONS,
   RELATIONSHIP_OPTIONS,
 } from '@/constants';
 import type { Trainer } from '@/types';
 import { normalizeMobile } from '@/utils/auth-map';
-import { isAtLeast18YearsOld, MOBILE_10_REGEX, PIN_6_REGEX } from '@/utils/payroll';
+import { MOBILE_10_REGEX, PIN_6_REGEX } from '@/utils/payroll';
 import type { EmployeeStepperFormValues } from '../formTypes';
 import { FieldLabel } from '../RequirementBadge';
 
@@ -49,9 +45,6 @@ export const PersonalStep = ({
   const profilePhoto = Form.useWatch('profilePhoto', form);
   const permanentSameAsCurrent = Form.useWatch('permanentSameAsCurrent', form);
   const currentAddress = Form.useWatch('currentAddress', form);
-  const pfApplicable = Form.useWatch(['statutory', 'pfApplicable'], form);
-  const esiApplicable = Form.useWatch(['statutory', 'esiApplicable'], form);
-  const nominees = Form.useWatch('nominees', form) ?? [];
 
   useEffect(() => {
     if (permanentSameAsCurrent) {
@@ -64,17 +57,11 @@ export const PersonalStep = ({
     }
   }, [permanentSameAsCurrent, currentAddress, form]);
 
-  const totalNomineeShare = nominees.reduce(
-    (sum, item) => sum + (Number(item?.sharePercent) || 0),
-    0,
-  );
-  const maxDobDate = dayjs().subtract(18, 'year').endOf('day');
-
   return (
     <div className="emp-step-body">
       <div className="emp-step-intro">
         <h3>Personal Details</h3>
-        <p>Core identity, contact details, address, emergency contact, and PF nominees.</p>
+        <p>Core identity, contact details, address, and emergency contact.</p>
       </div>
 
       <Form.Item name="profilePhoto" hidden>
@@ -131,13 +118,6 @@ export const PersonalStep = ({
       </div>
 
       <div className="emp-form-grid emp-form-grid--3">
-        <Form.Item
-          name="employeeCode"
-          label={<FieldLabel label="Employee code" tier="auto" />}
-        >
-          <Input disabled />
-        </Form.Item>
-
         <Form.Item
           name="firstName"
           label={<FieldLabel label="First name" tier="required" />}
@@ -224,51 +204,12 @@ export const PersonalStep = ({
         <Form.Item
           name="dateOfBirth"
           label={<FieldLabel label="Date of birth" tier="before_payroll" />}
-          extra="Must be 18 years or older"
-          rules={[
-            {
-              validator: async (_, val) => {
-                if (!val) return;
-                if (!isAtLeast18YearsOld(val)) {
-                  throw new Error('Employee must be 18 years or older');
-                }
-              },
-            },
-          ]}
         >
           <DatePicker
             style={{ width: '100%' }}
             format="YYYY-MM-DD"
             defaultPickerValue={dayjs().subtract(25, 'year')}
-            disabledDate={(current) => Boolean(current && current.isAfter(maxDobDate, 'day'))}
-          />
-        </Form.Item>
-
-        <Form.Item
-          name="fatherOrSpouseName"
-          label={
-            <FieldLabel
-              label="Father's / spouse's name"
-              tier={pfApplicable || esiApplicable ? 'before_payroll' : 'optional'}
-            />
-          }
-          extra={
-            pfApplicable || esiApplicable
-              ? 'Required before payroll for PF / ESI'
-              : 'Needed before payroll if PF or ESI applies'
-          }
-        >
-          <Input placeholder="Father's or spouse's full name" />
-        </Form.Item>
-
-        <Form.Item
-          name="maritalStatus"
-          label={<FieldLabel label="Marital status" tier="optional" />}
-        >
-          <Select
-            allowClear
-            options={MARITAL_STATUS_OPTIONS}
-            placeholder="Select marital status"
+            disabledDate={(current) => Boolean(current && current.isAfter(dayjs(), 'day'))}
           />
         </Form.Item>
 
@@ -409,139 +350,6 @@ export const PersonalStep = ({
             <Input maxLength={10} placeholder="10-digit mobile" />
           </Form.Item>
         </div>
-      </div>
-
-      {/* Nominee(s) */}
-      <div className="emp-section-card">
-        <div className="emp-section-card__head">
-          <FieldLabel
-            label="Nominee(s)"
-            tier={pfApplicable ? 'before_payroll' : 'optional'}
-            hint={
-              nominees.length > 0 ? (
-                <Tag color={Math.round(totalNomineeShare) === 100 ? 'success' : 'error'}>
-                  Total Share: {totalNomineeShare}%
-                </Tag>
-              ) : null
-            }
-          />
-          <small className="emp-field-help">
-            {pfApplicable
-              ? 'Required before payroll for PF; shares must total 100%.'
-              : 'Required before payroll if PF applies; shares must total 100%.'}
-          </small>
-        </div>
-
-        <Form.List
-          name="nominees"
-          rules={[
-            {
-              validator: async (_, list: EmployeeStepperFormValues['nominees']) => {
-                if (!list || list.length === 0) return;
-                const total = list.reduce(
-                  (sum, item) => sum + (Number(item?.sharePercent) || 0),
-                  0,
-                );
-                if (Math.round(total) !== 100) {
-                  throw new Error(`Nominee shares must total 100% (currently ${total}%)`);
-                }
-              },
-            },
-          ]}
-        >
-          {(fields, { add, remove }, { errors }) => (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {fields.map((field, idx) => (
-                <div key={field.key} className="emp-nominee-row">
-                  <Form.Item
-                    name={[field.name, 'name']}
-                    label={`Nominee ${idx + 1} name`}
-                    rules={[{ required: true, whitespace: true, message: 'Name required' }]}
-                    style={{ marginBottom: 0 }}
-                  >
-                    <Input placeholder="Full name" />
-                  </Form.Item>
-                  <Form.Item
-                    name={[field.name, 'relationship']}
-                    label="Relationship"
-                    rules={[{ required: true, message: 'Relationship required' }]}
-                    style={{ marginBottom: 0 }}
-                  >
-                    <Select options={RELATIONSHIP_OPTIONS} placeholder="Select" />
-                  </Form.Item>
-                  <Form.Item
-                    name={[field.name, 'dateOfBirth']}
-                    label="Date of birth"
-                    rules={[{ required: true, message: 'DOB required' }]}
-                    style={{ marginBottom: 0 }}
-                  >
-                    <DatePicker
-                      style={{ width: '100%' }}
-                      format="YYYY-MM-DD"
-                      disabledDate={(d) => Boolean(d && d.isAfter(dayjs(), 'day'))}
-                    />
-                  </Form.Item>
-                  <Form.Item
-                    name={[field.name, 'sharePercent']}
-                    label="Share %"
-                    rules={[
-                      { required: true, message: 'Share % required' },
-                      {
-                        type: 'number',
-                        min: 1,
-                        max: 100,
-                        message: '1–100%',
-                      },
-                    ]}
-                    style={{ marginBottom: 0 }}
-                  >
-                    <InputNumber
-                      min={1}
-                      max={100}
-                      style={{ width: '100%' }}
-                      suffix="%"
-                    />
-                  </Form.Item>
-                  <Button
-                    type="text"
-                    danger
-                    icon={<DeleteOutlined />}
-                    onClick={() => remove(field.name)}
-                    aria-label={`Remove nominee ${idx + 1}`}
-                    style={{ alignSelf: 'end', marginBottom: 2 }}
-                  />
-                </div>
-              ))}
-
-              <Form.ErrorList errors={errors} />
-
-              {fields.length > 0 && Math.round(totalNomineeShare) !== 100 && (
-                <Alert
-                  type="warning"
-                  showIcon
-                  message={`Nominee shares currently total ${totalNomineeShare}%. Adjust shares to equal 100%.`}
-                />
-              )}
-
-              <div>
-                <Button
-                  type="dashed"
-                  icon={<PlusOutlined />}
-                  onClick={() =>
-                    add({
-                      sharePercent:
-                        fields.length === 0
-                          ? 100
-                          : Math.max(0, 100 - totalNomineeShare),
-                    })
-                  }
-                >
-                  Add Nominee
-                </Button>
-              </div>
-            </div>
-          )}
-        </Form.List>
       </div>
     </div>
   );

@@ -279,16 +279,12 @@ export const lookupBankByIfsc = async (
 };
 
 export const buildSalarySnapshot = (salary?: {
-  salaryType?: SalaryType;
-  salaryTemplate?: SalaryTemplateId;
   grossAmount?: number;
   basic?: number;
   hra?: number;
   conveyance?: number;
 }): string =>
   JSON.stringify({
-    salaryType: salary?.salaryType ?? null,
-    salaryTemplate: salary?.salaryTemplate ?? null,
     grossAmount: Number(salary?.grossAmount ?? 0),
     basic: Number(salary?.basic ?? 0),
     hra: Number(salary?.hra ?? 0),
@@ -320,10 +316,7 @@ export const computePayrollReadiness = (
 
   // Tab 1 — Personal (Before payroll)
   if (!p.dateOfBirth) {
-    pushMissing('personal', 'Personal', 'dateOfBirth', 'Date of birth (18+)');
-  }
-  if ((p.statutory?.pfApplicable || p.statutory?.esiApplicable) && !p.fatherOrSpouseName?.trim()) {
-    pushMissing('personal', 'Personal', 'fatherOrSpouseName', "Father's / spouse's name (PF/ESI)");
+    pushMissing('personal', 'Personal', 'dateOfBirth', 'Date of birth');
   }
   const addr = p.currentAddress;
   if (
@@ -338,58 +331,31 @@ export const computePayrollReadiness = (
   if (!ec?.name?.trim() || !ec?.relationship || !ec?.mobile?.trim()) {
     pushMissing('personal', 'Personal', 'emergencyContact', 'Emergency contact (name, relationship, mobile)');
   }
-  if (p.statutory?.pfApplicable) {
-    const nominees = p.nominees ?? [];
-    const totalShare = nominees.reduce((sum, n) => sum + (Number(n?.sharePercent) || 0), 0);
-    if (nominees.length === 0 || Math.round(totalShare) !== 100) {
-      pushMissing('personal', 'Personal', 'nominees', 'PF Nominee(s) totaling 100%');
-    }
-  }
 
   // Tab 3 — Shift & Attendance (Before payroll)
-  if (!p.shiftId) {
-    pushMissing('attendance', 'Shift & Attendance', 'shiftId', 'Assigned shift');
-  }
-  if (!p.weeklyOff || p.weeklyOff.length === 0) {
-    pushMissing('attendance', 'Shift & Attendance', 'weeklyOff', 'Weekly off');
+  if (!p.shiftId && (!p.customShifts || p.customShifts.length === 0)) {
+    pushMissing('attendance', 'Shift & Attendance', 'customShifts', 'Shift timing(s)');
   }
 
   // Tab 4 — Salary (Before payroll, if applicable / visible)
   if (includeSalary) {
-    if (!p.salary?.salaryType) {
-      pushMissing('salary', 'Salary', 'salaryType', 'Salary type');
-    }
-    if (!p.salary?.salaryTemplate) {
-      pushMissing('salary', 'Salary', 'salaryTemplate', 'Salary template');
-    }
     if (!p.salary?.grossAmount || Number(p.salary.grossAmount) <= 0) {
-      pushMissing('salary', 'Salary', 'grossAmount', 'Monthly gross / rate');
+      pushMissing('salary', 'Salary', 'grossAmount', 'Monthly gross');
     }
   }
 
   // Tab 5 — Bank & Payment (Before payroll)
-  if (!p.bank?.paymentMode) {
-    pushMissing('bank', 'Bank & Payment', 'paymentMode', 'Payment mode');
-  } else if (p.bank.paymentMode === 'bank_transfer') {
-    if (
-      !p.bank.accountHolderName?.trim() ||
-      !p.bank.accountNumber?.trim() ||
-      !p.bank.ifsc?.trim()
-    ) {
-      pushMissing('bank', 'Bank & Payment', 'bankDetails', 'Bank account holder, number, and IFSC');
-    }
-  } else if (p.bank.paymentMode === 'upi' && !p.bank.upiId?.trim()) {
-    pushMissing('bank', 'Bank & Payment', 'upiId', 'UPI ID');
+  if (
+    !p.bank?.accountHolderName?.trim() ||
+    !p.bank?.accountNumber?.trim() ||
+    !p.bank?.ifsc?.trim()
+  ) {
+    pushMissing('bank', 'Bank & Payment', 'bankDetails', 'Bank account holder, number, and IFSC');
   }
 
   // Tab 6 — Statutory (Before payroll if TDS is in scope)
   if (tdsInScope && !p.statutory?.pan?.trim()) {
     pushMissing('statutory', 'Statutory', 'pan', 'PAN (for TDS)');
-  }
-
-  // Tab 7 — Leave (Before payroll)
-  if (!p.leave?.leavePolicy) {
-    pushMissing('leave', 'Leave', 'leavePolicy', 'Leave policy');
   }
 
   return {

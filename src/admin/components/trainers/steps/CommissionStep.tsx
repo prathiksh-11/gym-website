@@ -1,4 +1,4 @@
-import { Alert, Form, InputNumber, Radio, Select } from 'antd';
+import { Alert, Form, InputNumber, Segmented, Select } from 'antd';
 import type { FormInstance } from 'antd';
 import {
   COMMISSION_METHOD_OPTIONS,
@@ -174,10 +174,14 @@ export const CommissionStep = ({ form }: CommissionStepProps) => {
             name={['trainerCommission', 'monthlyTargetType']}
             label="Target metric"
           >
-            <Radio.Group optionType="button" buttonStyle="solid">
-              <Radio.Button value="amount">Revenue amount (₹)</Radio.Button>
-              <Radio.Button value="sessions">Session count</Radio.Button>
-            </Radio.Group>
+            <Segmented
+              shape="round"
+              className="emp-segmented"
+              options={[
+                { label: 'Revenue amount (₹)', value: 'amount' },
+                { label: 'Session count', value: 'sessions' },
+              ]}
+            />
           </Form.Item>
 
           <Form.Item
@@ -200,10 +204,14 @@ export const CommissionStep = ({ form }: CommissionStepProps) => {
             name={['trainerCommission', 'targetIncentiveType']}
             label="Incentive type"
           >
-            <Radio.Group optionType="button" buttonStyle="solid">
-              <Radio.Button value="amount">Flat amount (₹)</Radio.Button>
-              <Radio.Button value="percentage">Percentage (%)</Radio.Button>
-            </Radio.Group>
+            <Segmented
+              shape="round"
+              className="emp-segmented"
+              options={[
+                { label: 'Flat amount (₹)', value: 'amount' },
+                { label: 'Percentage (%)', value: 'percentage' },
+              ]}
+            />
           </Form.Item>
 
           <Form.Item

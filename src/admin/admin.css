@@ -9414,6 +9414,12 @@ html[data-theme='dark'] .ant-table-tbody > tr:hover > td,
   font-weight: 600;
 }
 
+.emp-required-star {
+  color: #ff4d4f;
+  margin-inline-start: 3px;
+  font-weight: 700;
+}
+
 .emp-tier {
   display: inline-flex;
   align-items: center;
@@ -9538,6 +9544,47 @@ html[data-theme='dark'] .ant-table-tbody > tr:hover > td,
   gap: 0.6rem;
   flex-wrap: wrap;
   min-height: 32px;
+}
+
+.emp-segmented {
+  background: #f1f3f7;
+  border: 1px solid rgba(22, 24, 31, 0.08);
+  padding: 3px;
+  width: fit-content;
+}
+
+.emp-segmented .ant-segmented-item {
+  color: #64748b;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.emp-segmented .ant-segmented-item-label {
+  padding-inline: 16px;
+}
+
+.emp-segmented .ant-segmented-item-selected {
+  background: #ffffff;
+  color: #ff5000;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+}
+
+html[data-theme='dark'] .emp-segmented,
+.dark .emp-segmented {
+  background: #0f172a;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme='dark'] .emp-segmented .ant-segmented-item,
+.dark .emp-segmented .ant-segmented-item {
+  color: #94a3b8;
+}
+
+html[data-theme='dark'] .emp-segmented .ant-segmented-item-selected,
+.dark .emp-segmented .ant-segmented-item-selected {
+  background: #1e293b;
+  color: #ff7a3d;
 }
 
 .emp-ctc-card {

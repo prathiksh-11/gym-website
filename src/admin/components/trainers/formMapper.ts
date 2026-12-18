@@ -2,14 +2,12 @@ import dayjs from 'dayjs';
 import type { NamePath } from 'antd/es/form/interface';
 import {
   EMPLOYEE_DOCUMENT_TYPES,
-  SYSTEM_ROLE_OPTIONS,
   resolveTrainerType,
 } from '@/constants';
 import type {
   DocumentTypeKey,
   EmployeeDocumentItem,
   EmployeeOnboardingProfile,
-  SystemRoleValue,
   Trainer,
   User,
 } from '@/types';
@@ -17,7 +15,6 @@ import { normalizeMobile } from '@/utils/auth-map';
 import {
   buildSalarySnapshot,
   computePayrollReadiness,
-  generateNextEmployeeCode,
   maskAadhaar,
 } from '@/utils/payroll';
 import type {
@@ -55,28 +52,14 @@ const splitFullName = (record: Trainer): { firstName: string; lastName?: string 
   };
 };
 
-const inferSystemRole = (record: Trainer): SystemRoleValue => {
-  if (record.onboarding?.systemRole) return record.onboarding.systemRole;
-  if (record.roleId === 1) return 'super_admin';
-  if (record.roleId === 2) return 'admin';
-  if (record.roleId === 3) return 'manager';
-  const rName = (record.roleName ?? '').toLowerCase();
-  if (rName.includes('super')) return 'super_admin';
-  if (rName === 'admin') return 'admin';
-  if (rName.includes('manager')) return 'manager';
-  return 'employee';
-};
-
 export const buildInitialFormValues = ({
   mode,
   editing,
-  existingTrainers,
   defaultBranchId,
   currentUser,
 }: {
   mode: 'create' | 'edit' | 'exit';
   editing: Trainer | null;
-  existingTrainers: Trainer[];
   defaultBranchId?: string;
   currentUser: User | null;
 }): {
@@ -101,7 +84,6 @@ export const buildInitialFormValues = ({
     }
 
     const values: EmployeeStepperFormValues = {
-      employeeCode: generateNextEmployeeCode(existingTrainers),
       firstName: '',
       lastName: undefined,
       mobile: '',
@@ -109,36 +91,21 @@ export const buildInitialFormValues = ({
       gender: 'Male',
       dateOfBirth: null,
       profilePhoto: undefined,
-      fatherOrSpouseName: undefined,
-      maritalStatus: undefined,
       bloodGroup: undefined,
       currentAddress: {},
       permanentSameAsCurrent: false,
       permanentAddress: {},
       emergencyContact: {},
-      nominees: [],
       dateOfJoining: dayjs(),
       employmentType: 'full_time',
       employeeType: 'general_trainer',
-      systemRole: 'employee',
       assignedBranchIds: initialBranchIds,
-      primaryBranchId: initialBranchIds[0],
       designation: undefined,
-      specialization: undefined,
-      reportingManagerId: undefined,
       probationEndDate: null,
-      confirmationDate: null,
-      employmentStatus: 'active',
-      shiftId: undefined,
-      weeklyOff: ['Sunday'],
-      attendanceMode: 'mobile_app',
-      biometricUserId: undefined,
+      customShifts: [{ startTime: null, endTime: null }],
       overtimeEligible: true,
       lateDeductionApplies: false,
-      salary: {
-        salaryType: 'monthly',
-        salaryTemplate: 'standard',
-      },
+      salary: {},
       bank: {},
       statutory: {
         pfApplicable: false,
@@ -147,9 +114,6 @@ export const buildInitialFormValues = ({
         esiApplicable: false,
         ptApplicable: true,
         taxRegime: 'new',
-      },
-      leave: {
-        openingBalance: {},
       },
       trainerCommission: {
         trainerCategory: 'general',
@@ -184,8 +148,6 @@ export const buildInitialFormValues = ({
       ).map(String),
     ),
   );
-  const primaryBranchId =
-    ob?.primaryBranchId ?? editing.primaryBranchId ?? branchIds[0];
 
   const docsMap: Partial<Record<DocumentTypeKey, EmployeeDocumentFormItem>> = {};
   for (const docItem of ob?.documents ?? []) {
@@ -193,13 +155,10 @@ export const buildInitialFormValues = ({
       fileName: docItem.fileName,
       fileUrl: docItem.fileUrl,
       documentNumber: docItem.documentNumber,
-      expiryDate: toDayjs(docItem.expiryDate),
     };
   }
 
   const salaryValues: EmployeeStepperFormValues['salary'] = {
-    salaryType: ob?.salary?.salaryType ?? 'monthly',
-    salaryTemplate: ob?.salary?.salaryTemplate ?? 'standard',
     grossAmount: ob?.salary?.grossAmount,
     basic: ob?.salary?.componentSplit?.basic,
     hra: ob?.salary?.componentSplit?.hra,
@@ -207,11 +166,16 @@ export const buildInitialFormValues = ({
     revisionReason: undefined,
   };
 
+  const mappedShifts = (ob?.customShifts ?? []).slice(0, 3).map((s) => {
+    const start = s.startTime ? dayjs(s.startTime, 'HH:mm') : null;
+    const end = s.endTime ? dayjs(s.endTime, 'HH:mm') : null;
+    return {
+      startTime: start?.isValid() ? start : null,
+      endTime: end?.isValid() ? end : null,
+    };
+  });
+
   const values: EmployeeStepperFormValues = {
-    employeeCode:
-      editing.employeeCode ??
-      ob?.employeeCode ??
-      `EMP-${String(editing.id).padStart(4, '0')}`,
     firstName,
     lastName,
     mobile: normalizeMobile(editing.phone ?? ''),
@@ -222,50 +186,28 @@ export const buildInitialFormValues = ({
         : 'Male',
     dateOfBirth: toDayjs(ob?.dateOfBirth),
     profilePhoto: editing.avatar,
-    fatherOrSpouseName: ob?.fatherOrSpouseName,
-    maritalStatus: ob?.maritalStatus,
     bloodGroup: ob?.bloodGroup,
     currentAddress: ob?.currentAddress ?? {},
     permanentSameAsCurrent: Boolean(ob?.permanentSameAsCurrent),
     permanentAddress: ob?.permanentAddress ?? {},
     emergencyContact: ob?.emergencyContact ?? {},
-    nominees: (ob?.nominees ?? []).map((n) => ({
-      name: n.name,
-      relationship: n.relationship,
-      dateOfBirth: toDayjs(n.dateOfBirth),
-      sharePercent: n.sharePercent,
-    })),
     dateOfJoining: toDayjs(ob?.dateOfJoining) ?? dayjs(),
     employmentType: ob?.employmentType ?? 'full_time',
     employeeType: resolvedType,
-    systemRole: inferSystemRole(editing),
     assignedBranchIds: branchIds,
-    primaryBranchId,
     designation: ob?.designation,
-    specialization: editing.description ?? editing.specialization ?? '',
-    reportingManagerId: ob?.reportingManagerId,
     probationEndDate: toDayjs(ob?.probationEndDate),
-    confirmationDate: toDayjs(ob?.confirmationDate),
-    employmentStatus:
-      ob?.employmentStatus ??
-      editing.employmentStatus ??
-      (editing.status === 'inactive' ? 'inactive' : 'active'),
-    shiftId: ob?.shiftId,
-    weeklyOff: ob?.weeklyOff?.length ? ob.weeklyOff : ['Sunday'],
-    attendanceMode: ob?.attendanceMode ?? 'mobile_app',
-    biometricUserId: ob?.biometricUserId,
+    customShifts: mappedShifts.length > 0 ? mappedShifts : [{ startTime: null, endTime: null }],
     overtimeEligible: ob?.overtimeEligible ?? true,
     lateDeductionApplies: ob?.lateDeductionApplies ?? false,
     salary: salaryValues,
     bank: {
-      paymentMode: ob?.bank?.paymentMode,
       accountHolderName: ob?.bank?.accountHolderName,
       accountNumber: ob?.bank?.accountNumber,
       confirmAccountNumber: ob?.bank?.accountNumber,
       ifsc: ob?.bank?.ifsc,
       bankName: ob?.bank?.bankName,
       bankBranch: ob?.bank?.bankBranch,
-      upiId: ob?.bank?.upiId,
     },
     statutory: {
       pan: ob?.statutory?.pan,
@@ -282,10 +224,6 @@ export const buildInitialFormValues = ({
       esiJoiningDate: toDayjs(ob?.statutory?.esiJoiningDate),
       ptApplicable: ob?.statutory?.ptApplicable ?? true,
       taxRegime: ob?.statutory?.taxRegime ?? 'new',
-    },
-    leave: {
-      leavePolicy: ob?.leave?.leavePolicy,
-      openingBalance: ob?.leave?.openingBalance ?? {},
     },
     trainerCommission: {
       trainerCategory:
@@ -342,15 +280,13 @@ export const buildOnboardingProfileFromForm = (
     if (
       entry?.fileUrl ||
       entry?.fileName ||
-      entry?.documentNumber?.trim() ||
-      entry?.expiryDate
+      entry?.documentNumber?.trim()
     ) {
       documents.push({
         docType: docDef.key,
         fileName: entry.fileName,
         fileUrl: entry.fileUrl,
         documentNumber: entry.documentNumber?.trim() || undefined,
-        expiryDate: toIsoDate(entry.expiryDate),
       });
     }
   }
@@ -364,13 +300,22 @@ export const buildOnboardingProfileFromForm = (
     values.employeeType === 'pt_trainer' ||
     values.employeeType === 'general_trainer';
 
+  const assignedBranchIds = (values.assignedBranchIds ?? []).map(String);
+  const customShifts = (values.customShifts ?? [])
+    .slice(0, 3)
+    .map((s) => {
+      if (!s?.startTime || !s?.endTime) return null;
+      return {
+        startTime: dayjs(s.startTime).format('HH:mm'),
+        endTime: dayjs(s.endTime).format('HH:mm'),
+      };
+    })
+    .filter((s): s is NonNullable<typeof s> => Boolean(s));
+
   return {
-    employeeCode: values.employeeCode,
     firstName: values.firstName?.trim() || undefined,
     lastName: values.lastName?.trim() || undefined,
     dateOfBirth: toIsoDate(values.dateOfBirth),
-    fatherOrSpouseName: values.fatherOrSpouseName?.trim() || undefined,
-    maritalStatus: values.maritalStatus,
     bloodGroup: values.bloodGroup,
     currentAddress: values.currentAddress
       ? {
@@ -405,38 +350,20 @@ export const buildOnboardingProfileFromForm = (
             : undefined,
         }
       : undefined,
-    nominees: (values.nominees ?? [])
-      .filter((n): n is NonNullable<typeof n> => Boolean(n))
-      .map((n) => ({
-        name: n.name?.trim(),
-        relationship: n.relationship,
-        dateOfBirth: toIsoDate(n.dateOfBirth),
-        sharePercent: n.sharePercent != null ? Number(n.sharePercent) : undefined,
-      })),
     dateOfJoining: joiningDateIso,
     employmentType: values.employmentType,
-    systemRole: values.systemRole,
-    assignedBranchIds: (values.assignedBranchIds ?? []).map(String),
-    primaryBranchId: values.primaryBranchId ? String(values.primaryBranchId) : undefined,
+    assignedBranchIds,
+    primaryBranchId: assignedBranchIds[0] || undefined,
     designation: values.designation?.trim() || undefined,
-    reportingManagerId: values.reportingManagerId || undefined,
     probationEndDate: toIsoDate(values.probationEndDate),
-    confirmationDate: toIsoDate(values.confirmationDate),
-    employmentStatus: values.employmentStatus ?? 'active',
-    shiftId: values.shiftId,
-    weeklyOff: values.weeklyOff,
+    shiftId: customShifts.length > 0 ? 'custom' : undefined,
+    customShifts: customShifts.length > 0 ? customShifts : undefined,
     shiftEffectiveFrom: joiningDateIso,
-    attendanceMode: values.attendanceMode,
-    biometricUserId:
-      values.attendanceMode === 'biometric' || values.attendanceMode === 'both'
-        ? values.biometricUserId?.trim() || undefined
-        : undefined,
     overtimeEligible: values.overtimeEligible,
     lateDeductionApplies: Boolean(values.lateDeductionApplies),
     salary: values.salary
       ? {
-          salaryType: values.salary.salaryType,
-          salaryTemplate: values.salary.salaryTemplate,
+          salaryType: 'monthly',
           grossAmount: values.salary.grossAmount,
           componentSplit: {
             basic: values.salary.basic,
@@ -457,13 +384,17 @@ export const buildOnboardingProfileFromForm = (
       : undefined,
     bank: values.bank
       ? {
-          paymentMode: values.bank.paymentMode,
+          paymentMode:
+            values.bank.accountHolderName?.trim() ||
+            values.bank.accountNumber?.trim() ||
+            values.bank.ifsc?.trim()
+              ? 'bank_transfer'
+              : undefined,
           accountHolderName: values.bank.accountHolderName?.trim() || undefined,
           accountNumber: values.bank.accountNumber?.trim() || undefined,
           ifsc: values.bank.ifsc?.trim().toUpperCase() || undefined,
           bankName: values.bank.bankName,
           bankBranch: values.bank.bankBranch,
-          upiId: values.bank.upiId?.trim() || undefined,
         }
       : undefined,
     statutory: values.statutory
@@ -488,12 +419,6 @@ export const buildOnboardingProfileFromForm = (
           taxRegime: values.statutory.taxRegime ?? 'new',
         }
       : undefined,
-    leave: values.leave
-      ? {
-          leavePolicy: values.leave.leavePolicy,
-          openingBalance: values.leave.openingBalance,
-        }
-      : undefined,
     trainerCommission: isTrainer
       ? {
           trainerCategory: values.trainerCommission?.trainerCategory,
@@ -510,19 +435,10 @@ export const buildOnboardingProfileFromForm = (
   };
 };
 
-export const mapSystemRoleToRoleId = (systemRole?: SystemRoleValue): number => {
-  const match = SYSTEM_ROLE_OPTIONS.find((r) => r.value === systemRole);
-  return match?.roleId ?? 4;
-};
-
-export const getStepFieldPaths = (
-  stepId: EmployeeStepId,
-  nomineeCount: number,
-): NamePath[] => {
+export const getStepFieldPaths = (stepId: EmployeeStepId): NamePath[] => {
   switch (stepId) {
-    case 'personal': {
-      const base: NamePath[] = [
-        'employeeCode',
+    case 'personal':
+      return [
         'firstName',
         'lastName',
         'mobile',
@@ -530,8 +446,6 @@ export const getStepFieldPaths = (
         'gender',
         'dateOfBirth',
         'profilePhoto',
-        'fatherOrSpouseName',
-        'maritalStatus',
         'bloodGroup',
         ['currentAddress', 'addressLine'],
         ['currentAddress', 'city'],
@@ -544,45 +458,30 @@ export const getStepFieldPaths = (
         ['emergencyContact', 'name'],
         ['emergencyContact', 'relationship'],
         ['emergencyContact', 'mobile'],
-        'nominees',
       ];
-      for (let i = 0; i < nomineeCount; i += 1) {
-        base.push(
-          ['nominees', i, 'name'],
-          ['nominees', i, 'relationship'],
-          ['nominees', i, 'dateOfBirth'],
-          ['nominees', i, 'sharePercent'],
-        );
-      }
-      return base;
-    }
     case 'employment':
       return [
         'dateOfJoining',
         'employmentType',
         'employeeType',
-        'systemRole',
         'assignedBranchIds',
-        'primaryBranchId',
         'designation',
-        'specialization',
-        'reportingManagerId',
         'probationEndDate',
-        'confirmationDate',
       ];
     case 'attendance':
       return [
-        'shiftId',
-        'weeklyOff',
-        'attendanceMode',
-        'biometricUserId',
+        'customShifts',
+        ['customShifts', 0, 'startTime'],
+        ['customShifts', 0, 'endTime'],
+        ['customShifts', 1, 'startTime'],
+        ['customShifts', 1, 'endTime'],
+        ['customShifts', 2, 'startTime'],
+        ['customShifts', 2, 'endTime'],
         'overtimeEligible',
         'lateDeductionApplies',
       ];
     case 'salary':
       return [
-        ['salary', 'salaryType'],
-        ['salary', 'salaryTemplate'],
         ['salary', 'grossAmount'],
         ['salary', 'basic'],
         ['salary', 'hra'],
@@ -591,12 +490,12 @@ export const getStepFieldPaths = (
       ];
     case 'bank':
       return [
-        ['bank', 'paymentMode'],
         ['bank', 'accountHolderName'],
         ['bank', 'accountNumber'],
         ['bank', 'confirmAccountNumber'],
         ['bank', 'ifsc'],
-        ['bank', 'upiId'],
+        ['bank', 'bankName'],
+        ['bank', 'bankBranch'],
       ];
     case 'statutory':
       return [
@@ -614,13 +513,6 @@ export const getStepFieldPaths = (
         ['statutory', 'ptApplicable'],
         ['statutory', 'taxRegime'],
       ];
-    case 'leave':
-      return [
-        ['leave', 'leavePolicy'],
-        ['leave', 'openingBalance', 'casual'],
-        ['leave', 'openingBalance', 'sick'],
-        ['leave', 'openingBalance', 'earned'],
-      ];
     case 'commission':
       return [
         ['trainerCommission', 'trainerCategory'],
@@ -631,10 +523,9 @@ export const getStepFieldPaths = (
         ['trainerCommission', 'targetIncentiveValue'],
       ];
     case 'documents':
-      return EMPLOYEE_DOCUMENT_TYPES.flatMap((d) => [
-        ['documents', d.key, 'documentNumber'] as NamePath,
-        ['documents', d.key, 'expiryDate'] as NamePath,
-      ]);
+      return EMPLOYEE_DOCUMENT_TYPES.map(
+        (d) => ['documents', d.key, 'documentNumber'] as NamePath,
+      );
     case 'exit':
       return [
         ['exit', 'noticeDate'],
@@ -650,7 +541,6 @@ export const mapErrorNameToStepId = (namePath: (string | number)[]): EmployeeSte
   const root = String(namePath[0] ?? '');
   if (
     [
-      'employeeCode',
       'firstName',
       'lastName',
       'mobile',
@@ -658,14 +548,11 @@ export const mapErrorNameToStepId = (namePath: (string | number)[]): EmployeeSte
       'gender',
       'dateOfBirth',
       'profilePhoto',
-      'fatherOrSpouseName',
-      'maritalStatus',
       'bloodGroup',
       'currentAddress',
       'permanentSameAsCurrent',
       'permanentAddress',
       'emergencyContact',
-      'nominees',
     ].includes(root)
   ) {
     return 'personal';
@@ -675,25 +562,16 @@ export const mapErrorNameToStepId = (namePath: (string | number)[]): EmployeeSte
       'dateOfJoining',
       'employmentType',
       'employeeType',
-      'systemRole',
       'assignedBranchIds',
-      'primaryBranchId',
       'designation',
-      'specialization',
-      'reportingManagerId',
       'probationEndDate',
-      'confirmationDate',
-      'employmentStatus',
     ].includes(root)
   ) {
     return 'employment';
   }
   if (
     [
-      'shiftId',
-      'weeklyOff',
-      'attendanceMode',
-      'biometricUserId',
+      'customShifts',
       'overtimeEligible',
       'lateDeductionApplies',
     ].includes(root)
@@ -703,7 +581,6 @@ export const mapErrorNameToStepId = (namePath: (string | number)[]): EmployeeSte
   if (root === 'salary') return 'salary';
   if (root === 'bank') return 'bank';
   if (root === 'statutory') return 'statutory';
-  if (root === 'leave') return 'leave';
   if (root === 'trainerCommission') return 'commission';
   if (root === 'documents') return 'documents';
   if (root === 'exit') return 'exit';

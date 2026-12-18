@@ -163,13 +163,16 @@ export const trainerApi = {
       toBackendEmployeePayload(payload),
     );
     const raw = data?.data;
-    if (raw && !Array.isArray(raw)) {
+    const row = Array.isArray(raw) ? raw[0] : raw;
+    if (row) {
+      const mapped = mapBackendTrainer(row);
       return {
         ...payload,
-        ...mapBackendTrainer(raw),
-        onboarding: payload.onboarding,
-        payrollReady: payload.payrollReady,
-        missingPayrollFields: payload.missingPayrollFields,
+        ...mapped,
+        onboarding: mapped.onboarding ?? payload.onboarding,
+        payrollReady: mapped.payrollReady ?? payload.payrollReady,
+        missingPayrollFields:
+          mapped.missingPayrollFields ?? payload.missingPayrollFields,
       };
     }
 
@@ -199,12 +202,15 @@ export const trainerApi = {
       },
     );
     const raw = data?.data;
-    if (raw && !Array.isArray(raw)) {
+    const row = Array.isArray(raw) ? raw[0] : raw;
+    if (row) {
+      const mapped = mapBackendTrainer(row);
       return {
-        ...mapBackendTrainer(raw),
-        onboarding: payload.onboarding ?? mapBackendTrainer(raw).onboarding,
-        payrollReady: payload.payrollReady,
-        missingPayrollFields: payload.missingPayrollFields,
+        ...mapped,
+        onboarding: mapped.onboarding ?? payload.onboarding,
+        payrollReady: mapped.payrollReady ?? payload.payrollReady,
+        missingPayrollFields:
+          mapped.missingPayrollFields ?? payload.missingPayrollFields,
       };
     }
     return { ...(await trainerApi.getById(id)), ...payload };
@@ -248,7 +254,8 @@ export const trainerApi = {
       },
     );
     const raw = data?.data;
-    if (raw && !Array.isArray(raw)) return mapBackendTrainer(raw);
+    const row = Array.isArray(raw) ? raw[0] : raw;
+    if (row) return mapBackendTrainer(row);
     return {
       ...(await trainerApi.getById(id)),
       status: nextStatus,

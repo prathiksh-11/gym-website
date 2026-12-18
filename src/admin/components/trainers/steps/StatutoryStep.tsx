@@ -6,7 +6,7 @@ import {
   DatePicker,
   Form,
   Input,
-  Radio,
+  Segmented,
   Select,
   Tag,
 } from 'antd';
@@ -26,6 +26,7 @@ import {
 } from '@/utils/payroll';
 import type { EmployeeStepperFormValues } from '../formTypes';
 import { FieldLabel } from '../RequirementBadge';
+import { YesNoSegmented } from '../YesNoSegmented';
 
 interface StatutoryStepProps {
   form: FormInstance<EmployeeStepperFormValues>;
@@ -39,8 +40,8 @@ export const StatutoryStep = ({
   storedMaskedAadhaar,
 }: StatutoryStepProps) => {
   const dateOfJoining = Form.useWatch('dateOfJoining', form);
-  const primaryBranchId = Form.useWatch('primaryBranchId', form);
-  const salaryType = Form.useWatch(['salary', 'salaryType'], form);
+  const assignedBranchIds = Form.useWatch('assignedBranchIds', form);
+  const primaryBranchId = assignedBranchIds?.[0];
   const grossAmount = Form.useWatch(['salary', 'grossAmount'], form);
   const pfApplicable = Form.useWatch(['statutory', 'pfApplicable'], form) ?? false;
   const newToPf = Form.useWatch(['statutory', 'newToPf'], form) ?? false;
@@ -61,10 +62,9 @@ export const StatutoryStep = ({
   const monthlyGross = useMemo(
     () =>
       calculateSalarySummary({
-        salaryType,
         grossAmount,
       }).monthlyGross,
-    [salaryType, grossAmount],
+    [grossAmount],
   );
 
   const suggestEsi = monthlyGross > 0 && monthlyGross <= ESI_GROSS_THRESHOLD;
@@ -190,11 +190,9 @@ export const StatutoryStep = ({
             rules={[{ required: true, message: 'Select PF applicability' }]}
             style={{ marginBottom: 0 }}
           >
-            <Radio.Group
-              optionType="button"
-              buttonStyle="solid"
-              onChange={(e) => {
-                if (e.target.value === true) {
+            <YesNoSegmented
+              onChange={(val) => {
+                if (val === true) {
                   if (!form.getFieldValue(['statutory', 'pfJoiningDate']) && dateOfJoining) {
                     form.setFieldValue(['statutory', 'pfJoiningDate'], dateOfJoining);
                   }
@@ -203,10 +201,7 @@ export const StatutoryStep = ({
                   }
                 }
               }}
-            >
-              <Radio.Button value={true}>Yes</Radio.Button>
-              <Radio.Button value={false}>No</Radio.Button>
-            </Radio.Group>
+            />
           </Form.Item>
         </div>
 
@@ -322,22 +317,17 @@ export const StatutoryStep = ({
             rules={[{ required: true, message: 'Select ESI applicability' }]}
             style={{ marginBottom: 0 }}
           >
-            <Radio.Group
-              optionType="button"
-              buttonStyle="solid"
-              onChange={(e) => {
+            <YesNoSegmented
+              onChange={(val) => {
                 if (
-                  e.target.value === true &&
+                  val === true &&
                   !form.getFieldValue(['statutory', 'esiJoiningDate']) &&
                   dateOfJoining
                 ) {
                   form.setFieldValue(['statutory', 'esiJoiningDate'], dateOfJoining);
                 }
               }}
-            >
-              <Radio.Button value={true}>Yes</Radio.Button>
-              <Radio.Button value={false}>No</Radio.Button>
-            </Radio.Group>
+            />
           </Form.Item>
 
           {suggestEsi && !esiApplicable && (
@@ -403,30 +393,28 @@ export const StatutoryStep = ({
           rules={[{ required: true, message: 'Select Professional Tax applicability' }]}
           extra={
             <span>
-              State taken from primary branch:{' '}
+              State taken from assigned branch:{' '}
               <Tag color="blue" style={{ marginInlineStart: 4 }}>
                 {ptState}
               </Tag>
             </span>
           }
         >
-          <Radio.Group optionType="button" buttonStyle="solid">
-            <Radio.Button value={true}>Yes</Radio.Button>
-            <Radio.Button value={false}>No</Radio.Button>
-          </Radio.Group>
+          <YesNoSegmented />
         </Form.Item>
 
         <Form.Item
           name={['statutory', 'taxRegime']}
           label={<FieldLabel label="Tax regime" tier="optional" />}
         >
-          <Radio.Group optionType="button" buttonStyle="solid">
-            {TAX_REGIME_OPTIONS.map((opt) => (
-              <Radio.Button key={opt.value} value={opt.value}>
-                {opt.label}
-              </Radio.Button>
-            ))}
-          </Radio.Group>
+          <Segmented
+            shape="round"
+            className="emp-segmented"
+            options={TAX_REGIME_OPTIONS.map((opt) => ({
+              value: opt.value,
+              label: opt.label,
+            }))}
+          />
         </Form.Item>
       </div>
     </div>

@@ -1,18 +1,13 @@
 import {
   ArrowLeftOutlined,
   ArrowRightOutlined,
-  CheckCircleOutlined,
-  ExclamationCircleOutlined,
   SaveOutlined,
 } from '@ant-design/icons';
 import {
-  Alert,
   Button,
   Drawer,
   Form,
-  Popover,
   Steps,
-  Tag,
   message,
 } from 'antd';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -33,7 +28,6 @@ import {
   buildOnboardingProfileFromForm,
   getStepFieldPaths,
   mapErrorNameToStepId,
-  mapSystemRoleToRoleId,
 } from './formMapper';
 import type { EmployeeStepId, EmployeeStepperFormValues } from './formTypes';
 import { AttendanceStep } from './steps/AttendanceStep';
@@ -42,7 +36,6 @@ import { CommissionStep } from './steps/CommissionStep';
 import { DocumentsStep } from './steps/DocumentsStep';
 import { EmploymentStep } from './steps/EmploymentStep';
 import { ExitStep } from './steps/ExitStep';
-import { LeaveStep } from './steps/LeaveStep';
 import { PersonalStep } from './steps/PersonalStep';
 import { SalaryStep } from './steps/SalaryStep';
 import { StatutoryStep } from './steps/StatutoryStep';
@@ -117,7 +110,6 @@ export const EmployeeFormStepper = ({
     list.push(
       { id: 'bank', title: 'Bank & Payment', subtitle: 'Payout account' },
       { id: 'statutory', title: 'Statutory', subtitle: 'PAN, PF & ESI' },
-      { id: 'leave', title: 'Leave', subtitle: 'Policy & balance' },
     );
     if (showCommissionTab) {
       list.push({
@@ -158,7 +150,6 @@ export const EmployeeFormStepper = ({
     const { values, initialSalarySnapshot: snapshot } = buildInitialFormValues({
       mode,
       editing,
-      existingTrainers,
       defaultBranchId,
       currentUser,
     });
@@ -169,19 +160,6 @@ export const EmployeeFormStepper = ({
     setActiveStepId(mode === 'exit' ? 'exit' : 'personal');
   }, [open, mode, editing, defaultBranchId, currentUser, existingTrainers, form]);
 
-  const allValues = Form.useWatch([], form);
-
-  const payrollReadiness = useMemo(() => {
-    if (!open || !allValues) {
-      return { isReady: false, missingFields: [] };
-    }
-    const onboarding = buildOnboardingProfileFromForm(allValues, {});
-    return computePayrollReadiness(onboarding, {
-      includeSalary: canViewSalary,
-      tdsInScope: true,
-    });
-  }, [open, allValues, canViewSalary]);
-
   const activeIndex = Math.max(
     0,
     visibleSteps.findIndex((s) => s.id === activeStepId),
@@ -190,8 +168,7 @@ export const EmployeeFormStepper = ({
   const isLastStep = activeIndex === visibleSteps.length - 1;
 
   const handleNext = async () => {
-    const nomineeCount = (form.getFieldValue('nominees') as unknown[] | undefined)?.length ?? 0;
-    const stepFields = getStepFieldPaths(activeStepId, nomineeCount);
+    const stepFields = getStepFieldPaths(activeStepId);
     try {
       await form.validateFields(stepFields);
       setErrorStepIds((prev) => {
@@ -215,7 +192,7 @@ export const EmployeeFormStepper = ({
   const handleSubmit = async () => {
     if (mode === 'exit' && editing && onSubmitExit) {
       try {
-        const exitFields = getStepFieldPaths('exit', 0);
+        const exitFields = getStepFieldPaths('exit');
         await form.validateFields(exitFields);
         const exitVal = form.getFieldValue('exit') as EmployeeStepperFormValues['exit'];
         await onSubmitExit(editing.id, {
@@ -244,16 +221,13 @@ export const EmployeeFormStepper = ({
         selectedBranchIds.includes(String(b.id)),
       );
       const branchNames = selectedBranches.map((b) => shortBranch(b.name));
-      const primaryBranchId = values.primaryBranchId
-        ? String(values.primaryBranchId)
-        : selectedBranchIds[0] ?? '';
+      const primaryBranchId = selectedBranchIds[0] ?? '';
       const primaryBranch =
         branches.find((b) => String(b.id) === primaryBranchId) ??
         selectedBranches[0];
       const ptState = inferStateFromBranch(primaryBranch);
 
       const salaryCalcs = calculateSalarySummary({
-        salaryType: values.salary?.salaryType,
         grossAmount: values.salary?.grossAmount,
         basic: values.salary?.basic,
         hra: values.salary?.hra,
@@ -278,15 +252,21 @@ export const EmployeeFormStepper = ({
       const lastName = values.lastName?.trim() || undefined;
       const fullName = [firstName, lastName].filter(Boolean).join(' ');
 
+      const derivedRole =
+        values.employeeType === 'admin'
+          ? { roleId: 2, roleName: 'admin' }
+          : values.employeeType === 'manager' || values.employeeType === 'branch_manager'
+            ? { roleId: 3, roleName: 'manager' }
+            : { roleId: 4, roleName: 'employee' };
+
       const payload: Omit<Trainer, 'id'> = {
         name: fullName,
         firstName,
         lastName,
-        employeeCode: values.employeeCode,
+        employeeCode: editing?.employeeCode ?? editing?.onboarding?.employeeCode,
         phone: normalizeMobile(values.mobile),
         email: values.email?.trim() || '',
         specialization:
-          values.specialization?.trim() ||
           values.designation?.trim() ||
           editing?.specialization ||
           'Trainer',
@@ -298,17 +278,18 @@ export const EmployeeFormStepper = ({
           : branchNames[0] ?? editing?.branchName ?? 'Unassigned',
         branchNames: branchNames.length ? branchNames : editing?.branchNames ?? [],
         status: editing?.status ?? 'active',
-        employmentStatus: values.employmentStatus ?? 'active',
+        employmentStatus:
+          editing?.employmentStatus ??
+          (editing?.status === 'inactive' ? 'inactive' : 'active'),
         experienceYears: editing?.experienceYears ?? 0,
         avatar: values.profilePhoto,
         gender: values.gender,
         trainerType: values.employeeType,
         description:
-          values.specialization?.trim() ||
           values.designation?.trim() ||
           editing?.description,
-        roleId: mapSystemRoleToRoleId(values.systemRole),
-        roleName: values.systemRole,
+        roleId: derivedRole.roleId,
+        roleName: derivedRole.roleName,
         payrollReady: readiness.isReady,
         missingPayrollFields: readiness.missingFields.map((m) => m.label),
         onboarding,
@@ -341,27 +322,6 @@ export const EmployeeFormStepper = ({
         ? `Edit Employee — ${editing?.name ?? ''}`
         : 'Add Employee';
 
-  const missingStepsPopover = (
-    <div style={{ maxWidth: 320 }}>
-      <strong style={{ display: 'block', marginBottom: 6 }}>
-        Missing before payroll ({payrollReadiness.missingFields.length})
-      </strong>
-      <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        {payrollReadiness.missingFields.map((m) => (
-          <li key={`${m.stepKey}-${m.field}`}>
-            <button
-              type="button"
-              className="emp-missing-link"
-              onClick={() => setActiveStepId(m.stepKey as EmployeeStepId)}
-            >
-              <strong>{m.stepTitle}:</strong> {m.label}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-
   return (
     <Drawer
       title={
@@ -372,23 +332,6 @@ export const EmployeeFormStepper = ({
               Step {activeIndex + 1} of {visibleSteps.length} · {visibleSteps[activeIndex]?.title}
             </small>
           </div>
-          {mode !== 'exit' && (
-            payrollReadiness.isReady ? (
-              <Tag icon={<CheckCircleOutlined />} color="success" style={{ margin: 0 }}>
-                Payroll ready
-              </Tag>
-            ) : (
-              <Popover content={missingStepsPopover} trigger="click" placement="bottomRight">
-                <Tag
-                  icon={<ExclamationCircleOutlined />}
-                  color="warning"
-                  style={{ margin: 0, cursor: 'pointer' }}
-                >
-                  Profile incomplete ({payrollReadiness.missingFields.length} for payroll)
-                </Tag>
-              </Popover>
-            )
-          )}
         </div>
       }
       open={open}
@@ -402,11 +345,6 @@ export const EmployeeFormStepper = ({
             <Button onClick={onCancel} disabled={saving}>
               Cancel
             </Button>
-            {mode !== 'exit' && !payrollReadiness.isReady && (
-              <span className="emp-field-help">
-                Empty &ldquo;Before payroll&rdquo; fields will save as Profile incomplete
-              </span>
-            )}
           </div>
           <div className="emp-stepper-footer__right">
             {mode !== 'exit' && !isFirstStep && (
@@ -448,20 +386,10 @@ export const EmployeeFormStepper = ({
               }}
               items={visibleSteps.map((step, idx) => {
                 const hasError = errorStepIds.has(step.id);
-                const missingCount = payrollReadiness.missingFields.filter(
-                  (m) => m.stepKey === step.id,
-                ).length;
 
                 return {
                   title: step.title,
-                  content:
-                    missingCount > 0 ? (
-                      <span className="emp-step-missing-hint">
-                        {missingCount} payroll pending
-                      </span>
-                    ) : (
-                      step.subtitle
-                    ),
+                  content: step.subtitle,
                   status: hasError
                     ? 'error'
                     : idx === activeIndex
@@ -476,22 +404,6 @@ export const EmployeeFormStepper = ({
         )}
 
         <div className="emp-stepper-content">
-          {mode !== 'exit' && !payrollReadiness.isReady && (
-            <Alert
-              type="warning"
-              showIcon
-              style={{ marginBottom: '1rem' }}
-              message={
-                <span>
-                  <strong>Profile incomplete for payroll:</strong>{' '}
-                  {payrollReadiness.missingFields.length} &ldquo;Before payroll&rdquo; field
-                  {payrollReadiness.missingFields.length === 1 ? ' is' : 's are'} empty. You can
-                  still save now, and the employee will be skipped in payroll until completed.
-                </span>
-              }
-            />
-          )}
-
           <Form
             form={form}
             layout="vertical"
@@ -511,9 +423,6 @@ export const EmployeeFormStepper = ({
                 form={form}
                 currentUser={currentUser}
                 branches={branches}
-                existingTrainers={existingTrainers}
-                editingId={editing?.id}
-                isCreating={mode === 'create'}
               />
             </div>
 
@@ -521,8 +430,6 @@ export const EmployeeFormStepper = ({
               <AttendanceStep
                 form={form}
                 branches={branches}
-                existingTrainers={existingTrainers}
-                editingId={editing?.id}
               />
             </div>
 
@@ -546,10 +453,6 @@ export const EmployeeFormStepper = ({
                 branches={branches}
                 storedMaskedAadhaar={editing?.onboarding?.statutory?.aadhaarMasked}
               />
-            </div>
-
-            <div style={{ display: activeStepId === 'leave' ? 'block' : 'none' }}>
-              <LeaveStep form={form} />
             </div>
 
             {showCommissionTab && (

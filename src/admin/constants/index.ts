@@ -369,8 +369,6 @@ export const EMPLOYEE_DOCUMENT_TYPES: {
   { key: 'experience_letter', label: 'Experience / relieving letter', expiryRequired: false },
   { key: 'pf_esi_form', label: 'PF / ESI form', expiryRequired: false },
   { key: 'trainer_certification', label: 'Trainer certification', expiryRequired: true },
-  { key: 'cpr_first_aid', label: 'CPR / First aid', expiryRequired: true },
-  { key: 'police_verification', label: 'Police verification', expiryRequired: false },
 ];
 
 export const EXIT_REASON_OPTIONS = [
