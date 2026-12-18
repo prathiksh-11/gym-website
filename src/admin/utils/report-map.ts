@@ -6,6 +6,7 @@ import type {
   ReportStaffCounts,
   ReportTrainer,
   ReportTrainerAttendance,
+  Status,
 } from '@/types';
 
 const asNumber = (value: unknown, fallback = 0) => {
@@ -99,6 +100,28 @@ const mapAttendance = (
   attendancePercentage: asNumber(raw.attendance_percentage),
 });
 
+const mapTrainerStatus = (raw: Record<string, unknown>): Status | undefined => {
+  const isActive = raw.is_active ?? raw.isActive;
+  if (typeof isActive === 'boolean') return isActive ? 'active' : 'inactive';
+  if (typeof isActive === 'number') return isActive === 0 ? 'inactive' : 'active';
+  if (isActive != null) {
+    const normalizedActive = asString(isActive).trim().toLowerCase();
+    if (normalizedActive === '0' || normalizedActive === 'false') return 'inactive';
+    if (normalizedActive === '1' || normalizedActive === 'true') return 'active';
+  }
+
+  const rawStatus = raw.status ?? raw.trainer_status ?? raw.trainerStatus;
+  if (rawStatus == null || rawStatus === '') return undefined;
+  const normalized = asString(rawStatus).trim().toLowerCase();
+  if (normalized === 'inactive' || normalized === 'disabled' || normalized === '0' || normalized === 'false') {
+    return 'inactive';
+  }
+  if (normalized === 'active' || normalized === '1' || normalized === 'true') {
+    return 'active';
+  }
+  return undefined;
+};
+
 const mapTrainer = (
   raw: Record<string, unknown>,
   branchId: string,
@@ -108,6 +131,7 @@ const mapTrainer = (
   name: asString(raw.trainer_name, 'Trainer'),
   mobile: raw.trainer_mobile ? asString(raw.trainer_mobile) : undefined,
   image: resolveImageUrl(raw.trainer_image),
+  status: mapTrainerStatus(raw),
   ptClients: asNumber(raw.total_pt_clients),
   sessionsPurchased: asNumber(raw.sessions_purchased),
   sessionsCompleted: asNumber(raw.sessions_completed),

@@ -965,7 +965,9 @@ const AttendanceTab = ({
   const [page, setPage] = useState(1);
   const pageSize = 12;
 
-  const pageItems = trainers.slice((page - 1) * pageSize, page * pageSize);
+  const totalPages = Math.max(1, Math.ceil(trainers.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = trainers.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   return (
     <div className="rpt-tab">
@@ -1047,22 +1049,18 @@ const AttendanceTab = ({
               <div className="rpt__att-pager">
                 <button
                   type="button"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage <= 1}
+                  onClick={() => setPage(Math.max(1, currentPage - 1))}
                 >
                   Prev
                 </button>
                 <span>
-                  {page} / {Math.ceil(trainers.length / pageSize)}
+                  {currentPage} / {totalPages}
                 </span>
                 <button
                   type="button"
-                  disabled={page >= Math.ceil(trainers.length / pageSize)}
-                  onClick={() =>
-                    setPage((p) =>
-                      Math.min(Math.ceil(trainers.length / pageSize), p + 1),
-                    )
-                  }
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
                 >
                   Next
                 </button>
@@ -1610,6 +1608,34 @@ export const ReportsHome = () => {
   const [exportRange, setExportRange] = useState<[Dayjs, Dayjs] | null>(null);
   const [exportDateError, setExportDateError] = useState(false);
 
+  const { data: branchesData } = useBranches({ page: 1, pageSize: 200 });
+  const branchNameById = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const b of branchesData?.data ?? []) map[b.id] = b.name;
+    return map;
+  }, [branchesData?.data]);
+
+  const { data: trainersData } = useTrainers(
+    { page: 1, pageSize: 200, branchId, status: 'active' },
+    branchNameById,
+  );
+  const { data: allTrainers = [] } = useTrainersAll();
+  const { data: allCustomers = [] } = useCustomersAll();
+
+  const disabledTrainerIds = useMemo(
+    () =>
+      new Set(
+        allTrainers
+          .filter((t) => t.status === 'inactive')
+          .map((t) => String(t.id)),
+      ),
+    [allTrainers],
+  );
+  const activeTrainerId =
+    trainerId && !disabledTrainerIds.has(String(trainerId))
+      ? trainerId
+      : undefined;
+
   const query: ReportQuery = useMemo(
     () => ({
       filter,
@@ -1622,27 +1648,13 @@ export const ReportsHome = () => {
           ? range[1].format('YYYY-MM-DD')
           : undefined,
       branchId,
-      trainerId,
+      trainerId: activeTrainerId,
     }),
-    [filter, range, branchId, trainerId],
+    [filter, range, branchId, activeTrainerId],
   );
 
   const enabled =
     filter !== 'custom' || Boolean(query.startDate && query.endDate);
-
-  const { data: branchesData } = useBranches({ page: 1, pageSize: 200 });
-  const branchNameById = useMemo(() => {
-    const map: Record<string, string> = {};
-    for (const b of branchesData?.data ?? []) map[b.id] = b.name;
-    return map;
-  }, [branchesData?.data]);
-
-  const { data: trainersData } = useTrainers(
-    { page: 1, pageSize: 200, branchId },
-    branchNameById,
-  );
-  const { data: allTrainers = [] } = useTrainersAll();
-  const { data: allCustomers = [] } = useCustomersAll();
 
   const primarySlices = useMemo(() => {
     if (revenueMode === 'today') {
@@ -1719,7 +1731,12 @@ export const ReportsHome = () => {
   const branches = data?.branches ?? [];
 
   const trainerRows = useMemo(() => {
-    const all = branches.flatMap((b) => b.trainers);
+    const all = branches
+      .flatMap((b) => b.trainers)
+      .filter(
+        (t) =>
+          t.status !== 'inactive' && !disabledTrainerIds.has(String(t.id)),
+      );
     if (!trainerSearch.trim()) return all;
     const q = trainerSearch.toLowerCase();
     return all.filter(
@@ -1728,7 +1745,7 @@ export const ReportsHome = () => {
         t.branchName.toLowerCase().includes(q) ||
         (t.mobile ?? '').includes(q),
     );
-  }, [branches, trainerSearch]);
+  }, [branches, disabledTrainerIds, trainerSearch]);
 
   const revenueLoading = revenueSliceResults.some((r) => r.isLoading || r.isFetching);
   const revenueReports = useMemo(
@@ -2096,7 +2113,7 @@ export const ReportsHome = () => {
               size="large"
               placeholder="All trainers"
               className="rpt__select"
-              value={trainerId}
+              value={activeTrainerId}
               onChange={setTrainerId}
               options={trainersData?.data.map((t) => ({
                 value: t.id,

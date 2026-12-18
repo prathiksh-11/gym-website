@@ -11,6 +11,7 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_MEASUREMENT_ID?: string;
   readonly VITE_FIREBASE_VAPID_KEY?: string;
   readonly VITE_SOCKET_URL?: string;
+  readonly VITE_GA4_MEASUREMENT_ID?: string;
   readonly [key: string]: string | undefined;
 }
 
