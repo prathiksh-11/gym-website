@@ -1,12 +1,12 @@
 import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
+import { reactRouter } from '@react-router/dev/vite';
 import path from 'path';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [reactRouter()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src/admin'),
+      '@': path.resolve(import.meta.dirname, './src/admin'),
     },
   },
   optimizeDeps: {

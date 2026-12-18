@@ -88,6 +88,7 @@ export const useTrainerMutations = () => {
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['trainers'] });
     void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    void queryClient.invalidateQueries({ queryKey: ['reports'] });
   };
 
   const create = useMutation({

@@ -702,6 +702,7 @@ export interface ReportTrainer {
   name: string;
   mobile?: string;
   image?: string;
+  status?: Status;
   ptClients: number;
   sessionsPurchased: number;
   sessionsCompleted: number;

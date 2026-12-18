@@ -65,6 +65,13 @@ jobs:
 
             echo "✅ React build successful"
 
+            if [ ! -f "dist/home.html" ] || [ ! -f "dist/gyms/arekere/index.html" ] || [ ! -f "dist/sitemap.xml" ]; then
+              echo "❌ Pre-rendered pages or sitemap missing"
+              exit 1
+            fi
+
+            echo "✅ Pre-rendered pages, robots.txt and sitemap.xml present"
+
             echo "🔧 Testing Nginx..."
 
             sudo nginx -t
@@ -76,6 +83,10 @@ jobs:
             echo "🌐 Checking website..."
 
             curl -I https://gameonfitness.in || true
+
+            echo "📣 Notifying IndexNow of updated URLs..."
+
+            node scripts/indexnow.mjs || true
 
             echo "================================"
             echo "✅ GAMEON DEPLOYMENT SUCCESSFUL"

@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import { useIntersectionObserver } from '../hooks/useIntersectionObserver';
-import dumbbellAthlete from '../assets/bg/dumbbell-hold.jpg';
+import dumbbellAthlete from '../assets/bg/dumbbell-hold.webp';
 
 const words = ['Train', 'Improve', 'Belong', 'Repeat'];
 

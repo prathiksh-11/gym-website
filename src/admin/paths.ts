@@ -1,0 +1,28 @@
+/**
+ * URL prefixes served by the staff admin dashboard.
+ * Shared by the router (to mount the admin app), robots.txt and the Nginx config.
+ */
+export const ADMIN_PREFIXES = [
+  '/login',
+  '/dashboard',
+  '/my-activity',
+  '/dashbaord',
+  '/customers',
+  '/trainers',
+  '/device-requests',
+  '/branches',
+  '/subscriptions',
+  '/sessions',
+  '/events',
+  '/reports',
+  '/transactions',
+  '/coupons',
+  '/offers',
+  '/notifications',
+  '/settings',
+  '/profile',
+  '/unauthorized',
+] as const;
+
+export const isAdminPath = (pathname: string) =>
+  ADMIN_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));

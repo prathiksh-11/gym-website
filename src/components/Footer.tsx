@@ -1,26 +1,17 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
+import { BRANCH_SLUGS, branchMeta, branchPath } from '../data/branches';
 import { Instagram, Facebook, ArrowUpRight } from 'lucide-react';
 
 const exploreLinks = [
   { label: 'Home', to: '/' },
-  { label: 'Locations', to: '/locations' },
+  { label: 'Locations', to: '/gyms' },
   { label: 'About', to: '/about' },
   { label: 'Careers', to: '/careers' },
   { label: 'Download App', to: '/download' },
   { label: 'Contact', to: '/contact' },
 ];
 
-const locations = [
-  { id: 'arekere', name: 'Arekere' },
-  { id: 'vijaya-bank-layout', name: 'Vijaya Bank Layout' },
-  { id: 'btm-layout-1', name: 'BTM 1st Stage' },
-  { id: 'btm-layout-2', name: 'BTM 2nd Stage' },
-  { id: 'wilson-garden', name: 'Wilson Garden' },
-  { id: 'vijayanagar', name: 'Vijayanagar' },
-  { id: 'akshayanagar', name: 'Akshayanagar' },
-  { id: 'sarjapur-road', name: 'Sarjapur Road' },
-  { id: 'kasavanahalli', name: 'Kasavanahalli' },
-];
+const locations = BRANCH_SLUGS.map((id) => ({ id, name: branchMeta[id].shortName }));
 
 const APP_STORE_URL = 'https://apps.apple.com/app/id6773751865';
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.gameonfitness.app';
@@ -41,7 +32,7 @@ export default function Footer() {
           <div className="max-w-lg">
             <Link to="/" className="flex items-center gap-2.5 mb-5 text-left group">
               <img
-                src="/logo.png"
+                src="/logo-256.webp"
                 alt="Game On Fitness"
                 className="w-10 h-10 rounded-xl transition-transform duration-300 group-hover:scale-105"
               />
@@ -105,13 +96,12 @@ export default function Footer() {
             <ul className="space-y-3">
               {locations.map((branch) => (
                 <li key={branch.id}>
-                  <a
-                    href={`/#branch/${branch.id}`}
-                    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  <Link
+                    to={branchPath(branch.id)}
                     className="text-sm text-white/50 hover:text-[#ffb089] transition-colors duration-300"
                   >
                     {branch.name}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>

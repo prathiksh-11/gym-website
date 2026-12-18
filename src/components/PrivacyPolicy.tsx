@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { ArrowLeft, ArrowUpRight, Shield } from 'lucide-react';
 
 type Category = {
@@ -300,7 +300,7 @@ export default function PrivacyPolicy() {
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2.5 group">
             <img
-              src="/logo.png"
+              src="/logo-256.webp"
               alt="Game On Fitness"
               className="w-9 h-9 rounded-xl transition-transform duration-300 group-hover:scale-105"
             />
