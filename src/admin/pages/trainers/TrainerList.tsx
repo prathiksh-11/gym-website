@@ -19,6 +19,7 @@ import {
   Modal,
   Popconfirm,
   Progress,
+  Segmented,
   Select,
   Skeleton,
   Switch,
@@ -43,6 +44,7 @@ import {
 import { useMemo, useState } from 'react';
 import { StatusBadge, PageSkeleton } from '@/components/common';
 import { EmployeeFormStepper } from '@/components/trainers/EmployeeFormStepper';
+import { EmployeeOnboardingSummary } from '@/components/trainers/EmployeeOnboardingSummary';
 import { PAGE_SIZE_OPTIONS, TRAINER_TYPE_OPTIONS, resolveTrainerType, trainerTypeLabel, trainerTypeTagColor } from '@/constants';
 import { useBranches } from '@/hooks/useBranches';
 import {
@@ -92,7 +94,19 @@ export const TrainerList = () => {
   const { create, update, setStatus, initiateExit } = useTrainerMutations();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [drawerTab, setDrawerTab] = useState<'analytics' | 'onboarding'>('analytics');
   const { data: details, isLoading: loadingDetails } = useTrainerDetails(selectedId);
+
+  const canViewSalary =
+    user?.role === 'Super Admin' ||
+    user?.role === 'Admin' ||
+    user?.roleId === 1 ||
+    user?.roleId === 2;
+
+  const openAnalyticsDrawer = (id: string) => {
+    setDrawerTab('analytics');
+    setSelectedId(id);
+  };
 
   const [stepperOpen, setStepperOpen] = useState(false);
   const [stepperMode, setStepperMode] = useState<'create' | 'edit' | 'exit'>('create');
@@ -372,7 +386,7 @@ export const TrainerList = () => {
           dataSource={data?.data}
           className="emp__table"
           onRow={(record) => ({
-            onClick: () => setSelectedId(record.id),
+            onClick: () => openAnalyticsDrawer(record.id),
             style: { cursor: 'pointer' },
           })}
           locale={{
@@ -497,7 +511,7 @@ export const TrainerList = () => {
                     <Button
                       type="text"
                       icon={<EyeOutlined style={{ color: '#ff5000' }} />}
-                      onClick={() => setSelectedId(record.id)}
+                      onClick={() => openAnalyticsDrawer(record.id)}
                       aria-label={`View ${record.name}`}
                     />
                   </Tooltip>
@@ -556,7 +570,7 @@ export const TrainerList = () => {
       <Drawer
         open={Boolean(selectedId)}
         onClose={() => setSelectedId(null)}
-        width={580}
+        width={640}
         destroyOnClose
         title={
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -590,8 +604,8 @@ export const TrainerList = () => {
             return (
               <div className="emp-detail">
                 {/* Hero Header Card */}
-                <div className="emp-detail__hero" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                <div className="emp-detail__hero">
+                  <div className="emp-detail__hero-top">
                     {trainer.avatar ? (
                       <img src={trainer.avatar} alt={trainer.name} className="emp-detail__avatar" />
                     ) : (
@@ -600,59 +614,97 @@ export const TrainerList = () => {
                       </span>
                     )}
                     <div className="emp-detail__hero-info">
-                      <h3 className="emp-detail__name" style={{ margin: 0 }}>{trainer.name}</h3>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center', marginTop: 4 }}>
+                      <h3 className="emp-detail__name">{trainer.name}</h3>
+                      <div className="emp-detail__badges">
                         <StatusBadge status={trainer.status} />
-                        <Tag color={trainerTypeTagColor(trainer.trainerType)} style={{ borderRadius: 8, fontWeight: 600 }}>
+                        <Tag color={trainerTypeTagColor(trainer.trainerType)}>
                           {trainerTypeLabel(trainer.trainerType)}
                         </Tag>
-                        <Tag style={{ borderRadius: 8, fontWeight: 600 }}>
+                        <Tag>
                           {trainer.employeeCode || `ID #${trainer.id}`}
                         </Tag>
                         {trainer.payrollReady === false && (
-                          <Tag color="gold" style={{ borderRadius: 8, fontWeight: 600 }}>
+                          <Tag color="gold">
                             Profile incomplete
                           </Tag>
                         )}
                         {details?.isCheckin !== undefined && (
-                          <Tag
-                            color={details.isCheckin ? 'success' : 'default'}
-                            style={{ borderRadius: 8, fontWeight: 600 }}
-                          >
+                          <Tag color={details.isCheckin ? 'success' : 'default'}>
                             {details.isCheckin ? 'Checked In' : 'Checked Out'}
                           </Tag>
                         )}
                       </div>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    {trainer.id !== String(user?.id) && (
+                  <div className="emp-detail__hero-actions">
+                    <div className="emp-detail__hero-actions-left">
                       <Button
-                        danger
-                        icon={<LogoutOutlined />}
-                        onClick={() => openInitiateExit(trainer)}
-                        style={{ borderRadius: 10, fontWeight: 600 }}
+                        icon={<EditOutlined />}
+                        onClick={() => {
+                          setSelectedId(null);
+                          openEdit(trainer);
+                        }}
+                        className="emp-detail__action-btn"
                       >
-                        Initiate Exit
+                        Edit
                       </Button>
-                    )}
+                      {trainer.id !== String(user?.id) && (
+                        <Button
+                          danger
+                          icon={<LogoutOutlined />}
+                          onClick={() => openInitiateExit(trainer)}
+                          className="emp-detail__action-btn"
+                        >
+                          Initiate Exit
+                        </Button>
+                      )}
+                    </div>
                     <Button
                       type="primary"
                       icon={<FileExcelOutlined />}
                       onClick={() => openDetailedExport(trainer)}
-                      style={{
-                        background: '#ff5000',
-                        borderColor: '#ff5000',
-                        borderRadius: 10,
-                        fontWeight: 600,
-                        boxShadow: '0 2px 8px rgba(255, 80, 0, 0.22)',
-                      }}
+                      className="emp-detail__export-btn"
                     >
                       Download Excel Report
                     </Button>
                   </div>
                 </div>
 
+                {/* Clean View Switcher: Analytics vs Onboarding Details */}
+                <Segmented
+                  block
+                  size="large"
+                  value={drawerTab}
+                  onChange={(val) => setDrawerTab(val as 'analytics' | 'onboarding')}
+                  className="emp-detail__tabs"
+                  options={[
+                    { label: 'Performance & Sessions', value: 'analytics' },
+                    {
+                      label: (
+                        <span className="emp-detail__tab-label">
+                          <span>Onboarding Details</span>
+                          {trainer.payrollReady === false && (
+                            <span className="emp-detail__tab-pill">Incomplete</span>
+                          )}
+                        </span>
+                      ),
+                      value: 'onboarding',
+                    },
+                  ]}
+                />
+
+                {drawerTab === 'onboarding' ? (
+                  <EmployeeOnboardingSummary
+                    trainer={trainer}
+                    branchNameById={branchNameById}
+                    canViewSalary={canViewSalary}
+                    onEdit={(target) => {
+                      setSelectedId(null);
+                      openEdit(target);
+                    }}
+                  />
+                ) : (
+                  <>
                 {/* Dark Analytics Graph Card */}
                 <div className="emp-detail__graph-card">
                   <div className="emp-detail__graph-header">
@@ -660,9 +712,9 @@ export const TrainerList = () => {
                       <TrendingUp size={18} style={{ color: '#ff5000' }} />
                       <span>Session Completion & Performance Graph</span>
                     </div>
-                    <Tag color="volcano" style={{ borderRadius: 8, fontWeight: 600 }}>
+                    <span className="emp-detail__graph-badge">
                       {summary.totalCustomers} Active Clients
-                    </Tag>
+                    </span>
                   </div>
 
                   <div className="emp-detail__graph-body">
@@ -671,10 +723,12 @@ export const TrainerList = () => {
                       <Progress
                         type="circle"
                         percent={completionRate}
-                        width={76}
+                        size={84}
+                        strokeWidth={8}
+                        trailColor="rgba(255, 255, 255, 0.14)"
                         strokeColor={{ '0%': '#ff5000', '100%': '#f59e0b' }}
                         format={(percent) => (
-                          <span style={{ color: '#ffffff', fontWeight: 800, fontSize: '0.9rem' }}>
+                          <span style={{ color: '#ffffff', fontWeight: 800, fontSize: '0.95rem' }}>
                             {percent}%
                           </span>
                         )}
@@ -683,7 +737,7 @@ export const TrainerList = () => {
                     </div>
 
                     {/* Stats Grid */}
-                    <div className="emp-detail__graph-stats" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+                    <div className="emp-detail__graph-stats">
                       <div className="emp-detail__graph-stat-item">
                         <span className="emp-detail__graph-stat-label">Total Revenue</span>
                         <span className="emp-detail__graph-stat-value" style={{ color: '#34d399' }}>
@@ -850,7 +904,7 @@ export const TrainerList = () => {
                       <UserCheck size={18} style={{ color: '#ff5000' }} />
                       <span>Client Breakdown & Usage Distribution Graph</span>
                     </div>
-                    <Tag style={{ borderRadius: 8, fontWeight: 600 }}>
+                    <Tag style={{ borderRadius: 8, fontWeight: 600, marginInlineEnd: 0 }}>
                       {customers.length} Client Records
                     </Tag>
                   </div>
@@ -937,31 +991,31 @@ export const TrainerList = () => {
                 <div className="emp-detail__info-grid">
                   <div className="emp-detail__info-item">
                     <div className="emp-detail__info-icon"><Phone size={15} /></div>
-                    <div>
-                      <span style={{ fontSize: '0.68rem', textTransform: 'uppercase', color: '#6f7685', fontWeight: 600, display: 'block' }}>Mobile</span>
+                    <div className="emp-detail__info-copy">
+                      <span className="emp-detail__info-label">Mobile</span>
                       {trainer.phone ? (
-                        <a href={`tel:${trainer.phone}`} style={{ color: '#ff5000', fontWeight: 600, fontSize: '0.88rem' }}>
+                        <a href={`tel:${trainer.phone}`} className="emp-detail__info-link">
                           {trainer.phone}
                         </a>
                       ) : (
-                        <span style={{ fontWeight: 600 }}>—</span>
+                        <span className="emp-detail__info-value">—</span>
                       )}
                     </div>
                   </div>
 
                   <div className="emp-detail__info-item">
                     <div className="emp-detail__info-icon"><Mail size={15} /></div>
-                    <div>
-                      <span style={{ fontSize: '0.68rem', textTransform: 'uppercase', color: '#6f7685', fontWeight: 600, display: 'block' }}>Email</span>
-                      <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>{trainer.email || '—'}</span>
+                    <div className="emp-detail__info-copy">
+                      <span className="emp-detail__info-label">Email</span>
+                      <span className="emp-detail__info-value">{trainer.email || '—'}</span>
                     </div>
                   </div>
 
                   <div className="emp-detail__info-item">
                     <div className="emp-detail__info-icon"><MapPin size={15} /></div>
-                    <div>
-                      <span style={{ fontSize: '0.68rem', textTransform: 'uppercase', color: '#6f7685', fontWeight: 600, display: 'block' }}>Branches</span>
-                      <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>
+                    <div className="emp-detail__info-copy">
+                      <span className="emp-detail__info-label">Branches</span>
+                      <span className="emp-detail__info-value">
                         {(trainer.branchNames.length ? trainer.branchNames : [trainer.branchName])
                           .filter(Boolean)
                           .map(shortBranch)
@@ -972,20 +1026,20 @@ export const TrainerList = () => {
 
                   <div className="emp-detail__info-item">
                     <div className="emp-detail__info-icon"><ShieldCheck size={15} /></div>
-                    <div>
-                      <span style={{ fontSize: '0.68rem', textTransform: 'uppercase', color: '#6f7685', fontWeight: 600, display: 'block' }}>Specialization</span>
-                      <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>
+                    <div className="emp-detail__info-copy">
+                      <span className="emp-detail__info-label">Specialization</span>
+                      <span className="emp-detail__info-value">
                         {trainer.description || trainer.specialization || 'Trainer'}
                       </span>
                     </div>
                   </div>
 
                   {details?.lastAttendance?.checkInTime && (
-                    <div className="emp-detail__info-item" style={{ gridColumn: 'span 2' }}>
+                    <div className="emp-detail__info-item emp-detail__info-item--span2">
                       <div className="emp-detail__info-icon"><Clock size={15} /></div>
-                      <div>
-                        <span style={{ fontSize: '0.68rem', textTransform: 'uppercase', color: '#6f7685', fontWeight: 600, display: 'block' }}>Last Attendance Check-in</span>
-                        <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>
+                      <div className="emp-detail__info-copy">
+                        <span className="emp-detail__info-label">Last Attendance Check-in</span>
+                        <span className="emp-detail__info-value">
                           {formatDateTime(details.lastAttendance.checkInTime)}
                           {details.lastAttendance.checkOutTime
                             ? ` (Out: ${formatDateTime(details.lastAttendance.checkOutTime)})`
@@ -995,6 +1049,8 @@ export const TrainerList = () => {
                     </div>
                   )}
                 </div>
+                  </>
+                )}
               </div>
             );
           })()
