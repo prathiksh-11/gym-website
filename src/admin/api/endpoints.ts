@@ -50,7 +50,6 @@ export const ENDPOINTS = {
     DETAILS: '/employee-details',
     CREATE: '/addemployees',
     UPDATE: '/updateemployee',
-    DELETE: '/deleteemployee',
     BY_BRANCH: '/get-employee-by-branch_id',
     BY_BRANCH_IDS: '/get-employees-by-branch-ids',
     SUMMARY_EXCEL_REPORT: '/trainer-summary-excel-report',

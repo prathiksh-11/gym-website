@@ -8,20 +8,59 @@ import type {
   DocumentTypeKey,
   EmployeeDocumentItem,
   EmployeeOnboardingProfile,
+  EmployeeShiftDay,
+  EmployeeShiftSchedule,
+  EmployeeShiftSlot,
   Trainer,
   User,
 } from '@/types';
 import { normalizeMobile } from '@/utils/auth-map';
 import {
+  SHIFT_DAY_OPTIONS,
   buildSalarySnapshot,
   computePayrollReadiness,
   maskAadhaar,
 } from '@/utils/payroll';
 import type {
+  DaySlotsMap,
   EmployeeDocumentFormItem,
+  EmployeeShiftSlotFormItem,
   EmployeeStepId,
   EmployeeStepperFormValues,
 } from './formTypes';
+
+const DEFAULT_WORKING_DAYS = [1, 2, 3, 4, 5, 6];
+
+const buildEmptyDaySlots = (): DaySlotsMap => ({
+  0: [],
+  1: [],
+  2: [],
+  3: [],
+  4: [],
+  5: [],
+  6: [],
+});
+
+const toFormSlot = (start?: string | null, end?: string | null): EmployeeShiftSlotFormItem => {
+  const s = start ? dayjs(start, 'HH:mm') : null;
+  const e = end ? dayjs(end, 'HH:mm') : null;
+  return {
+    startTime: s?.isValid() ? s : null,
+    endTime: e?.isValid() ? e : null,
+  };
+};
+
+const toRawSlots = (items?: EmployeeShiftSlotFormItem[]): EmployeeShiftSlot[] =>
+  (items ?? [])
+    .slice(0, 3)
+    .map((s) => {
+      if (!s?.startTime || !s?.endTime) return null;
+      return {
+        start: dayjs(s.startTime).format('HH:mm'),
+        end: dayjs(s.endTime).format('HH:mm'),
+      };
+    })
+    .filter((s): s is EmployeeShiftSlot => Boolean(s));
 
 const toDayjs = (val?: string | null) => {
   if (!val) return null;
@@ -102,7 +141,12 @@ export const buildInitialFormValues = ({
       assignedBranchIds: initialBranchIds,
       designation: undefined,
       probationEndDate: null,
-      customShifts: [{ startTime: null, endTime: null }],
+      shiftEffectiveFrom: dayjs(),
+      shiftRemarks: undefined,
+      sameTimingForAllDays: true,
+      workingDays: [...DEFAULT_WORKING_DAYS],
+      sharedSlots: [{ startTime: null, endTime: null }],
+      daySlots: buildEmptyDaySlots(),
       overtimeEligible: true,
       lateDeductionApplies: false,
       salary: {},
@@ -166,14 +210,47 @@ export const buildInitialFormValues = ({
     revisionReason: undefined,
   };
 
-  const mappedShifts = (ob?.customShifts ?? []).slice(0, 3).map((s) => {
-    const start = s.startTime ? dayjs(s.startTime, 'HH:mm') : null;
-    const end = s.endTime ? dayjs(s.endTime, 'HH:mm') : null;
-    return {
-      startTime: start?.isValid() ? start : null,
-      endTime: end?.isValid() ? end : null,
-    };
-  });
+  const joiningDayjs = toDayjs(ob?.dateOfJoining) ?? dayjs();
+  const daySlots = buildEmptyDaySlots();
+  let sameTimingForAllDays = true;
+  let workingDays: number[] = [...DEFAULT_WORKING_DAYS];
+  let sharedSlots: EmployeeShiftSlotFormItem[] = [{ startTime: null, endTime: null }];
+
+  if (ob?.shiftSchedule && Array.isArray(ob.shiftSchedule.days) && ob.shiftSchedule.days.length > 0) {
+    const activeDays: number[] = [];
+    const signatures = new Set<string>();
+
+    for (const d of ob.shiftSchedule.days) {
+      const dayNum = Number(d.day);
+      if (dayNum < 0 || dayNum > 6) continue;
+      const slots = (d.slots ?? []).slice(0, 3);
+      if (slots.length === 0) continue;
+      activeDays.push(dayNum);
+      daySlots[dayNum] = slots.map((s) => toFormSlot(s.start, s.end));
+      signatures.add(JSON.stringify(slots.map((s) => `${s.start}-${s.end}`)));
+    }
+
+    if (activeDays.length > 0) {
+      workingDays = activeDays;
+      const firstDaySlots = daySlots[activeDays[0]] ?? [];
+      sharedSlots =
+        firstDaySlots.length > 0
+          ? firstDaySlots.map((s) => ({ ...s }))
+          : [{ startTime: null, endTime: null }];
+      sameTimingForAllDays = signatures.size <= 1;
+    }
+  } else if (Array.isArray(ob?.customShifts) && ob.customShifts.length > 0) {
+    const mappedLegacy = ob.customShifts
+      .slice(0, 3)
+      .map((s) => toFormSlot(s.startTime, s.endTime))
+      .filter((s) => s.startTime && s.endTime);
+    if (mappedLegacy.length > 0) {
+      sharedSlots = mappedLegacy;
+      for (const d of DEFAULT_WORKING_DAYS) {
+        daySlots[d] = mappedLegacy.map((s) => ({ ...s }));
+      }
+    }
+  }
 
   const values: EmployeeStepperFormValues = {
     firstName,
@@ -191,13 +268,21 @@ export const buildInitialFormValues = ({
     permanentSameAsCurrent: Boolean(ob?.permanentSameAsCurrent),
     permanentAddress: ob?.permanentAddress ?? {},
     emergencyContact: ob?.emergencyContact ?? {},
-    dateOfJoining: toDayjs(ob?.dateOfJoining) ?? dayjs(),
+    dateOfJoining: joiningDayjs,
     employmentType: ob?.employmentType ?? 'full_time',
     employeeType: resolvedType,
     assignedBranchIds: branchIds,
     designation: ob?.designation,
     probationEndDate: toDayjs(ob?.probationEndDate),
-    customShifts: mappedShifts.length > 0 ? mappedShifts : [{ startTime: null, endTime: null }],
+    shiftEffectiveFrom:
+      toDayjs(ob?.shiftSchedule?.effectiveFrom) ??
+      toDayjs(ob?.shiftEffectiveFrom) ??
+      joiningDayjs,
+    shiftRemarks: ob?.shiftSchedule?.remarks,
+    sameTimingForAllDays,
+    workingDays,
+    sharedSlots,
+    daySlots,
     overtimeEligible: ob?.overtimeEligible ?? true,
     lateDeductionApplies: ob?.lateDeductionApplies ?? false,
     salary: salaryValues,
@@ -301,16 +386,43 @@ export const buildOnboardingProfileFromForm = (
     values.employeeType === 'general_trainer';
 
   const assignedBranchIds = (values.assignedBranchIds ?? []).map(String);
-  const customShifts = (values.customShifts ?? [])
-    .slice(0, 3)
-    .map((s) => {
-      if (!s?.startTime || !s?.endTime) return null;
-      return {
-        startTime: dayjs(s.startTime).format('HH:mm'),
-        endTime: dayjs(s.endTime).format('HH:mm'),
-      };
-    })
-    .filter((s): s is NonNullable<typeof s> => Boolean(s));
+  const shiftEffectiveFrom = toIsoDate(values.shiftEffectiveFrom) ?? joiningDateIso;
+  const sameTiming = values.sameTimingForAllDays ?? true;
+  const scheduleDays: EmployeeShiftDay[] = [];
+
+  if (sameTiming) {
+    const slots = toRawSlots(values.sharedSlots);
+    const activeDays = (values.workingDays ?? []).map(Number).filter((d) => d >= 0 && d <= 6);
+    if (slots.length > 0 && activeDays.length > 0) {
+      for (const day of activeDays) {
+        scheduleDays.push({
+          day,
+          slots: slots.map((s) => ({ ...s })),
+        });
+      }
+    }
+  } else {
+    for (const opt of SHIFT_DAY_OPTIONS) {
+      const slots = toRawSlots(values.daySlots?.[opt.day]);
+      if (slots.length > 0) {
+        scheduleDays.push({
+          day: opt.day,
+          slots,
+        });
+      }
+    }
+  }
+
+  scheduleDays.sort((a, b) => a.day - b.day);
+
+  const shiftSchedule: EmployeeShiftSchedule | undefined =
+    scheduleDays.length > 0 && shiftEffectiveFrom
+      ? {
+          effectiveFrom: shiftEffectiveFrom,
+          remarks: values.shiftRemarks?.trim() || undefined,
+          days: scheduleDays,
+        }
+      : undefined;
 
   return {
     firstName: values.firstName?.trim() || undefined,
@@ -356,9 +468,7 @@ export const buildOnboardingProfileFromForm = (
     primaryBranchId: assignedBranchIds[0] || undefined,
     designation: values.designation?.trim() || undefined,
     probationEndDate: toIsoDate(values.probationEndDate),
-    shiftId: customShifts.length > 0 ? 'custom' : undefined,
-    customShifts: customShifts.length > 0 ? customShifts : undefined,
-    shiftEffectiveFrom: joiningDateIso,
+    shiftSchedule,
     overtimeEligible: values.overtimeEligible,
     lateDeductionApplies: Boolean(values.lateDeductionApplies),
     salary: values.salary
@@ -470,13 +580,26 @@ export const getStepFieldPaths = (stepId: EmployeeStepId): NamePath[] => {
       ];
     case 'attendance':
       return [
-        'customShifts',
-        ['customShifts', 0, 'startTime'],
-        ['customShifts', 0, 'endTime'],
-        ['customShifts', 1, 'startTime'],
-        ['customShifts', 1, 'endTime'],
-        ['customShifts', 2, 'startTime'],
-        ['customShifts', 2, 'endTime'],
+        'shiftEffectiveFrom',
+        'shiftRemarks',
+        'sameTimingForAllDays',
+        'workingDays',
+        'sharedSlots',
+        ['sharedSlots', 0, 'startTime'],
+        ['sharedSlots', 0, 'endTime'],
+        ['sharedSlots', 1, 'startTime'],
+        ['sharedSlots', 1, 'endTime'],
+        ['sharedSlots', 2, 'startTime'],
+        ['sharedSlots', 2, 'endTime'],
+        'daySlots',
+        ...SHIFT_DAY_OPTIONS.flatMap((d) => [
+          ['daySlots', d.day, 0, 'startTime'] as NamePath,
+          ['daySlots', d.day, 0, 'endTime'] as NamePath,
+          ['daySlots', d.day, 1, 'startTime'] as NamePath,
+          ['daySlots', d.day, 1, 'endTime'] as NamePath,
+          ['daySlots', d.day, 2, 'startTime'] as NamePath,
+          ['daySlots', d.day, 2, 'endTime'] as NamePath,
+        ]),
         'overtimeEligible',
         'lateDeductionApplies',
       ];
@@ -571,7 +694,12 @@ export const mapErrorNameToStepId = (namePath: (string | number)[]): EmployeeSte
   }
   if (
     [
-      'customShifts',
+      'shiftEffectiveFrom',
+      'shiftRemarks',
+      'sameTimingForAllDays',
+      'workingDays',
+      'sharedSlots',
+      'daySlots',
       'overtimeEligible',
       'lateDeductionApplies',
     ].includes(root)

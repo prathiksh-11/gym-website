@@ -182,6 +182,26 @@ export interface EmployeeCustomShift {
   endTime: string;
 }
 
+export interface EmployeeShiftSlot {
+  slotNo?: number;
+  start: string;
+  end: string;
+}
+
+export interface EmployeeShiftDay {
+  day: number; // 0 = Sunday ... 6 = Saturday
+  slots: EmployeeShiftSlot[];
+}
+
+export interface EmployeeShiftSchedule {
+  id?: string;
+  branchId?: string;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+  remarks?: string;
+  days: EmployeeShiftDay[];
+}
+
 export interface EmployeeOnboardingProfile {
   employeeCode?: string;
   firstName?: string;
@@ -207,6 +227,7 @@ export interface EmployeeOnboardingProfile {
   employmentStatus?: EmploymentLifecycleStatus;
   shiftId?: string;
   customShifts?: EmployeeCustomShift[];
+  shiftSchedule?: EmployeeShiftSchedule;
   weeklyOff?: WeekDay[];
   shiftEffectiveFrom?: string;
   attendanceMode?: AttendanceMode;

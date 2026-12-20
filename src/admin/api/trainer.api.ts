@@ -272,15 +272,6 @@ export const trainerApi = {
     await apiClient.post(ENDPOINTS.TRAINERS.UPDATE, { id: Number(id), status });
   },
 
-  remove: async (id: string): Promise<void> => {
-    if (USE_MOCK) {
-      await delay();
-      trainers = trainers.filter((t) => t.id !== id);
-      return;
-    }
-    await apiClient.post(ENDPOINTS.TRAINERS.DELETE, { id: Number(id) });
-  },
-
   downloadSummaryReport: async (params: {
     branchId?: number | string;
     fromDate?: string;

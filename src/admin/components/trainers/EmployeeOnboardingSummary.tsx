@@ -30,6 +30,7 @@ import {
   TAX_REGIME_OPTIONS,
 } from '@/constants';
 import type { EmployeeAddress, Trainer } from '@/types';
+import { SHIFT_DAY_OPTIONS } from '@/utils/payroll';
 import { formatCurrency, formatDate } from '@/utils/format';
 
 interface EmployeeOnboardingSummaryProps {
@@ -360,7 +361,72 @@ export const EmployeeOnboardingSummary = ({
             label="Shift Timings"
             span2
             value={
-              ob?.customShifts && ob.customShifts.length > 0 ? (
+              ob?.shiftSchedule && ob.shiftSchedule.days?.length > 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', fontSize: '0.76rem', color: '#6f7685' }}>
+                    <span>Effective from: <strong style={{ color: 'inherit' }}>{formatDate(ob.shiftSchedule.effectiveFrom)}</strong></span>
+                    {ob.shiftSchedule.remarks && (
+                      <span>· {ob.shiftSchedule.remarks}</span>
+                    )}
+                  </div>
+                  {(() => {
+                    const activeDays = ob.shiftSchedule.days.filter((d) => d.slots?.length > 0);
+                    const signatures = new Set(
+                      activeDays.map((d) =>
+                        JSON.stringify(d.slots.map((s) => `${s.start}-${s.end}`)),
+                      ),
+                    );
+                    const dayShortMap = new Map(SHIFT_DAY_OPTIONS.map((o) => [o.day, o.short]));
+
+                    if (signatures.size === 1 && activeDays.length > 0) {
+                      const orderedShorts = SHIFT_DAY_OPTIONS.filter((o) =>
+                        activeDays.some((d) => d.day === o.day),
+                      ).map((o) => o.short);
+                      return (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                          <Tag color="blue" style={{ borderRadius: 6, fontWeight: 600, marginInlineEnd: 0 }}>
+                            {orderedShorts.join(', ')}
+                          </Tag>
+                          {activeDays[0].slots.map((slot, idx) => (
+                            <Tag
+                              key={`${slot.start}-${slot.end}-${idx}`}
+                              icon={<Clock size={12} style={{ marginRight: 4, verticalAlign: 'middle' }} />}
+                              style={{ borderRadius: 6, fontWeight: 500, marginInlineEnd: 0 }}
+                            >
+                              {formatShiftTime(slot.start)} – {formatShiftTime(slot.end)}
+                            </Tag>
+                          ))}
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        {SHIFT_DAY_OPTIONS.map((opt) => {
+                          const found = activeDays.find((d) => d.day === opt.day);
+                          if (!found) return null;
+                          return (
+                            <div key={opt.day} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                              <Tag style={{ borderRadius: 6, fontWeight: 600, minWidth: 42, textAlign: 'center', marginInlineEnd: 0 }}>
+                                {dayShortMap.get(opt.day)}
+                              </Tag>
+                              {found.slots.map((slot, idx) => (
+                                <Tag
+                                  key={`${opt.day}-${slot.start}-${slot.end}-${idx}`}
+                                  icon={<Clock size={12} style={{ marginRight: 4, verticalAlign: 'middle' }} />}
+                                  style={{ borderRadius: 6, fontWeight: 500, marginInlineEnd: 0 }}
+                                >
+                                  {formatShiftTime(slot.start)} – {formatShiftTime(slot.end)}
+                                </Tag>
+                              ))}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
+                </div>
+              ) : ob?.customShifts && ob.customShifts.length > 0 ? (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   {ob.customShifts.map((shift, idx) => (
                     <Tag

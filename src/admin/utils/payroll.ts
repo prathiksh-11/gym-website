@@ -3,6 +3,7 @@ import { SALARY_TEMPLATES } from '@/constants';
 import type {
   Branch,
   EmployeeOnboardingProfile,
+  EmployeeShiftSlot,
   MissingPayrollField,
   PayrollReadinessResult,
   PfWageBasis,
@@ -10,6 +11,93 @@ import type {
   SalaryType,
   Trainer,
 } from '@/types';
+
+export const SHIFT_MAX_SLOTS_PER_DAY = 3;
+export const SHIFT_MAX_DAILY_MINUTES = 16 * 60;
+
+export const SHIFT_DAY_OPTIONS: Array<{ day: number; label: string; short: string }> = [
+  { day: 1, label: 'Monday', short: 'Mon' },
+  { day: 2, label: 'Tuesday', short: 'Tue' },
+  { day: 3, label: 'Wednesday', short: 'Wed' },
+  { day: 4, label: 'Thursday', short: 'Thu' },
+  { day: 5, label: 'Friday', short: 'Fri' },
+  { day: 6, label: 'Saturday', short: 'Sat' },
+  { day: 0, label: 'Sunday', short: 'Sun' },
+];
+
+export const parseHHMMToMinutes = (value?: string | null): number | null => {
+  if (!value) return null;
+  const match = String(value).trim().match(/^(\d{1,2}):(\d{2})/);
+  if (!match) return null;
+  const h = Number(match[1]);
+  const m = Number(match[2]);
+  if (!Number.isInteger(h) || !Number.isInteger(m) || h < 0 || h > 23 || m < 0 || m > 59) {
+    return null;
+  }
+  return h * 60 + m;
+};
+
+export const shiftSlotDurationMinutes = (start?: string | null, end?: string | null): number => {
+  const s = parseHHMMToMinutes(start);
+  const e = parseHHMMToMinutes(end);
+  if (s === null || e === null || s === e) return 0;
+  return e > s ? e - s : 1440 - s + e;
+};
+
+export const calculateDayShiftMinutes = (slots: EmployeeShiftSlot[]): number =>
+  slots.reduce((sum, s) => sum + shiftSlotDurationMinutes(s.start, s.end), 0);
+
+export const formatMinutesDuration = (minutes: number): string => {
+  const hrs = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  if (hrs === 0) return `${mins}m`;
+  if (mins === 0) return `${hrs}h`;
+  return `${hrs}h ${mins}m`;
+};
+
+export const validateShiftDaySlots = (
+  slots: Array<{ start?: string | null; end?: string | null }>,
+): string | null => {
+  const completeSlots = slots.filter((s) => s.start && s.end);
+  if (completeSlots.length > SHIFT_MAX_SLOTS_PER_DAY) {
+    return `At most ${SHIFT_MAX_SLOTS_PER_DAY} slots are allowed per day.`;
+  }
+
+  const parsed: Array<{ startMin: number; endMin: number; intervalEnd: number; start: string; end: string }> = [];
+  let totalMinutes = 0;
+
+  for (const slot of completeSlots) {
+    const startMin = parseHHMMToMinutes(slot.start);
+    const endMin = parseHHMMToMinutes(slot.end);
+    if (startMin === null || endMin === null) {
+      return 'Invalid shift time.';
+    }
+    if (startMin === endMin) {
+      return 'Start time and end time cannot be the same.';
+    }
+    totalMinutes += endMin > startMin ? endMin - startMin : 1440 - startMin + endMin;
+    parsed.push({
+      startMin,
+      endMin,
+      intervalEnd: endMin < startMin ? 1440 + endMin : endMin,
+      start: slot.start!,
+      end: slot.end!,
+    });
+  }
+
+  if (totalMinutes > SHIFT_MAX_DAILY_MINUTES) {
+    return `Total hours per day (${formatMinutesDuration(totalMinutes)}) must be 16 hours or fewer.`;
+  }
+
+  parsed.sort((a, b) => a.startMin - b.startMin);
+  for (let i = 0; i < parsed.length - 1; i += 1) {
+    if (parsed[i].intervalEnd > parsed[i + 1].startMin) {
+      return `Slots ${parsed[i].start}–${parsed[i].end} and ${parsed[i + 1].start}–${parsed[i + 1].end} overlap.`;
+    }
+  }
+
+  return null;
+};
 
 const WORKING_DAYS_PER_MONTH = 26;
 const WORKING_HOURS_PER_DAY = 8;
@@ -333,8 +421,12 @@ export const computePayrollReadiness = (
   }
 
   // Tab 3 — Shift & Attendance (Before payroll)
-  if (!p.shiftId && (!p.customShifts || p.customShifts.length === 0)) {
-    pushMissing('attendance', 'Shift & Attendance', 'customShifts', 'Shift timing(s)');
+  const hasShiftSchedule = Boolean(
+    p.shiftSchedule?.days?.some((d) => Array.isArray(d.slots) && d.slots.length > 0),
+  );
+  const hasLegacyShift = Boolean(p.shiftId || (p.customShifts && p.customShifts.length > 0));
+  if (!hasShiftSchedule && !hasLegacyShift) {
+    pushMissing('attendance', 'Shift & Attendance', 'shiftSchedule', 'Shift timing(s)');
   }
 
   // Tab 4 — Salary (Before payroll, if applicable / visible)

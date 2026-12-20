@@ -34,6 +34,10 @@ export interface EmployeeCustomShiftFormItem {
   endTime?: Dayjs | null;
 }
 
+export type EmployeeShiftSlotFormItem = EmployeeCustomShiftFormItem;
+
+export type DaySlotsMap = Partial<Record<number, EmployeeShiftSlotFormItem[]>>;
+
 export interface EmployeeStepperFormValues {
   // Tab 1 — Personal
   firstName: string;
@@ -72,7 +76,12 @@ export interface EmployeeStepperFormValues {
   probationEndDate?: Dayjs | null;
 
   // Tab 3 — Shift & Attendance
-  customShifts?: EmployeeCustomShiftFormItem[];
+  shiftEffectiveFrom?: Dayjs | null;
+  shiftRemarks?: string;
+  sameTimingForAllDays?: boolean;
+  workingDays?: number[];
+  sharedSlots?: EmployeeShiftSlotFormItem[];
+  daySlots?: DaySlotsMap;
   overtimeEligible: boolean;
   lateDeductionApplies?: boolean;
 

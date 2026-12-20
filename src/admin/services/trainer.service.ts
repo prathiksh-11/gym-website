@@ -16,7 +16,6 @@ export const trainerService = {
     trainerApi.setStatus(id, status),
   initiateExit: (id: string, exit: EmployeeExitDetails) =>
     trainerApi.initiateExit(id, exit),
-  remove: (id: string) => trainerApi.remove(id),
   downloadSummaryReport: (params: {
     branchId?: number | string;
     fromDate?: string;
