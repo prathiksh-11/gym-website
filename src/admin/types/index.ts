@@ -149,6 +149,7 @@ export interface EmployeeLeaveDetails {
 
 export interface EmployeeTrainerCommissionDetails {
   trainerCategory?: TrainerCommissionCategory;
+  ptCommissionPercentage?: number;
   commissionMethod?: CommissionMethod;
   commissionValue?: number;
   perSessionPay?: number;

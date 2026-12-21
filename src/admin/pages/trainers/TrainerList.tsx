@@ -112,6 +112,28 @@ export const TrainerList = () => {
   const [stepperMode, setStepperMode] = useState<'create' | 'edit' | 'exit'>('create');
   const [editing, setEditing] = useState<Trainer | null>(null);
 
+  const needsOnboardingFetch =
+    stepperOpen &&
+    (stepperMode === 'edit' || stepperMode === 'exit') &&
+    Boolean(editing?.id) &&
+    !editing?.onboarding;
+  const { data: editingDetails, isLoading: loadingEditingDetails } =
+    useTrainerDetails(needsOnboardingFetch ? editing?.id : null);
+
+  const resolvedEditing = useMemo(() => {
+    if (!editing) return null;
+    if (editing.onboarding || !editingDetails?.trainer) return editing;
+    const fetched = editingDetails.trainer;
+    const resolvedBranchIds = editing.branchIds?.length
+      ? editing.branchIds
+      : fetched.branchIds;
+    return {
+      ...fetched,
+      branchIds: resolvedBranchIds,
+      branchId: editing.branchId || fetched.branchId || resolvedBranchIds?.[0] || '',
+    };
+  }, [editing, editingDetails?.trainer]);
+
   // Export Modal state
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exportType, setExportType] = useState<'summary' | 'detailed'>('summary');
@@ -1061,7 +1083,8 @@ export const TrainerList = () => {
       <EmployeeFormStepper
         open={stepperOpen}
         mode={stepperMode}
-        editing={editing}
+        editing={resolvedEditing}
+        loading={needsOnboardingFetch && loadingEditingDetails && !editingDetails?.trainer}
         defaultBranchId={params.branchId}
         existingTrainers={allTrainers ?? EMPTY_TRAINERS}
         branches={branchesData?.data ?? EMPTY_BRANCHES}

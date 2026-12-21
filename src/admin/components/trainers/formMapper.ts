@@ -314,6 +314,7 @@ export const buildInitialFormValues = ({
       trainerCategory:
         ob?.trainerCommission?.trainerCategory ??
         (resolvedType === 'pt_trainer' ? 'personal' : 'general'),
+      ptCommissionPercentage: ob?.trainerCommission?.ptCommissionPercentage,
       commissionMethod: ob?.trainerCommission?.commissionMethod,
       commissionValue: ob?.trainerCommission?.commissionValue,
       perSessionPay: ob?.trainerCommission?.perSessionPay,
@@ -532,6 +533,7 @@ export const buildOnboardingProfileFromForm = (
     trainerCommission: isTrainer
       ? {
           trainerCategory: values.trainerCommission?.trainerCategory,
+          ptCommissionPercentage: values.trainerCommission?.ptCommissionPercentage,
           commissionMethod: values.trainerCommission?.commissionMethod,
           commissionValue: values.trainerCommission?.commissionValue,
           perSessionPay: values.trainerCommission?.perSessionPay,
@@ -639,6 +641,7 @@ export const getStepFieldPaths = (stepId: EmployeeStepId): NamePath[] => {
     case 'commission':
       return [
         ['trainerCommission', 'trainerCategory'],
+        ['trainerCommission', 'ptCommissionPercentage'],
         ['trainerCommission', 'commissionMethod'],
         ['trainerCommission', 'commissionValue'],
         ['trainerCommission', 'perSessionPay'],

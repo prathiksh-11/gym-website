@@ -56,6 +56,31 @@ export const CommissionStep = ({ form }: CommissionStepProps) => {
         </Form.Item>
 
         <Form.Item
+          name={['trainerCommission', 'ptCommissionPercentage']}
+          label={<FieldLabel label="PT commission percentage (%)" tier="optional" />}
+          extra="Percentage earned on PT packages (0–100%)"
+          rules={[
+            {
+              validator: async (_, val: number | undefined) => {
+                if (val == null) return;
+                if (val < 0 || val > 100) {
+                  throw new Error('PT commission percentage must be between 0 and 100');
+                }
+              },
+            },
+          ]}
+        >
+          <InputNumber
+            min={0}
+            max={100}
+            precision={2}
+            style={{ width: '100%' }}
+            suffix="%"
+            placeholder="e.g. 40"
+          />
+        </Form.Item>
+
+        <Form.Item
           name={['trainerCommission', 'commissionMethod']}
           label={
             <FieldLabel

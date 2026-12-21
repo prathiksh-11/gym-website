@@ -180,7 +180,8 @@ export const EmployeeOnboardingSummary = ({
   );
   const hasCommissionInfo = Boolean(
     ob?.trainerCommission &&
-      (ob.trainerCommission.commissionMethod ||
+      (ob.trainerCommission.ptCommissionPercentage != null ||
+        ob.trainerCommission.commissionMethod ||
         ob.trainerCommission.commissionValue != null ||
         ob.trainerCommission.perSessionPay != null ||
         ob.trainerCommission.monthlyTargetValue != null),
@@ -514,6 +515,14 @@ export const EmployeeOnboardingSummary = ({
             <Field
               label="Trainer Category"
               value={optionLabel(COMMISSION_TRAINER_TYPE_OPTIONS, ob.trainerCommission.trainerCategory)}
+            />
+            <Field
+              label="PT Commission (%)"
+              value={
+                ob.trainerCommission.ptCommissionPercentage != null
+                  ? `${ob.trainerCommission.ptCommissionPercentage}%`
+                  : '—'
+              }
             />
             <Field
               label="Commission Method"

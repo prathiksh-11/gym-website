@@ -55,6 +55,12 @@ export const ENDPOINTS = {
     SUMMARY_EXCEL_REPORT: '/trainer-summary-excel-report',
     DETAILED_EXCEL_REPORT: '/trainer-excel-report',
   },
+  ATTENDANCE: {
+    LIST: '/attendance/list',
+    MY: '/attendance/my',
+    OVERTIME_SUMMARY: '/attendance/overtime-summary',
+    OVERTIME_APPROVAL: '/attendance/overtime-approval',
+  },
   BRANCHES: {
     ROOT: '/getbranches',
     BY_ID: (id: string) => `/getbranchdetails/${id}`,

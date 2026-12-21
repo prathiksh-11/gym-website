@@ -3,6 +3,7 @@ import {
   Activity,
   CalendarDays,
   ClipboardList,
+  Clock3,
   CreditCard,
   Dumbbell,
   Smartphone,
@@ -81,6 +82,12 @@ const MENU_SECTIONS: NavSection[] = [
         label: 'Device Requests',
         permission: 'trainers',
         icon: <Smartphone {...iconProps} />,
+      },
+      {
+        key: '/overtime',
+        label: 'Overtime',
+        permission: 'trainers',
+        icon: <Clock3 {...iconProps} />,
       },
       {
         key: '/branches',

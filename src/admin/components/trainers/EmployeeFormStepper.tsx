@@ -7,6 +7,7 @@ import {
   Button,
   Drawer,
   Form,
+  Skeleton,
   Steps,
   message,
 } from 'antd';
@@ -61,6 +62,7 @@ interface EmployeeFormStepperProps {
   branches: Branch[];
   currentUser: User | null;
   saving: boolean;
+  loading?: boolean;
   onCancel: () => void;
   onSubmitEmployee: (payload: Omit<Trainer, 'id'>) => Promise<void>;
   onSubmitExit?: (id: string, exit: EmployeeExitDetails) => Promise<void>;
@@ -75,6 +77,7 @@ export const EmployeeFormStepper = ({
   branches,
   currentUser,
   saving,
+  loading = false,
   onCancel,
   onSubmitEmployee,
   onSubmitExit,
@@ -139,8 +142,11 @@ export const EmployeeFormStepper = ({
       lastSessionKeyRef.current = '';
       return;
     }
+    if (loading) {
+      return;
+    }
 
-    const sessionKey = `${mode}:${editing?.id ?? 'new'}`;
+    const sessionKey = `${mode}:${editing?.id ?? 'new'}:${editing?.onboarding ? 'full' : 'basic'}`;
     if (wasOpenRef.current && lastSessionKeyRef.current === sessionKey) {
       return;
     }
@@ -158,7 +164,7 @@ export const EmployeeFormStepper = ({
     setInitialSalarySnapshot(snapshot);
     setErrorStepIds(new Set());
     setActiveStepId(mode === 'exit' ? 'exit' : 'personal');
-  }, [open, mode, editing, defaultBranchId, currentUser, existingTrainers, form]);
+  }, [open, loading, mode, editing, defaultBranchId, currentUser, existingTrainers, form]);
 
   const activeIndex = Math.max(
     0,
@@ -361,6 +367,7 @@ export const EmployeeFormStepper = ({
               type="primary"
               icon={<SaveOutlined />}
               loading={saving}
+              disabled={loading}
               onClick={() => void handleSubmit()}
             >
               {mode === 'exit'
@@ -374,6 +381,12 @@ export const EmployeeFormStepper = ({
       }
     >
       <div className="emp-stepper-shell">
+        {loading ? (
+          <div style={{ padding: '1.5rem', width: '100%' }}>
+            <Skeleton active paragraph={{ rows: 10 }} />
+          </div>
+        ) : (
+        <>
         {mode !== 'exit' && (
           <aside className="emp-stepper-rail">
             <Steps
@@ -472,6 +485,8 @@ export const EmployeeFormStepper = ({
             )}
           </Form>
         </div>
+        </>
+        )}
       </div>
     </Drawer>
   );

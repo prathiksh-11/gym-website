@@ -125,6 +125,7 @@ export interface EmployeeStepperFormValues {
   // Tab 7 — Trainer Commission
   trainerCommission?: {
     trainerCategory?: TrainerCommissionCategory;
+    ptCommissionPercentage?: number;
     commissionMethod?: CommissionMethod;
     commissionValue?: number;
     perSessionPay?: number;

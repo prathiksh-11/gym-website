@@ -22,6 +22,11 @@ const DeviceRequests = lazy(() =>
     default: m.DeviceRequests,
   })),
 );
+const OvertimePage = lazy(() =>
+  import('@/pages/overtime/OvertimePage').then((m) => ({
+    default: m.OvertimePage,
+  })),
+);
 const BranchList = lazy(() =>
   import('@/pages/branches/BranchList').then((m) => ({ default: m.BranchList })),
 );
@@ -102,6 +107,7 @@ export const AppRouter = () =>
               element: <ProtectedRoute permission="trainers" />,
               children: [
                 { path: '/device-requests', element: withSuspense(<DeviceRequests />) },
+                { path: '/overtime', element: withSuspense(<OvertimePage />) },
               ],
             },
             {
