@@ -5,7 +5,7 @@ import {
   EMPLOYMENT_TYPE_OPTIONS,
   TRAINER_TYPE_OPTIONS,
 } from '@/constants';
-import type { Branch, TrainerType, User } from '@/types';
+import type { Branch, User } from '@/types';
 import type { EmployeeStepperFormValues } from '../formTypes';
 import { FieldLabel } from '../RequirementBadge';
 
@@ -78,13 +78,6 @@ export const EmploymentStep = ({
           <Select
             options={TRAINER_TYPE_OPTIONS}
             placeholder="Select employee type"
-            onChange={(nextType: TrainerType) => {
-              if (nextType === 'pt_trainer') {
-                form.setFieldValue(['trainerCommission', 'trainerCategory'], 'personal');
-              } else if (nextType === 'general_trainer') {
-                form.setFieldValue(['trainerCommission', 'trainerCategory'], 'general');
-              }
-            }}
           />
         </Form.Item>
 

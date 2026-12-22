@@ -19,7 +19,6 @@ export type EmployeeStepId =
   | 'salary'
   | 'bank'
   | 'statutory'
-  | 'commission'
   | 'documents'
   | 'exit';
 

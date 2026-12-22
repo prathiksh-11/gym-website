@@ -276,6 +276,13 @@ export const mapBackendTrainer = (raw: Record<string, unknown>): Trainer => {
         ? missingPayrollFields.length === 0
         : undefined;
 
+  const photoDocUrl = rawOnboarding?.documents?.find((d) => d.docType === 'photo')?.fileUrl;
+  const resolvedAvatar =
+    resolveImageUrl(raw.image) ??
+    (photoDocUrl && !/\.pdf(\?|$)/i.test(photoDocUrl) && !/^data:application\/pdf/i.test(photoDocUrl)
+      ? photoDocUrl
+      : undefined);
+
   return {
     id: asString(raw.id),
     name: fullName,
@@ -293,7 +300,7 @@ export const mapBackendTrainer = (raw: Record<string, unknown>): Trainer => {
     status: normalizeStatus(raw.status ?? 'active'),
     employmentStatus,
     experienceYears: asNumber(raw.experience_years ?? raw.experienceYears),
-    avatar: resolveImageUrl(raw.image),
+    avatar: resolvedAvatar,
     roleId,
     roleName: roleName || undefined,
     gender: raw.gender ? asString(raw.gender) : undefined,

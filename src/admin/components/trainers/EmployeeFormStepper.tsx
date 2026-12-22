@@ -33,7 +33,6 @@ import {
 import type { EmployeeStepId, EmployeeStepperFormValues } from './formTypes';
 import { AttendanceStep } from './steps/AttendanceStep';
 import { BankStep } from './steps/BankStep';
-import { CommissionStep } from './steps/CommissionStep';
 import { DocumentsStep } from './steps/DocumentsStep';
 import { EmploymentStep } from './steps/EmploymentStep';
 import { ExitStep } from './steps/ExitStep';
@@ -95,10 +94,6 @@ export const EmployeeFormStepper = ({
     currentUser?.roleId === 1 ||
     currentUser?.roleId === 2;
 
-  const watchedEmployeeType = Form.useWatch('employeeType', form);
-  const showCommissionTab =
-    watchedEmployeeType === 'pt_trainer' ||
-    watchedEmployeeType === 'general_trainer';
   const showExitTab = mode === 'exit';
 
   const visibleSteps = useMemo<StepConfig[]>(() => {
@@ -113,20 +108,13 @@ export const EmployeeFormStepper = ({
     list.push(
       { id: 'bank', title: 'Bank & Payment', subtitle: 'Payout account' },
       { id: 'statutory', title: 'Statutory', subtitle: 'PAN, PF & ESI' },
+      { id: 'documents', title: 'Documents', subtitle: 'KYC & certs' },
     );
-    if (showCommissionTab) {
-      list.push({
-        id: 'commission',
-        title: 'Trainer Commission',
-        subtitle: 'Rates & targets',
-      });
-    }
-    list.push({ id: 'documents', title: 'Documents', subtitle: 'KYC & certs' });
     if (showExitTab) {
       list.push({ id: 'exit', title: 'Exit', subtitle: 'Notice & handover' });
     }
     return list;
-  }, [canViewSalary, showCommissionTab, showExitTab]);
+  }, [canViewSalary, showExitTab]);
 
   // Keep activeStepId valid if a conditional tab (e.g. Commission) disappears
   useEffect(() => {
@@ -265,6 +253,15 @@ export const EmployeeFormStepper = ({
             ? { roleId: 3, roleName: 'manager' }
             : { roleId: 4, roleName: 'employee' };
 
+      const docPhoto = values.documents?.photo?.fileUrl;
+      const resolvedAvatar =
+        values.profilePhoto ||
+        (docPhoto &&
+        !/\.pdf(\?|$)/i.test(docPhoto) &&
+        !/^data:application\/pdf/i.test(docPhoto)
+          ? docPhoto
+          : undefined);
+
       const payload: Omit<Trainer, 'id'> = {
         name: fullName,
         firstName,
@@ -288,7 +285,7 @@ export const EmployeeFormStepper = ({
           editing?.employmentStatus ??
           (editing?.status === 'inactive' ? 'inactive' : 'active'),
         experienceYears: editing?.experienceYears ?? 0,
-        avatar: values.profilePhoto,
+        avatar: resolvedAvatar,
         gender: values.gender,
         trainerType: values.employeeType,
         description:
@@ -335,14 +332,16 @@ export const EmployeeFormStepper = ({
           <div>
             <span>{drawerTitle}</span>
             <small className="emp-stepper-header__sub">
-              Step {activeIndex + 1} of {visibleSteps.length} · {visibleSteps[activeIndex]?.title}
+              {mode === 'exit'
+                ? 'Offboarding & exit clearance'
+                : `Step ${activeIndex + 1} of ${visibleSteps.length} · ${visibleSteps[activeIndex]?.title}`}
             </small>
           </div>
         </div>
       }
       open={open}
       onClose={onCancel}
-      width="min(1080px, 96vw)"
+      width={mode === 'exit' ? 'min(760px, 96vw)' : 'min(1080px, 96vw)'}
       destroyOnHidden
       className="emp-stepper-drawer"
       footer={
@@ -380,7 +379,13 @@ export const EmployeeFormStepper = ({
         </div>
       }
     >
-      <div className="emp-stepper-shell">
+      <div
+        className={
+          mode === 'exit' || loading
+            ? 'emp-stepper-shell emp-stepper-shell--single'
+            : 'emp-stepper-shell'
+        }
+      >
         {loading ? (
           <div style={{ padding: '1.5rem', width: '100%' }}>
             <Skeleton active paragraph={{ rows: 10 }} />
@@ -467,12 +472,6 @@ export const EmployeeFormStepper = ({
                 storedMaskedAadhaar={editing?.onboarding?.statutory?.aadhaarMasked}
               />
             </div>
-
-            {showCommissionTab && (
-              <div style={{ display: activeStepId === 'commission' ? 'block' : 'none' }}>
-                <CommissionStep form={form} />
-              </div>
-            )}
 
             <div style={{ display: activeStepId === 'documents' ? 'block' : 'none' }}>
               <DocumentsStep form={form} />
