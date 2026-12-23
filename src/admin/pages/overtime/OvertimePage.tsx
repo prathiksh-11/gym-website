@@ -23,6 +23,7 @@ import {
 } from '@/api/overtime.api';
 import { PAGE_SIZE_OPTIONS } from '@/constants';
 import { useBranchesAll } from '@/hooks/useBranches';
+import { useAuthStore } from '@/store/auth.store';
 
 type StatusFilter = 'pending' | 'approved' | 'rejected' | 'all';
 type ViewMode = 'sessions' | 'employees';
@@ -61,6 +62,7 @@ const statusLabel = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const OvertimePage = () => {
   const qc = useQueryClient();
+  const currentUser = useAuthStore((s) => s.user);
   const [viewMode, setViewMode] = useState<ViewMode>('sessions');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('pending');
   const [search, setSearch] = useState('');
@@ -240,6 +242,14 @@ export const OvertimePage = () => {
       title: 'Action',
       width: 210,
       render: (_, r) => {
+        const isSelfNonSuperAdmin =
+          currentUser?.id != null &&
+          Number(r.trainer_id) === Number(currentUser.id) &&
+          Number(currentUser.roleId) !== 1;
+        if (isSelfNonSuperAdmin) {
+          return <Tag color="default">Self OT (Senior approval required)</Tag>;
+        }
+
         const busy =
           decideMutation.isPending &&
           decideMutation.variables?.attendanceId === r.attendance_id;
