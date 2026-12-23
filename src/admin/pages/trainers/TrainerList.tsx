@@ -77,6 +77,46 @@ const initials = (name: string) =>
     .map((part) => part[0]?.toUpperCase() ?? '')
     .join('');
 
+const resolveTrainerAvatar = (trainer?: Trainer | null) => {
+  if (!trainer) return undefined;
+  if (trainer.avatar) return trainer.avatar;
+  const photoDoc = trainer.onboarding?.documents?.find((d) => d.docType === 'photo')?.fileUrl;
+  if (photoDoc && !/\.pdf(\?|$)/i.test(photoDoc) && !/^data:application\/pdf/i.test(photoDoc)) {
+    return photoDoc;
+  }
+  return undefined;
+};
+
+const TrainerAvatar = ({
+  trainer,
+  imgClassName,
+  fallbackClassName,
+}: {
+  trainer: Trainer;
+  imgClassName: string;
+  fallbackClassName: string;
+}) => {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const src = resolveTrainerAvatar(trainer);
+
+  if (src && failedSrc !== src) {
+    return (
+      <img
+        src={src}
+        alt={trainer.name}
+        className={imgClassName}
+        onError={() => setFailedSrc(src)}
+      />
+    );
+  }
+
+  return (
+    <span className={`${imgClassName} ${fallbackClassName}`}>
+      {initials(trainer.name) || <UserOutlined />}
+    </span>
+  );
+};
+
 export const TrainerList = () => {
   const user = useAuthStore((s) => s.user);
   const { params, setSearch, setBranchId, setTrainerType, setPage } = useTableParams({
@@ -429,13 +469,11 @@ export const TrainerList = () => {
               dataIndex: 'name',
               render: (_, record) => (
                 <div className="emp-member">
-                  {record.avatar ? (
-                    <img src={record.avatar} alt="" className="emp-member__avatar" />
-                  ) : (
-                    <span className="emp-member__avatar emp-member__avatar--fallback">
-                      {initials(record.name) || <UserOutlined />}
-                    </span>
-                  )}
+                  <TrainerAvatar
+                    trainer={record}
+                    imgClassName="emp-member__avatar"
+                    fallbackClassName="emp-member__avatar--fallback"
+                  />
                   <div>
                     <strong>{record.name}</strong>
                     <small>
@@ -628,13 +666,11 @@ export const TrainerList = () => {
                 {/* Hero Header Card */}
                 <div className="emp-detail__hero">
                   <div className="emp-detail__hero-top">
-                    {trainer.avatar ? (
-                      <img src={trainer.avatar} alt={trainer.name} className="emp-detail__avatar" />
-                    ) : (
-                      <span className="emp-detail__avatar emp-detail__avatar--fallback">
-                        {initials(trainer.name) || <UserOutlined />}
-                      </span>
-                    )}
+                    <TrainerAvatar
+                      trainer={trainer}
+                      imgClassName="emp-detail__avatar"
+                      fallbackClassName="emp-detail__avatar--fallback"
+                    />
                     <div className="emp-detail__hero-info">
                       <h3 className="emp-detail__name">{trainer.name}</h3>
                       <div className="emp-detail__badges">

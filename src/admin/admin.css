@@ -9755,6 +9755,10 @@ html[data-theme='dark'] .ant-table-tbody > tr:hover > td,
   min-height: 100%;
 }
 
+.emp-stepper-shell--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .emp-stepper-rail {
   padding: 1.25rem 1rem;
   background: #ffffff;

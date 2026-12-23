@@ -7,7 +7,6 @@ import {
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import {
-  Award,
   Briefcase,
   CheckCircle2,
   Clock,
@@ -20,8 +19,6 @@ import {
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import {
-  COMMISSION_METHOD_OPTIONS,
-  COMMISSION_TRAINER_TYPE_OPTIONS,
   EMPLOYEE_DOCUMENT_TYPES,
   EMPLOYMENT_STATUS_OPTIONS,
   EMPLOYMENT_TYPE_OPTIONS,
@@ -173,18 +170,11 @@ export const EmployeeOnboardingSummary = ({
   );
   const hasSalaryInfo = Boolean(
     canViewSalary &&
-      ob?.salary &&
-      (ob.salary.grossAmount != null ||
-        ob.salary.monthlyGross != null ||
-        ob.salary.monthlyCtc != null),
-  );
-  const hasCommissionInfo = Boolean(
-    ob?.trainerCommission &&
-      (ob.trainerCommission.ptCommissionPercentage != null ||
-        ob.trainerCommission.commissionMethod ||
-        ob.trainerCommission.commissionValue != null ||
-        ob.trainerCommission.perSessionPay != null ||
-        ob.trainerCommission.monthlyTargetValue != null),
+      ((ob?.salary &&
+        (ob.salary.grossAmount != null ||
+          ob.salary.monthlyGross != null ||
+          ob.salary.monthlyCtc != null)) ||
+        ob?.trainerCommission?.ptCommissionPercentage != null),
   );
   const documents = ob?.documents ?? [];
   const exitInfo = ob?.exit;
@@ -454,121 +444,73 @@ export const EmployeeOnboardingSummary = ({
       </SectionCard>
 
       {/* 3. Salary & CTC (Admin / Super Admin only) */}
-      {hasSalaryInfo && ob?.salary && (
+      {hasSalaryInfo && (
         <SectionCard
           icon={<IndianRupee size={16} />}
           title="Salary & Compensation"
           badge={
-            ob.salary.effectiveFrom ? (
+            ob?.salary?.effectiveFrom ? (
               <Tag style={{ borderRadius: 6, fontWeight: 600 }}>
                 Effective {formatDate(ob.salary.effectiveFrom)}
               </Tag>
             ) : undefined
           }
         >
-          <div className="emp-onboard__highlight-strip">
-            <div>
-              <span>Monthly Gross</span>
-              <strong>{formatCurrency(ob.salary.monthlyGross ?? ob.salary.grossAmount)}</strong>
+          {ob?.salary && (
+            <div className="emp-onboard__highlight-strip">
+              <div>
+                <span>Monthly Gross</span>
+                <strong>{formatCurrency(ob.salary.monthlyGross ?? ob.salary.grossAmount)}</strong>
+              </div>
+              <div>
+                <span>Monthly CTC</span>
+                <strong>{formatCurrency(ob.salary.monthlyCtc)}</strong>
+              </div>
+              <div>
+                <span>Annual CTC</span>
+                <strong>{formatCurrency(ob.salary.annualCtc)}</strong>
+              </div>
             </div>
-            <div>
-              <span>Monthly CTC</span>
-              <strong>{formatCurrency(ob.salary.monthlyCtc)}</strong>
-            </div>
-            <div>
-              <span>Annual CTC</span>
-              <strong>{formatCurrency(ob.salary.annualCtc)}</strong>
-            </div>
-          </div>
+          )}
 
           <div className="emp-onboard__grid">
-            <Field label="Basic" value={formatCurrency(ob.salary.componentSplit?.basic)} />
-            <Field label="HRA" value={formatCurrency(ob.salary.componentSplit?.hra)} />
-            <Field label="Conveyance" value={formatCurrency(ob.salary.componentSplit?.conveyance)} />
-            <Field
-              label="Special Allowance"
-              value={formatCurrency(ob.salary.componentSplit?.specialAllowance)}
-            />
-            {ob.salary.employerPf != null && (
-              <Field label="Employer PF" value={formatCurrency(ob.salary.employerPf)} />
+            {ob?.salary && (
+              <>
+                <Field label="Basic" value={formatCurrency(ob.salary.componentSplit?.basic)} />
+                <Field label="HRA" value={formatCurrency(ob.salary.componentSplit?.hra)} />
+                <Field label="Conveyance" value={formatCurrency(ob.salary.componentSplit?.conveyance)} />
+                <Field
+                  label="Special Allowance"
+                  value={formatCurrency(ob.salary.componentSplit?.specialAllowance)}
+                />
+                {ob.salary.employerPf != null && (
+                  <Field label="Employer PF" value={formatCurrency(ob.salary.employerPf)} />
+                )}
+                {ob.salary.employerEsi != null && (
+                  <Field label="Employer ESI" value={formatCurrency(ob.salary.employerEsi)} />
+                )}
+                {ob.salary.perDayRate != null && (
+                  <Field label="Per Day Rate" value={formatCurrency(ob.salary.perDayRate)} />
+                )}
+                {ob.salary.perHourRate != null && (
+                  <Field label="Per Hour Rate" value={formatCurrency(ob.salary.perHourRate)} />
+                )}
+                {ob.salary.revisionReason && (
+                  <Field label="Revision Reason" value={ob.salary.revisionReason} span2 />
+                )}
+              </>
             )}
-            {ob.salary.employerEsi != null && (
-              <Field label="Employer ESI" value={formatCurrency(ob.salary.employerEsi)} />
-            )}
-            {ob.salary.perDayRate != null && (
-              <Field label="Per Day Rate" value={formatCurrency(ob.salary.perDayRate)} />
-            )}
-            {ob.salary.perHourRate != null && (
-              <Field label="Per Hour Rate" value={formatCurrency(ob.salary.perHourRate)} />
-            )}
-            {ob.salary.revisionReason && (
-              <Field label="Revision Reason" value={ob.salary.revisionReason} span2 />
-            )}
-          </div>
-        </SectionCard>
-      )}
-
-      {/* 4. Trainer Commission & Targets */}
-      {hasCommissionInfo && ob?.trainerCommission && (
-        <SectionCard icon={<Award size={16} />} title="Trainer Commission & Targets">
-          <div className="emp-onboard__grid">
-            <Field
-              label="Trainer Category"
-              value={optionLabel(COMMISSION_TRAINER_TYPE_OPTIONS, ob.trainerCommission.trainerCategory)}
-            />
-            <Field
-              label="PT Commission (%)"
-              value={
-                ob.trainerCommission.ptCommissionPercentage != null
-                  ? `${ob.trainerCommission.ptCommissionPercentage}%`
-                  : '—'
-              }
-            />
-            <Field
-              label="Commission Method"
-              value={optionLabel(COMMISSION_METHOD_OPTIONS, ob.trainerCommission.commissionMethod)}
-            />
-            {ob.trainerCommission.commissionMethod === 'fixed_per_session' ? (
+            {ob?.trainerCommission?.ptCommissionPercentage != null && (
               <Field
-                label="Per Session Pay"
-                value={formatCurrency(ob.trainerCommission.perSessionPay)}
-              />
-            ) : (
-              <Field
-                label="Commission Rate"
-                value={
-                  ob.trainerCommission.commissionValue != null
-                    ? `${ob.trainerCommission.commissionValue}%`
-                    : '—'
-                }
-              />
-            )}
-            <Field
-              label="Monthly Target"
-              value={
-                ob.trainerCommission.monthlyTargetValue != null
-                  ? ob.trainerCommission.monthlyTargetType === 'sessions'
-                    ? `${ob.trainerCommission.monthlyTargetValue} sessions`
-                    : formatCurrency(ob.trainerCommission.monthlyTargetValue)
-                  : '—'
-              }
-            />
-            {ob.trainerCommission.targetIncentiveValue != null && (
-              <Field
-                label="Target Incentive"
-                value={
-                  ob.trainerCommission.targetIncentiveType === 'percentage'
-                    ? `${ob.trainerCommission.targetIncentiveValue}%`
-                    : formatCurrency(ob.trainerCommission.targetIncentiveValue)
-                }
-                span2
+                label="PT Commission (%)"
+                value={`${ob.trainerCommission.ptCommissionPercentage}%`}
               />
             )}
           </div>
         </SectionCard>
       )}
 
-      {/* 5. Bank & Payment Details */}
+      {/* 4. Bank & Payment Details */}
       {hasBankInfo && ob?.bank && (
         <SectionCard icon={<Landmark size={16} />} title="Bank & Payout Details">
           <div className="emp-onboard__grid">

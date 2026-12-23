@@ -252,6 +252,13 @@ export const buildInitialFormValues = ({
     }
   }
 
+  const photoDocUrl = ob?.documents?.find((d) => d.docType === 'photo')?.fileUrl;
+  const initialPhoto =
+    editing.avatar ??
+    (photoDocUrl && !/\.pdf(\?|$)/i.test(photoDocUrl) && !/^data:application\/pdf/i.test(photoDocUrl)
+      ? photoDocUrl
+      : undefined);
+
   const values: EmployeeStepperFormValues = {
     firstName,
     lastName,
@@ -262,7 +269,7 @@ export const buildInitialFormValues = ({
         ? editing.gender
         : 'Male',
     dateOfBirth: toDayjs(ob?.dateOfBirth),
-    profilePhoto: editing.avatar,
+    profilePhoto: initialPhoto,
     bloodGroup: ob?.bloodGroup,
     currentAddress: ob?.currentAddress ?? {},
     permanentSameAsCurrent: Boolean(ob?.permanentSameAsCurrent),
@@ -530,19 +537,13 @@ export const buildOnboardingProfileFromForm = (
           taxRegime: values.statutory.taxRegime ?? 'new',
         }
       : undefined,
-    trainerCommission: isTrainer
-      ? {
-          trainerCategory: values.trainerCommission?.trainerCategory,
-          ptCommissionPercentage: values.trainerCommission?.ptCommissionPercentage,
-          commissionMethod: values.trainerCommission?.commissionMethod,
-          commissionValue: values.trainerCommission?.commissionValue,
-          perSessionPay: values.trainerCommission?.perSessionPay,
-          monthlyTargetType: values.trainerCommission?.monthlyTargetType,
-          monthlyTargetValue: values.trainerCommission?.monthlyTargetValue,
-          targetIncentiveType: values.trainerCommission?.targetIncentiveType,
-          targetIncentiveValue: values.trainerCommission?.targetIncentiveValue,
-        }
-      : undefined,
+    trainerCommission:
+      isTrainer || values.trainerCommission?.ptCommissionPercentage != null
+        ? {
+            trainerCategory: values.trainerCommission?.trainerCategory,
+            ptCommissionPercentage: values.trainerCommission?.ptCommissionPercentage,
+          }
+        : undefined,
     documents,
   };
 };
@@ -608,6 +609,7 @@ export const getStepFieldPaths = (stepId: EmployeeStepId): NamePath[] => {
     case 'salary':
       return [
         ['salary', 'grossAmount'],
+        ['trainerCommission', 'ptCommissionPercentage'],
         ['salary', 'basic'],
         ['salary', 'hra'],
         ['salary', 'conveyance'],
@@ -637,16 +639,6 @@ export const getStepFieldPaths = (stepId: EmployeeStepId): NamePath[] => {
         ['statutory', 'esiJoiningDate'],
         ['statutory', 'ptApplicable'],
         ['statutory', 'taxRegime'],
-      ];
-    case 'commission':
-      return [
-        ['trainerCommission', 'trainerCategory'],
-        ['trainerCommission', 'ptCommissionPercentage'],
-        ['trainerCommission', 'commissionMethod'],
-        ['trainerCommission', 'commissionValue'],
-        ['trainerCommission', 'perSessionPay'],
-        ['trainerCommission', 'monthlyTargetValue'],
-        ['trainerCommission', 'targetIncentiveValue'],
       ];
     case 'documents':
       return EMPLOYEE_DOCUMENT_TYPES.map(
@@ -709,10 +701,9 @@ export const mapErrorNameToStepId = (namePath: (string | number)[]): EmployeeSte
   ) {
     return 'attendance';
   }
-  if (root === 'salary') return 'salary';
+  if (root === 'salary' || root === 'trainerCommission') return 'salary';
   if (root === 'bank') return 'bank';
   if (root === 'statutory') return 'statutory';
-  if (root === 'trainerCommission') return 'commission';
   if (root === 'documents') return 'documents';
   if (root === 'exit') return 'exit';
   return 'personal';

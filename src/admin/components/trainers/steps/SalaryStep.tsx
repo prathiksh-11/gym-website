@@ -64,36 +64,63 @@ export const SalaryStep = ({
         <p>Visible only to Super Admin and Admin. Special allowance balances automatically to gross.</p>
       </div>
 
-      <Form.Item
-        name={['salary', 'grossAmount']}
-        label={<FieldLabel label="Monthly gross (₹)" tier="before_payroll" />}
-        rules={[
-          {
-            validator: async (_, val: number | undefined) => {
-              if (val == null) return;
-              if (Number(val) <= 0) {
-                throw new Error('Amount must be greater than 0');
-              }
+      <div className="emp-form-grid emp-form-grid--2">
+        <Form.Item
+          name={['salary', 'grossAmount']}
+          label={<FieldLabel label="Monthly gross (₹)" tier="before_payroll" />}
+          rules={[
+            {
+              validator: async (_, val: number | undefined) => {
+                if (val == null) return;
+                if (Number(val) <= 0) {
+                  throw new Error('Amount must be greater than 0');
+                }
+              },
             },
-          },
-        ]}
-      >
-        <InputNumber
-          min={0}
-          style={{ width: '100%', maxWidth: 340 }}
-          prefix="₹"
-          placeholder="Enter amount > 0"
-          onChange={(val) => {
-            if (!manualSplit) {
-              const numeric = val == null ? 0 : Number(val);
-              const split = applySalaryTemplate(numeric, 'standard');
-              form.setFieldValue(['salary', 'basic'], split.basic);
-              form.setFieldValue(['salary', 'hra'], split.hra);
-              form.setFieldValue(['salary', 'conveyance'], split.conveyance);
-            }
-          }}
-        />
-      </Form.Item>
+          ]}
+        >
+          <InputNumber
+            min={0}
+            style={{ width: '100%' }}
+            prefix="₹"
+            placeholder="Enter amount > 0"
+            onChange={(val) => {
+              if (!manualSplit) {
+                const numeric = val == null ? 0 : Number(val);
+                const split = applySalaryTemplate(numeric, 'standard');
+                form.setFieldValue(['salary', 'basic'], split.basic);
+                form.setFieldValue(['salary', 'hra'], split.hra);
+                form.setFieldValue(['salary', 'conveyance'], split.conveyance);
+              }
+            }}
+          />
+        </Form.Item>
+
+        <Form.Item
+          name={['trainerCommission', 'ptCommissionPercentage']}
+          label={<FieldLabel label="PT commission percentage (%)" tier="optional" />}
+          extra="Percentage earned on PT packages (0–100%)"
+          rules={[
+            {
+              validator: async (_, val: number | undefined) => {
+                if (val == null) return;
+                if (val < 0 || val > 100) {
+                  throw new Error('PT commission percentage must be between 0 and 100');
+                }
+              },
+            },
+          ]}
+        >
+          <InputNumber
+            min={0}
+            max={100}
+            precision={2}
+            style={{ width: '100%' }}
+            suffix="%"
+            placeholder="e.g. 40"
+          />
+        </Form.Item>
+      </div>
 
       {/* Component Split */}
       <div className="emp-section-card">
