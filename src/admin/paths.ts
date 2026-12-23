@@ -10,6 +10,7 @@ export const ADMIN_PREFIXES = [
   '/customers',
   '/trainers',
   '/device-requests',
+  '/attendance',
   '/overtime',
   '/leave-requests',
   '/branches',

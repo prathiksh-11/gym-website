@@ -32,6 +32,11 @@ const LeaveRequestsPage = lazy(() =>
     default: m.LeaveRequestsPage,
   })),
 );
+const AttendancePage = lazy(() =>
+  import('@/pages/attendance/AttendancePage').then((m) => ({
+    default: m.AttendancePage,
+  })),
+);
 const BranchList = lazy(() =>
   import('@/pages/branches/BranchList').then((m) => ({ default: m.BranchList })),
 );
@@ -112,6 +117,7 @@ export const AppRouter = () =>
               element: <ProtectedRoute permission="trainers" />,
               children: [
                 { path: '/device-requests', element: withSuspense(<DeviceRequests />) },
+                { path: '/attendance', element: withSuspense(<AttendancePage />) },
                 { path: '/overtime', element: withSuspense(<OvertimePage />) },
                 { path: '/leave-requests', element: withSuspense(<LeaveRequestsPage />) },
               ],

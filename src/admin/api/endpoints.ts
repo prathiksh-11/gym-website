@@ -58,6 +58,8 @@ export const ENDPOINTS = {
   ATTENDANCE: {
     LIST: '/attendance/list',
     MY: '/attendance/my',
+    SESSIONS: '/attendance/sessions',
+    REGULARIZE_CHECKOUT: '/attendance/regularize-checkout',
     OVERTIME_SUMMARY: '/attendance/overtime-summary',
     OVERTIME_APPROVAL: '/attendance/overtime-approval',
   },

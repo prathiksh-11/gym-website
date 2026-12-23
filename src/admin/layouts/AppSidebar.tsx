@@ -16,6 +16,7 @@ import {
   Bell,
   Tag,
   Ticket,
+  UserCheck,
   Users,
   Zap,
 } from 'lucide-react';
@@ -83,6 +84,12 @@ const MENU_SECTIONS: NavSection[] = [
         label: 'Device Requests',
         permission: 'trainers',
         icon: <Smartphone {...iconProps} />,
+      },
+      {
+        key: '/attendance',
+        label: 'Attendance',
+        permission: 'trainers',
+        icon: <UserCheck {...iconProps} />,
       },
       {
         key: '/overtime',
