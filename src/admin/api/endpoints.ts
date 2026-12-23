@@ -61,6 +61,14 @@ export const ENDPOINTS = {
     OVERTIME_SUMMARY: '/attendance/overtime-summary',
     OVERTIME_APPROVAL: '/attendance/overtime-approval',
   },
+  LEAVE: {
+    LIST: '/leave/list',
+    MY: '/leave/my',
+    BALANCE: '/leave/balance',
+    SUBMIT: '/leave/submit',
+    APPROVE: '/leave/approve',
+    REJECT: '/leave/reject',
+  },
   BRANCHES: {
     ROOT: '/getbranches',
     BY_ID: (id: string) => `/getbranchdetails/${id}`,

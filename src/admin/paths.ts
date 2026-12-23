@@ -11,6 +11,7 @@ export const ADMIN_PREFIXES = [
   '/trainers',
   '/device-requests',
   '/overtime',
+  '/leave-requests',
   '/branches',
   '/subscriptions',
   '/sessions',

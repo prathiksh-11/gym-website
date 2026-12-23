@@ -27,6 +27,11 @@ const OvertimePage = lazy(() =>
     default: m.OvertimePage,
   })),
 );
+const LeaveRequestsPage = lazy(() =>
+  import('@/pages/leave-requests/LeaveRequestsPage').then((m) => ({
+    default: m.LeaveRequestsPage,
+  })),
+);
 const BranchList = lazy(() =>
   import('@/pages/branches/BranchList').then((m) => ({ default: m.BranchList })),
 );
@@ -108,6 +113,7 @@ export const AppRouter = () =>
               children: [
                 { path: '/device-requests', element: withSuspense(<DeviceRequests />) },
                 { path: '/overtime', element: withSuspense(<OvertimePage />) },
+                { path: '/leave-requests', element: withSuspense(<LeaveRequestsPage />) },
               ],
             },
             {

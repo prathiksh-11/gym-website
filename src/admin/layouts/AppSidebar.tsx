@@ -2,6 +2,7 @@ import { Modal } from 'antd';
 import {
   Activity,
   CalendarDays,
+  CalendarOff,
   ClipboardList,
   Clock3,
   CreditCard,
@@ -88,6 +89,12 @@ const MENU_SECTIONS: NavSection[] = [
         label: 'Overtime',
         permission: 'trainers',
         icon: <Clock3 {...iconProps} />,
+      },
+      {
+        key: '/leave-requests',
+        label: 'Leave Requests',
+        permission: 'trainers',
+        icon: <CalendarOff {...iconProps} />,
       },
       {
         key: '/branches',
