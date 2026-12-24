@@ -82,6 +82,7 @@ export interface EmployeeStepperFormValues {
   sharedSlots?: EmployeeShiftSlotFormItem[];
   daySlots?: DaySlotsMap;
   overtimeEligible: boolean;
+  overtimeHourlyRate?: number | null;
   lateDeductionApplies?: boolean;
 
   // Tab 4 — Salary

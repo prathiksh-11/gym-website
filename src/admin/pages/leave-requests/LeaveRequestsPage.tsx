@@ -348,9 +348,7 @@ export const LeaveRequestsPage = () => {
     currentUserId !== row.user_id;
 
   const canRejectRow = (row: LeaveRequestItem) =>
-    row.status !== 'cancelled' &&
-    row.status !== 'rejected' &&
-    currentUserId !== row.user_id;
+    row.status === 'pending' && currentUserId !== row.user_id;
 
   const columns: ColumnsType<LeaveRequestItem> = [
     {
@@ -478,6 +476,7 @@ export const LeaveRequestsPage = () => {
       title: 'Actions',
       width: 215,
       align: 'right',
+      fixed: 'right',
       render: (_, r) => {
         const isSelfRequest = currentUserId !== null && currentUserId === r.user_id;
         const busyApprove =

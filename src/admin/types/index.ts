@@ -234,6 +234,7 @@ export interface EmployeeOnboardingProfile {
   attendanceMode?: AttendanceMode;
   biometricUserId?: string;
   overtimeEligible?: boolean;
+  overtimeHourlyRate?: number | null;
   lateDeductionApplies?: boolean;
   salary?: EmployeeSalaryDetails;
   bank?: EmployeeBankDetails;

@@ -241,6 +241,7 @@ export const OvertimePage = () => {
     {
       title: 'Action',
       width: 210,
+      fixed: 'right',
       render: (_, r) => {
         const isSelfNonSuperAdmin =
           currentUser?.id != null &&

@@ -126,6 +126,73 @@ export interface LeaveBalanceResponse {
     lop_days: number;
     exceeded_paid_quota: boolean;
   };
+  payroll?: EmployeePayrollBalance;
+}
+
+export interface EmployeePayrollBalance {
+  base_salary: number;
+  monthly_gross: number;
+  has_salary: boolean;
+  salary_source: string;
+  days_in_month: number;
+  daily_rate: number;
+  deduct_leave_salary: boolean;
+  studio_lop_cut_percent: number;
+  employee_lop_cut_percent: number | null;
+  effective_lop_cut_percent: number;
+  approved_lop_days: number;
+  pending_lop_days: number;
+  total_lop_days: number;
+  approved_deduction_amount: number;
+  pending_deduction_amount: number;
+  total_deduction_amount: number;
+  overtime_eligible: boolean;
+  studio_overtime_pay_enabled: boolean;
+  studio_overtime_hourly_rate: number;
+  employee_overtime_hourly_rate: number | null;
+  effective_overtime_hourly_rate: number;
+  overtime_rate_source: 'employee' | 'studio' | 'none' | 'ineligible' | string;
+  approved_overtime_minutes: number;
+  pending_overtime_minutes: number;
+  approved_overtime_hours: number;
+  overtime_amount: number;
+  net_salary_after_approved_lop: number;
+  net_salary_after_total_lop: number;
+}
+
+export interface LeaveDeductionSettings {
+  deduct_leave_salary: boolean;
+  lop_cut_percent: number;
+  half_day_cut_percent: number;
+  allow_half_day_leave: boolean;
+  sandwich_rule: boolean;
+  paid_holidays: boolean;
+  overtime_pay_enabled: boolean;
+  overtime_hourly_rate: number;
+  updated_at?: string | null;
+}
+
+export interface CompanyHolidayItem {
+  id?: number;
+  date: string;
+  name: string;
+  is_paid?: boolean;
+}
+
+export interface LeaveSettingsData {
+  settings: LeaveDeductionSettings;
+  holidays: CompanyHolidayItem[];
+}
+
+export interface SaveLeaveSettingsPayload extends Omit<LeaveDeductionSettings, 'updated_at'> {
+  holidays?: CompanyHolidayItem[];
+}
+
+export interface SaveEmployeeSalaryPayload {
+  user_id: number;
+  base_salary: number | null;
+  lop_cut_percent: number | null;
+  overtime_hourly_rate?: number | null;
 }
 
 export interface SubmitLeavePayload {
@@ -166,6 +233,26 @@ const EMPTY_COUNTS: LeaveCounts = {
   approved: 0,
   rejected: 0,
   cancelled: 0,
+};
+
+let mockLeaveSettings: LeaveSettingsData = {
+  settings: {
+    deduct_leave_salary: true,
+    lop_cut_percent: 100,
+    half_day_cut_percent: 50,
+    allow_half_day_leave: true,
+    sandwich_rule: false,
+    paid_holidays: true,
+    overtime_pay_enabled: false,
+    overtime_hourly_rate: 0,
+    updated_at: null,
+  },
+  holidays: [
+    { id: 1, date: '2026-01-26', name: 'Republic Day', is_paid: true },
+    { id: 2, date: '2026-08-15', name: 'Independence Day', is_paid: true },
+    { id: 3, date: '2026-10-02', name: 'Gandhi Jayanti', is_paid: true },
+    { id: 4, date: '2026-12-25', name: 'Christmas Day', is_paid: true },
+  ],
 };
 
 let mockLeaves: LeaveRequestItem[] = [
@@ -374,6 +461,42 @@ export const leaveApi = {
           lop_days: 0,
           exceeded_paid_quota: false,
         },
+        payroll: {
+          base_salary: 25000,
+          monthly_gross: 25000,
+          has_salary: true,
+          salary_source: 'custom_base',
+          days_in_month: 31,
+          daily_rate: 806.45,
+          deduct_leave_salary: mockLeaveSettings.settings.deduct_leave_salary,
+          studio_lop_cut_percent: mockLeaveSettings.settings.lop_cut_percent,
+          employee_lop_cut_percent: null,
+          effective_lop_cut_percent: mockLeaveSettings.settings.lop_cut_percent,
+          approved_lop_days: 0,
+          pending_lop_days: 0,
+          total_lop_days: 0,
+          approved_deduction_amount: 0,
+          pending_deduction_amount: 0,
+          total_deduction_amount: 0,
+          overtime_eligible: true,
+          studio_overtime_pay_enabled: mockLeaveSettings.settings.overtime_pay_enabled,
+          studio_overtime_hourly_rate: mockLeaveSettings.settings.overtime_hourly_rate,
+          employee_overtime_hourly_rate: null,
+          effective_overtime_hourly_rate: mockLeaveSettings.settings.overtime_pay_enabled
+            ? mockLeaveSettings.settings.overtime_hourly_rate
+            : 0,
+          overtime_rate_source:
+            mockLeaveSettings.settings.overtime_pay_enabled &&
+            mockLeaveSettings.settings.overtime_hourly_rate > 0
+              ? 'studio'
+              : 'none',
+          approved_overtime_minutes: 0,
+          pending_overtime_minutes: 0,
+          approved_overtime_hours: 0,
+          overtime_amount: 0,
+          net_salary_after_approved_lop: 25000,
+          net_salary_after_total_lop: 25000,
+        },
       };
     }
 
@@ -388,6 +511,90 @@ export const leaveApi = {
     );
     if (!data?.data) {
       throw { message: 'Failed to load leave balance' };
+    }
+    return data.data;
+  },
+
+  getSettings: async (): Promise<LeaveSettingsData> => {
+    if (USE_MOCK) {
+      await delay();
+      return mockLeaveSettings;
+    }
+
+    const { data } = await apiClient.get<{ data?: LeaveSettingsData }>(
+      ENDPOINTS.LEAVE.SETTINGS,
+    );
+    if (!data?.data) {
+      throw { message: 'Failed to load leave settings' };
+    }
+    return data.data;
+  },
+
+  saveSettings: async (
+    payload: SaveLeaveSettingsPayload,
+  ): Promise<LeaveSettingsData> => {
+    if (USE_MOCK) {
+      await delay();
+      mockLeaveSettings = {
+        settings: {
+          deduct_leave_salary: payload.deduct_leave_salary,
+          lop_cut_percent: payload.lop_cut_percent,
+          half_day_cut_percent: payload.half_day_cut_percent,
+          allow_half_day_leave: payload.allow_half_day_leave,
+          sandwich_rule: payload.sandwich_rule,
+          paid_holidays: payload.paid_holidays,
+          overtime_pay_enabled: payload.overtime_pay_enabled,
+          overtime_hourly_rate: payload.overtime_hourly_rate,
+          updated_at: new Date().toISOString(),
+        },
+        holidays: (payload.holidays ?? mockLeaveSettings.holidays).map((h, i) => ({
+          id: h.id ?? i + 1,
+          date: h.date,
+          name: h.name,
+          is_paid: h.is_paid !== false,
+        })),
+      };
+      return mockLeaveSettings;
+    }
+
+    const { data } = await apiClient.post<{ data?: LeaveSettingsData }>(
+      ENDPOINTS.LEAVE.SETTINGS,
+      payload,
+    );
+    if (!data?.data) {
+      throw { message: 'Failed to save leave settings' };
+    }
+    return data.data;
+  },
+
+  saveEmployeeSalary: async (
+    payload: SaveEmployeeSalaryPayload,
+  ): Promise<{
+    user_id: number;
+    base_salary: number | null;
+    lop_cut_percent: number | null;
+    overtime_hourly_rate?: number | null;
+  }> => {
+    if (USE_MOCK) {
+      await delay();
+      return {
+        user_id: payload.user_id,
+        base_salary: payload.base_salary,
+        lop_cut_percent: payload.lop_cut_percent,
+        overtime_hourly_rate: payload.overtime_hourly_rate ?? null,
+      };
+    }
+
+    const { data } = await apiClient.post<{
+      data?: {
+        user_id: number;
+        base_salary: number | null;
+        lop_cut_percent: number | null;
+        overtime_hourly_rate?: number | null;
+      };
+    }>(ENDPOINTS.LEAVE.EMPLOYEE_SALARY, payload);
+    if (!data?.data) {
+      throw { message: 'Failed to save employee salary' };
     }
     return data.data;
   },

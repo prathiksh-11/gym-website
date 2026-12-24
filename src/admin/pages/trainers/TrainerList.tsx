@@ -43,6 +43,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { StatusBadge, PageSkeleton } from '@/components/common';
+import { EmployeeAttendanceLeaveTab } from '@/components/trainers/EmployeeAttendanceLeaveTab';
 import { EmployeeFormStepper } from '@/components/trainers/EmployeeFormStepper';
 import { EmployeeOnboardingSummary } from '@/components/trainers/EmployeeOnboardingSummary';
 import { PAGE_SIZE_OPTIONS, TRAINER_TYPE_OPTIONS, resolveTrainerType, trainerTypeLabel, trainerTypeTagColor } from '@/constants';
@@ -134,7 +135,7 @@ export const TrainerList = () => {
   const { create, update, setStatus, initiateExit } = useTrainerMutations();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [drawerTab, setDrawerTab] = useState<'analytics' | 'onboarding'>('analytics');
+  const [drawerTab, setDrawerTab] = useState<'analytics' | 'onboarding' | 'attendance_leave'>('analytics');
   const { data: details, isLoading: loadingDetails } = useTrainerDetails(selectedId);
 
   const canViewSalary =
@@ -630,7 +631,7 @@ export const TrainerList = () => {
       <Drawer
         open={Boolean(selectedId)}
         onClose={() => setSelectedId(null)}
-        width={640}
+        width={660}
         destroyOnClose
         title={
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -728,19 +729,21 @@ export const TrainerList = () => {
                   </div>
                 </div>
 
-                {/* Clean View Switcher: Analytics vs Onboarding Details */}
+                {/* Clean View Switcher: Analytics vs Onboarding Details vs Attendance & Leave */}
                 <Segmented
                   block
                   size="large"
                   value={drawerTab}
-                  onChange={(val) => setDrawerTab(val as 'analytics' | 'onboarding')}
+                  onChange={(val) =>
+                    setDrawerTab(val as 'analytics' | 'onboarding' | 'attendance_leave')
+                  }
                   className="emp-detail__tabs"
                   options={[
                     { label: 'Performance & Sessions', value: 'analytics' },
                     {
                       label: (
                         <span className="emp-detail__tab-label">
-                          <span>Onboarding Details</span>
+                          <span>Onboarding</span>
                           {trainer.payrollReady === false && (
                             <span className="emp-detail__tab-pill">Incomplete</span>
                           )}
@@ -748,6 +751,7 @@ export const TrainerList = () => {
                       ),
                       value: 'onboarding',
                     },
+                    { label: 'Attendance & Leave', value: 'attendance_leave' },
                   ]}
                 />
 
@@ -761,352 +765,353 @@ export const TrainerList = () => {
                       openEdit(target);
                     }}
                   />
+                ) : drawerTab === 'attendance_leave' ? (
+                  <EmployeeAttendanceLeaveTab
+                    trainerId={trainer.id}
+                    canViewSalary={canViewSalary}
+                  />
                 ) : (
                   <>
-                {/* Dark Analytics Graph Card */}
-                <div className="emp-detail__graph-card">
-                  <div className="emp-detail__graph-header">
-                    <div className="emp-detail__graph-title">
-                      <TrendingUp size={18} style={{ color: '#ff5000' }} />
-                      <span>Session Completion & Performance Graph</span>
-                    </div>
-                    <span className="emp-detail__graph-badge">
-                      {summary.totalCustomers} Active Clients
-                    </span>
-                  </div>
+                    {/* Dark Analytics Graph Card */}
+                    <div className="emp-detail__graph-card">
+                      <div className="emp-detail__graph-header">
+                        <div className="emp-detail__graph-title">
+                          <TrendingUp size={18} style={{ color: '#ff5000' }} />
+                          <span>Session Completion & Performance Graph</span>
+                        </div>
+                        <span className="emp-detail__graph-badge">
+                          {summary.totalCustomers} Active Clients
+                        </span>
+                      </div>
 
-                  <div className="emp-detail__graph-body">
-                    {/* Circle Completion Graph */}
-                    <div className="emp-detail__circle-wrapper">
-                      <Progress
-                        type="circle"
-                        percent={completionRate}
-                        size={84}
-                        strokeWidth={8}
-                        trailColor="rgba(255, 255, 255, 0.14)"
-                        strokeColor={{ '0%': '#ff5000', '100%': '#f59e0b' }}
-                        format={(percent) => (
-                          <span style={{ color: '#ffffff', fontWeight: 800, fontSize: '0.95rem' }}>
-                            {percent}%
-                          </span>
-                        )}
-                      />
-                      <span className="emp-detail__circle-label">Completion</span>
-                    </div>
-
-                    {/* Stats Grid */}
-                    <div className="emp-detail__graph-stats">
-                      <div className="emp-detail__graph-stat-item">
-                        <span className="emp-detail__graph-stat-label">Total Revenue</span>
-                        <span className="emp-detail__graph-stat-value" style={{ color: '#34d399' }}>
-                          {formatCurrency(details?.totalPurchasedSessionAmount ?? summary.totalAmount)}
-                        </span>
-                      </div>
-                      <div className="emp-detail__graph-stat-item">
-                        <span className="emp-detail__graph-stat-label">My Earnings</span>
-                        <span className="emp-detail__graph-stat-value" style={{ color: '#f59e0b' }}>
-                          {details?.myEarnings != null ? formatCurrency(details.myEarnings) : '—'}
-                        </span>
-                      </div>
-                      <div className="emp-detail__graph-stat-item">
-                        <span className="emp-detail__graph-stat-label">Purchased Sessions</span>
-                        <span className="emp-detail__graph-stat-value">
-                          {details?.totalSessionsPurchasedQty ?? summary.totalSessionsTaken}
-                        </span>
-                      </div>
-                      <div className="emp-detail__graph-stat-item">
-                        <span className="emp-detail__graph-stat-label">Completed</span>
-                        <span className="emp-detail__graph-stat-value" style={{ color: '#60a5fa' }}>
-                          {summary.totalSessionsCompleted}
-                        </span>
-                      </div>
-                      <div className="emp-detail__graph-stat-item">
-                        <span className="emp-detail__graph-stat-label">Today's Sessions</span>
-                        <span className="emp-detail__graph-stat-value" style={{ color: '#e879f9' }}>
-                          {details?.todaySessionsTotal ?? 0}
-                        </span>
-                      </div>
-                      <div className="emp-detail__graph-stat-item">
-                        <span className="emp-detail__graph-stat-label">Total Clients</span>
-                        <span className="emp-detail__graph-stat-value">{summary.totalCustomers}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Active / Started Sessions Section */}
-                {details?.startedSession && details.startedSession.length > 0 && (
-                  <div className="emp-detail__card" style={{ borderColor: 'rgba(255, 80, 0, 0.3)', background: '#fffcfb' }}>
-                    <div className="emp-detail__card-title">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <PlayCircle size={18} style={{ color: '#ff5000' }} />
-                        <span>Active Started Sessions</span>
-                      </div>
-                      <Tag color="processing" style={{ borderRadius: 8, fontWeight: 600 }}>
-                        {details.startedSession.length} Active
-                      </Tag>
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                      {details.startedSession.map((s) => (
-                        <div
-                          key={s.checkinId}
-                          style={{
-                            padding: '0.75rem 0.85rem',
-                            borderRadius: '14px',
-                            background: '#ffffff',
-                            border: '1px solid rgba(255, 80, 0, 0.15)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                            {s.customerImage ? (
-                              <img src={s.customerImage} alt={s.customerName} className="emp-detail__chart-avatar" />
-                            ) : (
-                              <span className="emp-detail__chart-avatar emp-detail__chart-avatar--fallback">
-                                {initials(s.customerName) || <UserOutlined />}
+                      <div className="emp-detail__graph-body">
+                        {/* Top Completion & Earnings Strip */}
+                        <div className="emp-detail__graph-top">
+                          <div className="emp-detail__circle-wrapper">
+                            <Progress
+                              type="circle"
+                              percent={completionRate}
+                              size={64}
+                              strokeWidth={8}
+                              trailColor="rgba(255, 255, 255, 0.14)"
+                              strokeColor={{ '0%': '#ff5000', '100%': '#f59e0b' }}
+                              format={(percent) => (
+                                <span style={{ color: '#ffffff', fontWeight: 800, fontSize: '0.88rem' }}>
+                                  {percent}%
+                                </span>
+                              )}
+                            />
+                            <div className="emp-detail__circle-copy">
+                              <span className="emp-detail__circle-label">Session Completion</span>
+                              <span className="emp-detail__circle-sub">
+                                {summary.totalSessionsCompleted} / {details?.totalSessionsPurchasedQty ?? summary.totalSessionsTaken} Sessions
                               </span>
-                            )}
-                            <div>
-                              <strong style={{ fontSize: '0.9rem', color: '#16181f', display: 'block' }}>
-                                {s.customerName}
-                              </strong>
-                              <small style={{ color: '#6f7685', fontSize: '0.75rem' }}>
-                                {s.sessionName} {s.branchName ? `· ${shortBranch(s.branchName)}` : ''}
-                              </small>
                             </div>
                           </div>
-                          <div style={{ textAlign: 'right' }}>
-                            <Tag color="green" style={{ borderRadius: 6, fontWeight: 600 }}>
-                              Started
-                            </Tag>
-                            {s.slotStart && (
-                              <div style={{ fontSize: '0.72rem', color: '#6f7685', marginTop: 2 }}>
-                                <Clock size={11} style={{ display: 'inline', marginRight: 3, verticalAlign: 'middle' }} />
-                                {formatDateTime(s.slotStart)}
-                              </div>
-                            )}
+                          <div className="emp-detail__graph-highlight">
+                            <span className="emp-detail__graph-stat-label">Total Revenue</span>
+                            <span className="emp-detail__graph-stat-value" style={{ color: '#34d399', fontSize: '1.18rem' }}>
+                              {formatCurrency(details?.totalPurchasedSessionAmount ?? summary.totalAmount)}
+                            </span>
                           </div>
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
 
-                {/* Today's Booked Sessions Section */}
-                {details?.todayBookings && details.todayBookings.length > 0 && (
-                  <div className="emp-detail__card">
-                    <div className="emp-detail__card-title">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <Calendar size={18} style={{ color: '#3b82f6' }} />
-                        <span>Today's Booked Sessions</span>
+                        {/* Balanced 3x2 Stats Grid */}
+                        <div className="emp-detail__graph-stats">
+                          <div className="emp-detail__graph-stat-item">
+                            <span className="emp-detail__graph-stat-label">Total Revenue</span>
+                            <span className="emp-detail__graph-stat-value" style={{ color: '#34d399' }}>
+                              {formatCurrency(details?.totalPurchasedSessionAmount ?? summary.totalAmount)}
+                            </span>
+                          </div>
+                          <div className="emp-detail__graph-stat-item">
+                            <span className="emp-detail__graph-stat-label">My Earnings</span>
+                            <span className="emp-detail__graph-stat-value" style={{ color: '#f59e0b' }}>
+                              {details?.myEarnings != null ? formatCurrency(details.myEarnings) : '—'}
+                            </span>
+                          </div>
+                          <div className="emp-detail__graph-stat-item">
+                            <span className="emp-detail__graph-stat-label">Purchased</span>
+                            <span className="emp-detail__graph-stat-value">
+                              {details?.totalSessionsPurchasedQty ?? summary.totalSessionsTaken}
+                            </span>
+                          </div>
+                          <div className="emp-detail__graph-stat-item">
+                            <span className="emp-detail__graph-stat-label">Completed</span>
+                            <span className="emp-detail__graph-stat-value" style={{ color: '#60a5fa' }}>
+                              {summary.totalSessionsCompleted}
+                            </span>
+                          </div>
+                          <div className="emp-detail__graph-stat-item">
+                            <span className="emp-detail__graph-stat-label">Today&apos;s Sessions</span>
+                            <span className="emp-detail__graph-stat-value" style={{ color: '#e879f9' }}>
+                              {details?.todaySessionsTotal ?? 0}
+                            </span>
+                          </div>
+                          <div className="emp-detail__graph-stat-item">
+                            <span className="emp-detail__graph-stat-label">Total Clients</span>
+                            <span className="emp-detail__graph-stat-value">{summary.totalCustomers}</span>
+                          </div>
+                        </div>
                       </div>
-                      <Tag color="blue" style={{ borderRadius: 8, fontWeight: 600 }}>
-                        {details.todayBookings.length} Booked
-                      </Tag>
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                      {details.todayBookings.map((b) => (
-                        <div
-                          key={b.bookingId}
-                          style={{
-                            padding: '0.75rem 0.85rem',
-                            borderRadius: '14px',
-                            background: '#f8fafc',
-                            border: '1px solid rgba(22, 24, 31, 0.05)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                            {b.customerImage ? (
-                              <img src={b.customerImage} alt={b.customerName} className="emp-detail__chart-avatar" />
-                            ) : (
-                              <span className="emp-detail__chart-avatar emp-detail__chart-avatar--fallback">
-                                {initials(b.customerName) || <UserOutlined />}
-                              </span>
-                            )}
-                            <div>
-                              <strong style={{ fontSize: '0.9rem', color: '#16181f', display: 'block' }}>
-                                {b.customerName}
-                              </strong>
-                              <small style={{ color: '#6f7685', fontSize: '0.75rem' }}>
-                                {b.sessionName}
-                              </small>
-                            </div>
+
+                    {/* Active / Started Sessions Section */}
+                    {details?.startedSession && details.startedSession.length > 0 && (
+                      <div className="emp-detail__card" style={{ borderColor: 'rgba(255, 80, 0, 0.25)', background: '#fffcfb' }}>
+                        <div className="emp-detail__card-title">
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <PlayCircle size={18} style={{ color: '#ff5000' }} />
+                            <span>Active Started Sessions</span>
                           </div>
-                          <div style={{ textAlign: 'right' }}>
-                            <Tag color="orange" style={{ borderRadius: 6, fontWeight: 600, textTransform: 'capitalize' }}>
-                              {b.status}
-                            </Tag>
-                            {b.slotStart && (
-                              <div style={{ fontSize: '0.72rem', color: '#6f7685', marginTop: 2 }}>
-                                <Clock size={11} style={{ display: 'inline', marginRight: 3, verticalAlign: 'middle' }} />
-                                {formatDate(b.slotStart, 'hh:mm A')}
-                                {b.slotEnd ? ` - ${formatDate(b.slotEnd, 'hh:mm A')}` : ''}
-                              </div>
-                            )}
-                          </div>
+                          <Tag color="processing" style={{ borderRadius: 8, fontWeight: 600, marginInlineEnd: 0 }}>
+                            {details.startedSession.length} Active
+                          </Tag>
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Client Sessions & Revenue Breakdown Charts */}
-                <div className="emp-detail__card">
-                  <div className="emp-detail__card-title">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <UserCheck size={18} style={{ color: '#ff5000' }} />
-                      <span>Client Breakdown & Usage Distribution Graph</span>
-                    </div>
-                    <Tag style={{ borderRadius: 8, fontWeight: 600, marginInlineEnd: 0 }}>
-                      {customers.length} Client Records
-                    </Tag>
-                  </div>
-
-                  {customers.length > 0 ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                      {customers.map((c) => {
-                        const used = c.totalUsedSessions || 0;
-                        const purchased = c.totalPurchasedSessions || 1;
-                        const sessionPercent = Math.min(100, Math.round((used / purchased) * 100));
-                        const revenuePercent = Math.min(100, Math.round((c.totalAmount / maxCustomerAmount) * 100));
-
-                        return (
-                          <div key={c.customerId} className="emp-detail__chart-item">
-                            <div className="emp-detail__chart-head">
-                              <div className="emp-detail__chart-user">
-                                {c.image ? (
-                                  <img src={c.image} alt={c.customerName} className="emp-detail__chart-avatar" />
+                        <div className="emp-detail__session-list">
+                          {details.startedSession.map((s) => (
+                            <div
+                              key={s.checkinId}
+                              className="emp-detail__session-row emp-detail__session-row--active"
+                            >
+                              <div className="emp-detail__session-left">
+                                {s.customerImage ? (
+                                  <img src={s.customerImage} alt={s.customerName} className="emp-detail__chart-avatar" />
                                 ) : (
                                   <span className="emp-detail__chart-avatar emp-detail__chart-avatar--fallback">
-                                    {initials(c.customerName) || <UserOutlined />}
+                                    {initials(s.customerName) || <UserOutlined />}
                                   </span>
                                 )}
-                                <div>
-                                  <strong style={{ fontSize: '0.92rem', color: '#16181f', display: 'block' }}>
-                                    {c.customerName}
-                                  </strong>
-                                  {c.mobile && (
-                                    <a
-                                      href={`tel:${c.mobile}`}
-                                      style={{ fontSize: '0.75rem', color: '#ff5000', textDecoration: 'none' }}
-                                    >
-                                      {c.mobile}
-                                    </a>
-                                  )}
+                                <div className="emp-detail__session-copy">
+                                  <strong>{s.customerName}</strong>
+                                  <small>
+                                    {s.sessionName} {s.branchName ? `· ${shortBranch(s.branchName)}` : ''}
+                                  </small>
                                 </div>
                               </div>
-                              <div style={{ textAlign: 'right' }}>
-                                <strong style={{ fontSize: '0.95rem', color: '#16181f', display: 'block' }}>
-                                  {formatCurrency(c.totalAmount)}
-                                </strong>
-                                <span style={{ fontSize: '0.72rem', color: '#6f7685' }}>
-                                  {used}/{purchased} sessions used
-                                </span>
+                              <div className="emp-detail__session-right">
+                                <Tag color="green" style={{ borderRadius: 6, fontWeight: 600, marginInlineEnd: 0 }}>
+                                  Started
+                                </Tag>
+                                {s.slotStart && (
+                                  <div style={{ fontSize: '0.72rem', color: '#6f7685' }}>
+                                    <Clock size={11} style={{ display: 'inline', marginRight: 3, verticalAlign: 'middle' }} />
+                                    {formatDateTime(s.slotStart)}
+                                  </div>
+                                )}
                               </div>
                             </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
-                            {/* Session Progress Graph */}
-                            <div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: '#6f7685', marginBottom: 2 }}>
-                                <span>Session Completion Graph</span>
-                                <span>{sessionPercent}%</span>
-                              </div>
-                              <Progress
-                                percent={sessionPercent}
-                                size="small"
-                                strokeColor={{ '0%': '#ff5000', '100%': '#e04800' }}
-                              />
-                            </div>
-
-                            {/* Revenue Share Visual Graph Bar */}
-                            <div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: '#6f7685', marginBottom: 3 }}>
-                                <span>Revenue Share Bar</span>
-                                <span>{revenuePercent}% of top client</span>
-                              </div>
-                              <div className="emp-detail__revenue-bar-bg">
-                                <div
-                                  className="emp-detail__revenue-bar-fill"
-                                  style={{ width: `${revenuePercent}%` }}
-                                />
-                              </div>
-                            </div>
+                    {/* Today's Booked Sessions Section */}
+                    {details?.todayBookings && details.todayBookings.length > 0 && (
+                      <div className="emp-detail__card">
+                        <div className="emp-detail__card-title">
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <Calendar size={18} style={{ color: '#3b82f6' }} />
+                            <span>Today&apos;s Booked Sessions</span>
                           </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <Empty description="No client session totals recorded" image={Empty.PRESENTED_IMAGE_SIMPLE} />
-                  )}
-                </div>
+                          <Tag color="blue" style={{ borderRadius: 8, fontWeight: 600, marginInlineEnd: 0 }}>
+                            {details.todayBookings.length} Booked
+                          </Tag>
+                        </div>
+                        <div className="emp-detail__session-list">
+                          {details.todayBookings.map((b) => (
+                            <div key={b.bookingId} className="emp-detail__session-row">
+                              <div className="emp-detail__session-left">
+                                {b.customerImage ? (
+                                  <img src={b.customerImage} alt={b.customerName} className="emp-detail__chart-avatar" />
+                                ) : (
+                                  <span className="emp-detail__chart-avatar emp-detail__chart-avatar--fallback">
+                                    {initials(b.customerName) || <UserOutlined />}
+                                  </span>
+                                )}
+                                <div className="emp-detail__session-copy">
+                                  <strong>{b.customerName}</strong>
+                                  <small>{b.sessionName}</small>
+                                </div>
+                              </div>
+                              <div className="emp-detail__session-right">
+                                <Tag color="orange" style={{ borderRadius: 6, fontWeight: 600, textTransform: 'capitalize', marginInlineEnd: 0 }}>
+                                  {b.status}
+                                </Tag>
+                                {b.slotStart && (
+                                  <div style={{ fontSize: '0.72rem', color: '#6f7685' }}>
+                                    <Clock size={11} style={{ display: 'inline', marginRight: 3, verticalAlign: 'middle' }} />
+                                    {formatDate(b.slotStart, 'hh:mm A')}
+                                    {b.slotEnd ? ` - ${formatDate(b.slotEnd, 'hh:mm A')}` : ''}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
-                {/* Trainer Contact, Branch & Attendance Info Grid */}
-                <div className="emp-detail__info-grid">
-                  <div className="emp-detail__info-item">
-                    <div className="emp-detail__info-icon"><Phone size={15} /></div>
-                    <div className="emp-detail__info-copy">
-                      <span className="emp-detail__info-label">Mobile</span>
-                      {trainer.phone ? (
-                        <a href={`tel:${trainer.phone}`} className="emp-detail__info-link">
-                          {trainer.phone}
-                        </a>
+                    {/* Client Sessions & Revenue Breakdown Charts */}
+                    <div className="emp-detail__card">
+                      <div className="emp-detail__card-title">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                          <UserCheck size={18} style={{ color: '#ff5000' }} />
+                          <span>Client Breakdown &amp; Usage Distribution</span>
+                        </div>
+                        <Tag style={{ borderRadius: 8, fontWeight: 600, marginInlineEnd: 0 }}>
+                          {customers.length} Client Records
+                        </Tag>
+                      </div>
+
+                      {customers.length > 0 ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+                          {customers.map((c) => {
+                            const used = c.totalUsedSessions || 0;
+                            const purchased = c.totalPurchasedSessions || 1;
+                            const sessionPercent = Math.min(100, Math.round((used / purchased) * 100));
+                            const revenuePercent = Math.min(100, Math.round((c.totalAmount / maxCustomerAmount) * 100));
+
+                            return (
+                              <div key={c.customerId} className="emp-detail__chart-item">
+                                <div className="emp-detail__chart-head">
+                                  <div className="emp-detail__chart-user">
+                                    {c.image ? (
+                                      <img src={c.image} alt={c.customerName} className="emp-detail__chart-avatar" />
+                                    ) : (
+                                      <span className="emp-detail__chart-avatar emp-detail__chart-avatar--fallback">
+                                        {initials(c.customerName) || <UserOutlined />}
+                                      </span>
+                                    )}
+                                    <div className="emp-detail__session-copy">
+                                      <strong>{c.customerName}</strong>
+                                      {c.mobile && (
+                                        <a
+                                          href={`tel:${c.mobile}`}
+                                          style={{ fontSize: '0.75rem', color: '#ff5000', textDecoration: 'none' }}
+                                        >
+                                          {c.mobile}
+                                        </a>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                                    <strong style={{ fontSize: '0.94rem', color: '#16181f', display: 'block', fontVariantNumeric: 'tabular-nums' }}>
+                                      {formatCurrency(c.totalAmount)}
+                                    </strong>
+                                    <span style={{ fontSize: '0.72rem', color: '#6f7685' }}>
+                                      {used}/{purchased} sessions used
+                                    </span>
+                                  </div>
+                                </div>
+
+                                {/* Session Progress Graph */}
+                                <div>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: '#6f7685', marginBottom: 3 }}>
+                                    <span>Session Completion</span>
+                                    <strong style={{ color: '#16181f' }}>{sessionPercent}%</strong>
+                                  </div>
+                                  <Progress
+                                    percent={sessionPercent}
+                                    showInfo={false}
+                                    size="small"
+                                    strokeColor={{ '0%': '#ff5000', '100%': '#e04800' }}
+                                    style={{ marginBottom: 0, lineHeight: 1 }}
+                                  />
+                                </div>
+
+                                {/* Revenue Share Visual Graph Bar */}
+                                <div>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: '#6f7685', marginBottom: 3 }}>
+                                    <span>Revenue Share</span>
+                                    <strong style={{ color: '#16181f' }}>{revenuePercent}% of top client</strong>
+                                  </div>
+                                  <div className="emp-detail__revenue-bar-bg">
+                                    <div
+                                      className="emp-detail__revenue-bar-fill"
+                                      style={{ width: `${revenuePercent}%` }}
+                                    />
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
                       ) : (
-                        <span className="emp-detail__info-value">—</span>
+                        <Empty description="No client session totals recorded" image={Empty.PRESENTED_IMAGE_SIMPLE} />
                       )}
                     </div>
-                  </div>
 
-                  <div className="emp-detail__info-item">
-                    <div className="emp-detail__info-icon"><Mail size={15} /></div>
-                    <div className="emp-detail__info-copy">
-                      <span className="emp-detail__info-label">Email</span>
-                      <span className="emp-detail__info-value">{trainer.email || '—'}</span>
-                    </div>
-                  </div>
+                    {/* Trainer Contact, Branch & Attendance Card */}
+                    <div className="emp-detail__card">
+                      <div className="emp-detail__card-title">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                          <ShieldCheck size={18} style={{ color: '#ff5000' }} />
+                          <span>Contact &amp; Branch Overview</span>
+                        </div>
+                      </div>
+                      <div className="emp-detail__info-grid">
+                        <div className="emp-detail__info-item">
+                          <div className="emp-detail__info-icon"><Phone size={15} /></div>
+                          <div className="emp-detail__info-copy">
+                            <span className="emp-detail__info-label">Mobile</span>
+                            {trainer.phone ? (
+                              <a href={`tel:${trainer.phone}`} className="emp-detail__info-link">
+                                {trainer.phone}
+                              </a>
+                            ) : (
+                              <span className="emp-detail__info-value">—</span>
+                            )}
+                          </div>
+                        </div>
 
-                  <div className="emp-detail__info-item">
-                    <div className="emp-detail__info-icon"><MapPin size={15} /></div>
-                    <div className="emp-detail__info-copy">
-                      <span className="emp-detail__info-label">Branches</span>
-                      <span className="emp-detail__info-value">
-                        {(trainer.branchNames.length ? trainer.branchNames : [trainer.branchName])
-                          .filter(Boolean)
-                          .map(shortBranch)
-                          .join(', ') || 'Unassigned'}
-                      </span>
-                    </div>
-                  </div>
+                        <div className="emp-detail__info-item">
+                          <div className="emp-detail__info-icon"><Mail size={15} /></div>
+                          <div className="emp-detail__info-copy">
+                            <span className="emp-detail__info-label">Email</span>
+                            <span className="emp-detail__info-value">{trainer.email || '—'}</span>
+                          </div>
+                        </div>
 
-                  <div className="emp-detail__info-item">
-                    <div className="emp-detail__info-icon"><ShieldCheck size={15} /></div>
-                    <div className="emp-detail__info-copy">
-                      <span className="emp-detail__info-label">Specialization</span>
-                      <span className="emp-detail__info-value">
-                        {trainer.description || trainer.specialization || 'Trainer'}
-                      </span>
-                    </div>
-                  </div>
+                        <div className="emp-detail__info-item">
+                          <div className="emp-detail__info-icon"><MapPin size={15} /></div>
+                          <div className="emp-detail__info-copy">
+                            <span className="emp-detail__info-label">Branches</span>
+                            <span className="emp-detail__info-value">
+                              {(trainer.branchNames.length ? trainer.branchNames : [trainer.branchName])
+                                .filter(Boolean)
+                                .map(shortBranch)
+                                .join(', ') || 'Unassigned'}
+                            </span>
+                          </div>
+                        </div>
 
-                  {details?.lastAttendance?.checkInTime && (
-                    <div className="emp-detail__info-item emp-detail__info-item--span2">
-                      <div className="emp-detail__info-icon"><Clock size={15} /></div>
-                      <div className="emp-detail__info-copy">
-                        <span className="emp-detail__info-label">Last Attendance Check-in</span>
-                        <span className="emp-detail__info-value">
-                          {formatDateTime(details.lastAttendance.checkInTime)}
-                          {details.lastAttendance.checkOutTime
-                            ? ` (Out: ${formatDateTime(details.lastAttendance.checkOutTime)})`
-                            : ' (Active)'}
-                        </span>
+                        <div className="emp-detail__info-item">
+                          <div className="emp-detail__info-icon"><ShieldCheck size={15} /></div>
+                          <div className="emp-detail__info-copy">
+                            <span className="emp-detail__info-label">Specialization</span>
+                            <span className="emp-detail__info-value">
+                              {trainer.description || trainer.specialization || 'Trainer'}
+                            </span>
+                          </div>
+                        </div>
+
+                        {details?.lastAttendance?.checkInTime && (
+                          <div className="emp-detail__info-item emp-detail__info-item--span2">
+                            <div className="emp-detail__info-icon"><Clock size={15} /></div>
+                            <div className="emp-detail__info-copy">
+                              <span className="emp-detail__info-label">Last Attendance Check-in</span>
+                              <span className="emp-detail__info-value">
+                                {formatDateTime(details.lastAttendance.checkInTime)}
+                                {details.lastAttendance.checkOutTime
+                                  ? ` (Out: ${formatDateTime(details.lastAttendance.checkOutTime)})`
+                                  : ' (Active)'}
+                              </span>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
-                  )}
-                </div>
                   </>
                 )}
               </div>
@@ -1120,7 +1125,7 @@ export const TrainerList = () => {
         open={stepperOpen}
         mode={stepperMode}
         editing={resolvedEditing}
-        loading={needsOnboardingFetch && loadingEditingDetails && !editingDetails?.trainer}
+        loading={needsOnboardingFetch && loadingEditingDetails}
         defaultBranchId={params.branchId}
         existingTrainers={allTrainers ?? EMPTY_TRAINERS}
         branches={branchesData?.data ?? EMPTY_BRANCHES}

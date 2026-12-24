@@ -19,6 +19,7 @@ import { authApi } from '@/api/auth.api';
 import { useBranches } from '@/hooks/useBranches';
 import { useAuthStore } from '@/store/auth.store';
 import { useSettingsStore } from '@/store/settings.store';
+import { LeavePolicySettingsTab } from './LeavePolicySettingsTab';
 
 const shortBranch = (name: string) =>
   name
@@ -52,16 +53,21 @@ const splitName = (full?: string, lastName?: string) => {
   return { first: parts[0], last: parts.slice(1).join(' ') };
 };
 
-type SettingsTab = 'notifications' | 'workspace' | 'account';
+type SettingsTab = 'notifications' | 'leave' | 'workspace' | 'account';
 
 const TABS: Array<{ key: SettingsTab; label: string; hint: string }> = [
   { key: 'notifications', label: 'Notifications', hint: 'Push & digests' },
+  { key: 'leave', label: 'Leave & Holidays', hint: 'Deductions, LOP & holidays' },
   { key: 'workspace', label: 'Workspace', hint: 'Defaults for admin' },
   { key: 'account', label: 'Account', hint: 'Your signed-in user' },
 ];
 
 export const Settings = () => {
   const [tab, setTab] = useState<SettingsTab>('notifications');
+
+  useEffect(() => {
+    document.title = 'Settings | Game On Fitness Admin';
+  }, []);
   const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
   const {
@@ -294,6 +300,8 @@ export const Settings = () => {
           </div>
         </section>
       )}
+
+      {tab === 'leave' && <LeavePolicySettingsTab />}
 
       {tab === 'workspace' && (
         <section className="set__panel">

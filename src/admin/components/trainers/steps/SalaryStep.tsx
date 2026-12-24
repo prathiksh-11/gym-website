@@ -87,7 +87,7 @@ export const SalaryStep = ({
             onChange={(val) => {
               if (!manualSplit) {
                 const numeric = val == null ? 0 : Number(val);
-                const split = applySalaryTemplate(numeric, 'standard');
+                const split = applySalaryTemplate(numeric, 'consolidated');
                 form.setFieldValue(['salary', 'basic'], split.basic);
                 form.setFieldValue(['salary', 'hra'], split.hra);
                 form.setFieldValue(['salary', 'conveyance'], split.conveyance);
@@ -130,7 +130,7 @@ export const SalaryStep = ({
             tier="auto"
             hint={
               <span className="emp-field-help">
-                Editable components; Special allowance balances to {formatCurrency(summary.enteredGross)}
+                Defaults full gross to Basic (no HRA/other split); Special allowance balances to {formatCurrency(summary.enteredGross)} if you add allowances manually
               </span>
             }
           />

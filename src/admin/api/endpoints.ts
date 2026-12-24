@@ -70,6 +70,8 @@ export const ENDPOINTS = {
     SUBMIT: '/leave/submit',
     APPROVE: '/leave/approve',
     REJECT: '/leave/reject',
+    SETTINGS: '/leave/settings',
+    EMPLOYEE_SALARY: '/leave/employee-salary',
   },
   BRANCHES: {
     ROOT: '/getbranches',

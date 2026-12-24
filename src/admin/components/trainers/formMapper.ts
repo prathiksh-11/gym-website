@@ -148,6 +148,7 @@ export const buildInitialFormValues = ({
       sharedSlots: [{ startTime: null, endTime: null }],
       daySlots: buildEmptyDaySlots(),
       overtimeEligible: true,
+      overtimeHourlyRate: undefined,
       lateDeductionApplies: false,
       salary: {},
       bank: {},
@@ -291,6 +292,10 @@ export const buildInitialFormValues = ({
     sharedSlots,
     daySlots,
     overtimeEligible: ob?.overtimeEligible ?? true,
+    overtimeHourlyRate:
+      ob?.overtimeEligible !== false && ob?.overtimeHourlyRate != null
+        ? Number(ob.overtimeHourlyRate)
+        : undefined,
     lateDeductionApplies: ob?.lateDeductionApplies ?? false,
     salary: salaryValues,
     bank: {
@@ -478,6 +483,12 @@ export const buildOnboardingProfileFromForm = (
     probationEndDate: toIsoDate(values.probationEndDate),
     shiftSchedule,
     overtimeEligible: values.overtimeEligible,
+    overtimeHourlyRate:
+      values.overtimeEligible &&
+      values.overtimeHourlyRate !== undefined &&
+      values.overtimeHourlyRate !== null
+        ? Number(values.overtimeHourlyRate)
+        : null,
     lateDeductionApplies: Boolean(values.lateDeductionApplies),
     salary: values.salary
       ? {
@@ -696,6 +707,7 @@ export const mapErrorNameToStepId = (namePath: (string | number)[]): EmployeeSte
       'sharedSlots',
       'daySlots',
       'overtimeEligible',
+      'overtimeHourlyRate',
       'lateDeductionApplies',
     ].includes(root)
   ) {

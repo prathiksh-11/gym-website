@@ -166,6 +166,7 @@ export const DeviceRequests = () => {
     {
       title: 'Action',
       width: 190,
+      fixed: 'right',
       render: (_, r) =>
         r.status === 'pending' ? (
           <div className="devreq-actions">

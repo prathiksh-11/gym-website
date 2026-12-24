@@ -437,6 +437,16 @@ export const EmployeeOnboardingSummary = ({
           {ob && (
             <>
               <Field label="Overtime Eligible" value={yesNoTag(ob.overtimeEligible)} />
+              {ob.overtimeEligible !== false && (
+                <Field
+                  label="Overtime Hourly Rate"
+                  value={
+                    ob.overtimeHourlyRate != null
+                      ? `₹${Number(ob.overtimeHourlyRate).toLocaleString('en-IN')}/hr`
+                      : 'Studio default'
+                  }
+                />
+              )}
               <Field label="Late Deduction Applies" value={yesNoTag(ob.lateDeductionApplies)} />
             </>
           )}

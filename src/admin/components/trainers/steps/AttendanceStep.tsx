@@ -12,6 +12,7 @@ import {
   DatePicker,
   Form,
   Input,
+  InputNumber,
   Popover,
   Tag,
   TimePicker,
@@ -395,6 +396,7 @@ export const AttendanceStep = ({ form, branches }: AttendanceStepProps) => {
   const workingDays = Form.useWatch('workingDays', form) ?? [1, 2, 3, 4, 5, 6];
   const sharedSlots = Form.useWatch('sharedSlots', form) ?? [];
   const daySlots = (Form.useWatch('daySlots', form) ?? {}) as DaySlotsMap;
+  const overtimeEligible = Form.useWatch('overtimeEligible', form) ?? true;
 
   const [expandedDays, setExpandedDays] = useState<Set<number>>(() => new Set([1]));
 
@@ -726,6 +728,24 @@ export const AttendanceStep = ({ form, branches }: AttendanceStepProps) => {
         >
           <YesNoSegmented />
         </Form.Item>
+
+        {overtimeEligible && (
+          <Form.Item
+            name="overtimeHourlyRate"
+            label={<FieldLabel label="Overtime amount (₹ / hr)" tier="optional" />}
+            extra="Employee-wise hourly rate. Leave blank to use the studio Settings rate."
+          >
+            <InputNumber
+              min={0}
+              max={100000}
+              precision={2}
+              style={{ width: '100%' }}
+              prefix="₹"
+              suffix="/ hr"
+              placeholder="e.g. 200"
+            />
+          </Form.Item>
+        )}
       </div>
     </div>
   );
