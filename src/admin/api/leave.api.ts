@@ -131,11 +131,16 @@ export interface LeaveBalanceResponse {
 
 export interface EmployeePayrollBalance {
   base_salary: number;
+  basic_salary?: number | null;
+  deduction_base_salary?: number;
+  deduction_basis_source?: 'basic' | 'gross' | 'unset' | string;
   monthly_gross: number;
   has_salary: boolean;
   salary_source: string;
   days_in_month: number;
   daily_rate: number;
+  gross_daily_rate?: number;
+  cut_daily_rate?: number;
   deduct_leave_salary: boolean;
   studio_lop_cut_percent: number;
   employee_lop_cut_percent: number | null;
@@ -191,6 +196,7 @@ export interface SaveLeaveSettingsPayload extends Omit<LeaveDeductionSettings, '
 export interface SaveEmployeeSalaryPayload {
   user_id: number;
   base_salary: number | null;
+  basic_salary?: number | null;
   lop_cut_percent: number | null;
   overtime_hourly_rate?: number | null;
 }
@@ -463,11 +469,16 @@ export const leaveApi = {
         },
         payroll: {
           base_salary: 25000,
+          basic_salary: 12500,
+          deduction_base_salary: 12500,
+          deduction_basis_source: 'basic',
           monthly_gross: 25000,
           has_salary: true,
           salary_source: 'custom_base',
           days_in_month: 31,
-          daily_rate: 806.45,
+          daily_rate: 403.23,
+          gross_daily_rate: 806.45,
+          cut_daily_rate: 403.23,
           deduct_leave_salary: mockLeaveSettings.settings.deduct_leave_salary,
           studio_lop_cut_percent: mockLeaveSettings.settings.lop_cut_percent,
           employee_lop_cut_percent: null,

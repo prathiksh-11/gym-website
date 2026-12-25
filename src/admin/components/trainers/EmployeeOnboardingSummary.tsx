@@ -245,8 +245,9 @@ export const EmployeeOnboardingSummary = ({
         </div>
       )}
 
-      {/* 1. Personal & Emergency Contact */}
-      <SectionCard icon={<User size={16} />} title="Personal & Contact Details">
+      <div className="emp-onboard__sections">
+        {/* 1. Personal & Emergency Contact */}
+        <SectionCard icon={<User size={16} />} title="Personal & Contact Details">
         <div className="emp-onboard__grid">
           <Field label="Full Name" value={trainer.name} />
           <Field
@@ -688,6 +689,7 @@ export const EmployeeOnboardingSummary = ({
           </div>
         </SectionCard>
       )}
+      </div>
     </div>
   );
 };

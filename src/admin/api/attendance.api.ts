@@ -86,6 +86,102 @@ export interface RegularizeCheckoutPayload {
   reason: string;
 }
 
+export interface MonthlyShiftSlot {
+  day_of_week: number;
+  slot_no: number;
+  start_time: string;
+  end_time: string;
+}
+
+export interface EmployeeMonthlyDayLeave {
+  id: number;
+  status: string;
+  leave_type: string;
+  leave_type_name: string;
+  is_paid: boolean;
+  is_half_day: boolean;
+  half_day_session: string | null;
+}
+
+export interface EmployeeMonthlyAttendanceDay {
+  date: string;
+  day_of_week: number;
+  day_name: string;
+  is_future: boolean;
+  is_today: boolean;
+  is_working_day: boolean;
+  is_off_day: boolean;
+  scheduled_slots: MonthlyShiftSlot[];
+  scheduled_minutes: number;
+  holiday: { id: number; name: string } | null;
+  leave: EmployeeMonthlyDayLeave | null;
+  sessions: DailyAttendanceSession[];
+  total_work_minutes: number;
+  approved_ot_minutes: number;
+  pending_ot_minutes: number;
+  rejected_ot_minutes: number;
+  late_minutes: number;
+  early_exit_minutes: number;
+  missed_checkout_count: number;
+  day_status: string;
+}
+
+export interface EmployeeMonthlyAttendanceSummary {
+  days_in_month: number;
+  elapsed_days: number;
+  scheduled_working_days: number;
+  present_full_days: number;
+  half_days: number;
+  short_days: number;
+  worked_days: number;
+  absent_days: number;
+  missed_checkout_count: number;
+  weekly_off_days: number;
+  holiday_days: number;
+  paid_leave_days: number;
+  lop_leave_days: number;
+  ot_worked_days: number;
+  total_punches: number;
+  total_work_minutes: number;
+  avg_work_minutes: number;
+  late_count: number;
+  late_minutes_total: number;
+  early_exit_count: number;
+  early_exit_minutes_total: number;
+  ot_sessions_count: number;
+  approved_ot_minutes: number;
+  pending_ot_minutes: number;
+  rejected_ot_minutes: number;
+}
+
+export interface EmployeeMonthlyAttendanceResponse {
+  month: number;
+  year: number;
+  month_label: string;
+  from_date: string;
+  to_date: string;
+  user: {
+    id: number;
+    name: string;
+    mobile: string | null;
+    role_id: number | null;
+    role_name: string | null;
+    date_of_joining: string | null;
+    last_working_date: string | null;
+  };
+  has_shift_schedule: boolean;
+  current_shift: {
+    id: number;
+    effective_from: string | null;
+    effective_to: string | null;
+    remarks: string | null;
+    slots: MonthlyShiftSlot[];
+  } | null;
+  summary: EmployeeMonthlyAttendanceSummary;
+  sessions: DailyAttendanceSession[];
+  days: EmployeeMonthlyAttendanceDay[];
+}
+
 const mockSessions: DailyAttendanceSession[] = [];
 
 export const attendanceApi = {
@@ -332,6 +428,179 @@ export const attendanceApi = {
     }
 
     await apiClient.post(ENDPOINTS.ATTENDANCE.REGULARIZE_CHECKOUT, payload);
+  },
+
+  getMonthlyDetail: async (params: {
+    user_id: number;
+    month: number;
+    year: number;
+  }): Promise<EmployeeMonthlyAttendanceResponse> => {
+    const monthStart = dayjs()
+      .year(params.year)
+      .month(params.month - 1)
+      .startOf('month');
+    const daysInMonth = monthStart.daysInMonth();
+    const fromDate = monthStart.format('YYYY-MM-DD');
+    const toDate = monthStart.date(daysInMonth).format('YYYY-MM-DD');
+
+    if (USE_MOCK) {
+      await delay();
+      return {
+        month: params.month,
+        year: params.year,
+        month_label: monthStart.format('MMMM YYYY'),
+        from_date: fromDate,
+        to_date: toDate,
+        user: {
+          id: params.user_id,
+          name: '',
+          mobile: null,
+          role_id: null,
+          role_name: null,
+          date_of_joining: null,
+          last_working_date: null,
+        },
+        has_shift_schedule: false,
+        current_shift: null,
+        summary: {
+          days_in_month: daysInMonth,
+          elapsed_days: 0,
+          scheduled_working_days: 0,
+          present_full_days: 0,
+          half_days: 0,
+          short_days: 0,
+          worked_days: 0,
+          absent_days: 0,
+          missed_checkout_count: 0,
+          weekly_off_days: 0,
+          holiday_days: 0,
+          paid_leave_days: 0,
+          lop_leave_days: 0,
+          ot_worked_days: 0,
+          total_punches: 0,
+          total_work_minutes: 0,
+          avg_work_minutes: 0,
+          late_count: 0,
+          late_minutes_total: 0,
+          early_exit_count: 0,
+          early_exit_minutes_total: 0,
+          ot_sessions_count: 0,
+          approved_ot_minutes: 0,
+          pending_ot_minutes: 0,
+          rejected_ot_minutes: 0,
+        },
+        sessions: [],
+        days: [],
+      };
+    }
+
+    try {
+      const { data } = await apiClient.post<{
+        data?: EmployeeMonthlyAttendanceResponse;
+      }>(ENDPOINTS.ATTENDANCE.MONTHLY_DETAIL, params);
+
+      if (!data?.data) {
+        throw new Error('Unable to load employee monthly attendance.');
+      }
+
+      return data.data;
+    } catch (err: unknown) {
+      const statusCode = (err as { status?: number })?.status;
+      if (statusCode && statusCode !== 404 && statusCode !== 405) {
+        throw err;
+      }
+
+      const fallbackRes = await attendanceApi.getSessions({
+        trainer_id: params.user_id,
+        from_date: fromDate,
+        to_date: toDate,
+        page: 1,
+        limit: 200,
+      });
+
+      const byDate = new Map<string, DailyAttendanceSession[]>();
+      let totalWorkMinutes = 0;
+      let lateCount = 0;
+      let lateMins = 0;
+      let earlyCount = 0;
+      let earlyMins = 0;
+      let missedCount = 0;
+      let approvedOt = 0;
+      let pendingOt = 0;
+      let rejectedOt = 0;
+
+      for (const s of fallbackRes.sessions) {
+        if (s.attendance_date) {
+          if (!byDate.has(s.attendance_date)) byDate.set(s.attendance_date, []);
+          byDate.get(s.attendance_date)!.push(s);
+        }
+        if (s.status === 'Present') totalWorkMinutes += Number(s.work_minutes ?? 0);
+        if (s.is_late) {
+          lateCount += 1;
+          lateMins += Number(s.late_minutes ?? 0);
+        }
+        if (s.is_early_exit) {
+          earlyCount += 1;
+          earlyMins += Number(s.early_exit_minutes ?? 0);
+        }
+        if (s.is_missed_checkout) missedCount += 1;
+        if (s.ot_status === 'approved') approvedOt += Number(s.overtime_minutes ?? 0);
+        else if (s.ot_status === 'pending') pendingOt += Number(s.overtime_minutes ?? 0);
+        else if (s.ot_status === 'rejected') rejectedOt += Number(s.overtime_minutes ?? 0);
+      }
+
+      const workedDays = Array.from(byDate.values()).filter((list) =>
+        list.some((s) => s.status === 'Present'),
+      ).length;
+
+      return {
+        month: params.month,
+        year: params.year,
+        month_label: monthStart.format('MMMM YYYY'),
+        from_date: fromDate,
+        to_date: toDate,
+        user: {
+          id: params.user_id,
+          name: '',
+          mobile: null,
+          role_id: null,
+          role_name: null,
+          date_of_joining: null,
+          last_working_date: null,
+        },
+        has_shift_schedule: false,
+        current_shift: null,
+        summary: {
+          days_in_month: daysInMonth,
+          elapsed_days: Math.min(daysInMonth, dayjs().date()),
+          scheduled_working_days: workedDays,
+          present_full_days: workedDays,
+          half_days: 0,
+          short_days: 0,
+          worked_days: workedDays,
+          absent_days: 0,
+          missed_checkout_count: missedCount,
+          weekly_off_days: 0,
+          holiday_days: 0,
+          paid_leave_days: 0,
+          lop_leave_days: 0,
+          ot_worked_days: 0,
+          total_punches: fallbackRes.sessions.length,
+          total_work_minutes: totalWorkMinutes,
+          avg_work_minutes: workedDays > 0 ? Math.round(totalWorkMinutes / workedDays) : 0,
+          late_count: lateCount,
+          late_minutes_total: lateMins,
+          early_exit_count: earlyCount,
+          early_exit_minutes_total: earlyMins,
+          ot_sessions_count: 0,
+          approved_ot_minutes: approvedOt,
+          pending_ot_minutes: pendingOt,
+          rejected_ot_minutes: rejectedOt,
+        },
+        sessions: fallbackRes.sessions,
+        days: [],
+      };
+    }
   },
 };
 

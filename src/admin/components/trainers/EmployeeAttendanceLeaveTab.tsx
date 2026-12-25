@@ -5,18 +5,35 @@ import {
   RightOutlined,
   SaveOutlined,
 } from '@ant-design/icons';
-import { Alert, Button, Empty, Flex, InputNumber, Skeleton, Tag, message } from 'antd';
+import {
+  Alert,
+  Button,
+  Empty,
+  Flex,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Skeleton,
+  Tag,
+  TimePicker,
+  message,
+} from 'antd';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs, { type Dayjs } from 'dayjs';
-import { CalendarDays, Clock, FileText, IndianRupee, UserCheck } from 'lucide-react';
+import { CalendarDays, FileText, IndianRupee, UserCheck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { attendanceApi, type DailyAttendanceSession } from '@/api/attendance.api';
+import {
+  attendanceApi,
+  type DailyAttendanceSession,
+} from '@/api/attendance.api';
 import {
   leaveApi,
   type EmployeePayrollBalance,
   type LeaveBalanceResponse,
   type LeaveRequestItem,
 } from '@/api/leave.api';
+import { useAuthStore } from '@/store/auth.store';
 import { formatCurrency, formatDateTime } from '@/utils/format';
 
 interface EmployeeAttendanceLeaveTabProps {
@@ -39,6 +56,40 @@ const formatTime12 = (iso?: string | null) => {
   if (!iso) return '—';
   const d = dayjs(iso);
   return d.isValid() ? d.format('hh:mm A') : '—';
+};
+
+const formatHHMM12 = (hhmm?: string | null) => {
+  if (!hhmm) return '—';
+  const parsed = dayjs(hhmm, ['HH:mm', 'HH:mm:ss'], true);
+  return parsed.isValid() ? parsed.format('hh:mm A') : hhmm;
+};
+
+const resolveCheckOutDateTime = (
+  session: DailyAttendanceSession | null,
+  timeVal?: Dayjs | null,
+) => {
+  if (!session?.check_in_time || !timeVal) return null;
+  const checkIn = dayjs(session.check_in_time);
+  if (!checkIn.isValid()) return null;
+
+  let combined = checkIn
+    .startOf('day')
+    .hour(timeVal.hour())
+    .minute(timeVal.minute())
+    .second(0)
+    .millisecond(0);
+
+  const isOvernightSlot = Boolean(
+    session.slot_start &&
+      session.slot_end &&
+      session.slot_end < session.slot_start,
+  );
+
+  if (isOvernightSlot && !combined.isAfter(checkIn)) {
+    combined = combined.add(1, 'day');
+  }
+
+  return combined;
 };
 
 const formatDateShort = (dateStr?: string | null) => {
@@ -76,19 +127,6 @@ const formatDaysCount = (days?: number | null) => {
 
 const statusLabel = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-const sessionStatusTag = (s: DailyAttendanceSession) => {
-  if (s.is_missed_checkout) {
-    return <Tag color="error" style={{ borderRadius: 6, marginInlineEnd: 0, fontWeight: 600 }}>Missed Out</Tag>;
-  }
-  if (s.status === 'Present') {
-    return <Tag color="success" style={{ borderRadius: 6, marginInlineEnd: 0, fontWeight: 600 }}>Present</Tag>;
-  }
-  if (s.status === 'Ongoing') {
-    return <Tag color="processing" style={{ borderRadius: 6, marginInlineEnd: 0, fontWeight: 600 }}>Ongoing</Tag>;
-  }
-  return <Tag color="default" style={{ borderRadius: 6, marginInlineEnd: 0, fontWeight: 600 }}>Absent</Tag>;
-};
-
 const MonthlyLeaveBalanceCard = ({
   balance,
   loading,
@@ -119,7 +157,7 @@ const MonthlyLeaveBalanceCard = ({
   const totalLeavesTaken = roundHalf(paidUsed + lopTotal);
 
   return (
-    <div>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
       <div className="leave-quota-kpis">
         <div className="leave-quota-kpi">
           <strong>{paidQuota}d</strong>
@@ -221,6 +259,21 @@ const MonthlyLeaveBalanceCard = ({
           {formatDaysCount(totalLeavesTaken)} ({paidUsed}d Paid · {lopTotal}d LOP)
         </strong>
       </div>
+
+      <div className="emp-leave-policy-note">
+        <span>
+          Weekly Off rule:{' '}
+          <strong>
+            {balance.policy.weekly_off_mode === 'fixed_days'
+              ? `${balance.policy.weekly_off_days ?? wo.entitlement} fixed days/mo`
+              : 'Sundays in month'}
+          </strong>
+        </span>
+        <span>
+          Excess leave:{' '}
+          <strong>{balance.policy.other_leave_as_lop ? 'Marked as LOP' : 'Paid'}</strong>
+        </span>
+      </div>
     </div>
   );
 };
@@ -232,6 +285,8 @@ const SalaryLopDeductionCard = ({
   payroll,
   lopUsed,
   lopPending,
+  absentDays,
+  absentLoading,
   loading,
 }: {
   trainerId: number;
@@ -240,17 +295,25 @@ const SalaryLopDeductionCard = ({
   payroll?: EmployeePayrollBalance;
   lopUsed: number;
   lopPending: number;
+  absentDays: number;
+  absentLoading?: boolean;
   loading: boolean;
 }) => {
   const qc = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [draftBaseSalary, setDraftBaseSalary] = useState<number | null>(null);
+  const [draftBasicSalary, setDraftBasicSalary] = useState<number | null>(null);
   const [draftCutPercent, setDraftCutPercent] = useState<number | null>(null);
   const [draftOvertimeRate, setDraftOvertimeRate] = useState<number | null>(null);
 
   useEffect(() => {
     if (!payroll) return;
     setDraftBaseSalary(payroll.base_salary > 0 ? payroll.base_salary : null);
+    setDraftBasicSalary(
+      payroll.basic_salary != null && payroll.basic_salary > 0
+        ? payroll.basic_salary
+        : null,
+    );
     setDraftCutPercent(payroll.effective_lop_cut_percent);
     setDraftOvertimeRate(
       payroll.employee_overtime_hourly_rate != null
@@ -267,11 +330,12 @@ const SalaryLopDeductionCard = ({
       leaveApi.saveEmployeeSalary({
         user_id: trainerId,
         base_salary: draftBaseSalary ?? null,
+        basic_salary: draftBasicSalary ?? null,
         lop_cut_percent: draftCutPercent,
         ...(overtimeEligible ? { overtime_hourly_rate: draftOvertimeRate } : {}),
       }),
     onSuccess: () => {
-      message.success('Salary, LOP cut & overtime rate saved');
+      message.success('Salary, Basic cut basis & overtime rate saved');
       setEditing(false);
       void qc.invalidateQueries({ queryKey: ['trainer-drawer', 'leave-balance', trainerId] });
       void qc.invalidateQueries({ queryKey: ['trainers'] });
@@ -290,11 +354,20 @@ const SalaryLopDeductionCard = ({
   }
 
   const savedBase = Number(payroll?.base_salary ?? 0);
+  const savedBasic =
+    payroll?.basic_salary != null && Number(payroll.basic_salary) > 0
+      ? Number(payroll.basic_salary)
+      : null;
   const savedEmpOtRate = payroll?.employee_overtime_hourly_rate ?? null;
   const studioCut = payroll?.studio_lop_cut_percent ?? 100;
   const studioOtEnabled = payroll?.studio_overtime_pay_enabled ?? false;
   const studioOtRate = Number(payroll?.studio_overtime_hourly_rate ?? 0);
   const baseSalary = Math.max(0, Number(draftBaseSalary ?? savedBase));
+  const hasExplicitBasic = draftBasicSalary != null && Number(draftBasicSalary) > 0;
+  const cutBaseSalary = hasExplicitBasic
+    ? Math.max(0, Number(draftBasicSalary))
+    : baseSalary;
+  const cutBasisLabel = hasExplicitBasic ? 'Basic' : 'Monthly Gross';
   const effectiveCut = Math.max(
     0,
     Number(draftCutPercent ?? payroll?.effective_lop_cut_percent ?? studioCut),
@@ -309,14 +382,21 @@ const SalaryLopDeductionCard = ({
 
   const deductEnabled = payroll?.deduct_leave_salary ?? true;
   const totalLop = roundHalf(lopUsed + lopPending);
-  const dailyRate = baseSalary > 0 && daysInMonth > 0 ? baseSalary / daysInMonth : 0;
+  const grossDailyRate = baseSalary > 0 && daysInMonth > 0 ? baseSalary / daysInMonth : 0;
+  const cutDailyRate =
+    cutBaseSalary > 0 && daysInMonth > 0 ? cutBaseSalary / daysInMonth : 0;
   const approvedDeduction =
-    deductEnabled && baseSalary > 0
-      ? roundMoney(dailyRate * lopUsed * (effectiveCut / 100))
+    deductEnabled && cutBaseSalary > 0
+      ? roundMoney(cutDailyRate * lopUsed * (effectiveCut / 100))
       : 0;
   const totalDeduction =
-    deductEnabled && baseSalary > 0
-      ? roundMoney(dailyRate * totalLop * (effectiveCut / 100))
+    deductEnabled && cutBaseSalary > 0
+      ? roundMoney(cutDailyRate * totalLop * (effectiveCut / 100))
+      : 0;
+  const absentCount = Math.max(0, Number(absentDays || 0));
+  const absentDeduction =
+    cutBaseSalary > 0 && absentCount > 0
+      ? roundMoney(cutDailyRate * absentCount)
       : 0;
 
   const approvedOtMinutes = Number(payroll?.approved_overtime_minutes ?? 0);
@@ -326,19 +406,26 @@ const SalaryLopDeductionCard = ({
       ? roundMoney((approvedOtMinutes / 60) * effectiveOtRate)
       : 0;
 
-  const netAfterApproved = Math.max(0, roundMoney(baseSalary - approvedDeduction + overtimeAmount));
-  const netAfterTotal = Math.max(0, roundMoney(baseSalary - totalDeduction + overtimeAmount));
+  const netAfterApproved = Math.max(
+    0,
+    roundMoney(baseSalary - approvedDeduction - absentDeduction + overtimeAmount),
+  );
+  const netAfterTotal = Math.max(
+    0,
+    roundMoney(baseSalary - totalDeduction - absentDeduction + overtimeAmount),
+  );
   const otRateSourceLabel = draftOvertimeRate != null ? 'Custom' : 'Studio';
 
   const cancelEdit = () => {
     setDraftBaseSalary(savedBase > 0 ? savedBase : null);
+    setDraftBasicSalary(savedBasic);
     setDraftCutPercent(payroll?.effective_lop_cut_percent ?? studioCut);
     setDraftOvertimeRate(savedEmpOtRate);
     setEditing(false);
   };
 
   return (
-    <div className="emp-detail__card">
+    <div className="emp-detail__card emp-att-card">
       <div className="emp-detail__card-title">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <IndianRupee size={18} style={{ color: '#ff5000' }} />
@@ -364,9 +451,9 @@ const SalaryLopDeductionCard = ({
 
       {editing && (
         <div className="emp-salary-editor">
-          <Flex gap={10} align="flex-end" wrap="wrap">
-            <div style={{ flex: '1 1 155px', minWidth: 0 }}>
-              <span className="emp-salary-editor__label">Monthly Base Salary (₹)</span>
+          <div className="emp-salary-editor__grid">
+            <div>
+              <span className="emp-salary-editor__label">Monthly Gross (₹)</span>
               <InputNumber
                 size="middle"
                 controls={false}
@@ -374,13 +461,28 @@ const SalaryLopDeductionCard = ({
                 step={500}
                 style={{ width: '100%' }}
                 prefix="₹"
-                placeholder="e.g. 20000"
+                placeholder="e.g. 25000"
                 value={draftBaseSalary}
                 onChange={(v) => setDraftBaseSalary(v != null ? Number(v) : null)}
               />
             </div>
 
-            <div style={{ flex: '0 1 130px', minWidth: 115 }}>
+            <div>
+              <span className="emp-salary-editor__label">Basic for Cuts (₹)</span>
+              <InputNumber
+                size="middle"
+                controls={false}
+                min={0}
+                step={500}
+                style={{ width: '100%' }}
+                prefix="₹"
+                placeholder={baseSalary > 0 ? `Gross (${baseSalary})` : 'e.g. 12500'}
+                value={draftBasicSalary}
+                onChange={(v) => setDraftBasicSalary(v != null ? Number(v) : null)}
+              />
+            </div>
+
+            <div>
               <span className="emp-salary-editor__label">
                 LOP Cut % (Def: {studioCut}%)
               </span>
@@ -399,7 +501,7 @@ const SalaryLopDeductionCard = ({
             </div>
 
             {overtimeEligible && (
-              <div style={{ flex: '0 1 155px', minWidth: 130 }}>
+              <div>
                 <span className="emp-salary-editor__label">
                   OT Rate (Def: {studioOtEnabled && studioOtRate > 0 ? `₹${studioOtRate}/hr` : 'Off'})
                 </span>
@@ -419,7 +521,7 @@ const SalaryLopDeductionCard = ({
               </div>
             )}
 
-            <Flex gap={6}>
+            <div className="emp-salary-editor__btns">
               <Button
                 type="primary"
                 size="middle"
@@ -429,7 +531,7 @@ const SalaryLopDeductionCard = ({
               >
                 Save
               </Button>
-              {(savedBase > 0 || savedEmpOtRate != null) && (
+              {(savedBase > 0 || savedBasic != null || savedEmpOtRate != null) && (
                 <Button
                   size="middle"
                   icon={<CloseOutlined />}
@@ -437,19 +539,21 @@ const SalaryLopDeductionCard = ({
                   aria-label="Cancel salary edit"
                 />
               )}
-            </Flex>
-          </Flex>
+            </div>
+          </div>
         </div>
       )}
 
       <div className="emp-payout-ledger">
         <div className="emp-payout-row">
           <div className="emp-payout-row__left">
-            <strong>Base Salary</strong>
+            <strong>Monthly Gross Salary</strong>
             <small>
               {baseSalary > 0
-                ? `${formatCurrency(roundMoney(dailyRate))}/day across ${daysInMonth} days`
-                : 'Not set yet — enter base salary above'}
+                ? hasExplicitBasic
+                  ? `Basic: ${formatCurrency(cutBaseSalary)} (${formatCurrency(roundMoney(cutDailyRate))}/day cut) · Gross: ${formatCurrency(roundMoney(grossDailyRate))}/day (${daysInMonth}d)`
+                  : `${formatCurrency(roundMoney(grossDailyRate))}/day across ${daysInMonth} days`
+                : 'Not set yet — enter monthly gross above'}
             </small>
           </div>
           <strong className="emp-payout-row__amt">
@@ -464,14 +568,34 @@ const SalaryLopDeductionCard = ({
               {!deductEnabled
                 ? 'Leave deduction turned off in Settings'
                 : lopUsed > 0 || lopPending > 0
-                  ? `${formatDaysCount(lopUsed)} approved at ${effectiveCut}% cut${lopPending > 0 ? ` · ${formatDaysCount(lopPending)} pending` : ''}`
-                  : `No LOP days taken (${effectiveCut}% cut rule)`}
+                  ? `${formatDaysCount(lopUsed)} approved at ${effectiveCut}% on ${cutBasisLabel} (${formatCurrency(roundMoney(cutDailyRate))}/day)${lopPending > 0 ? ` · ${formatDaysCount(lopPending)} pending` : ''}`
+                  : `No LOP days taken (${effectiveCut}% on ${cutBasisLabel})`}
             </small>
           </div>
           <strong
             className={`emp-payout-row__amt ${approvedDeduction > 0 ? 'emp-payout-row__amt--cut' : ''}`}
           >
             {approvedDeduction > 0 ? `− ${formatCurrency(approvedDeduction)}` : '₹0'}
+          </strong>
+        </div>
+
+        <div className="emp-payout-row">
+          <div className="emp-payout-row__left">
+            <strong>Less: Absent Deduction</strong>
+            <small>
+              {absentLoading
+                ? 'Checking absent days...'
+                : absentCount > 0
+                  ? cutBaseSalary > 0
+                    ? `${formatDaysCount(absentCount)} × ${formatCurrency(roundMoney(cutDailyRate))}/day (${cutBasisLabel}, 100% cut)`
+                    : `${formatDaysCount(absentCount)} recorded — set salary above`
+                  : `No absent days (${cutBasisLabel}, 100% full day cut)`}
+            </small>
+          </div>
+          <strong
+            className={`emp-payout-row__amt ${absentDeduction > 0 ? 'emp-payout-row__amt--cut' : ''}`}
+          >
+            {absentDeduction > 0 ? `− ${formatCurrency(absentDeduction)}` : '₹0'}
           </strong>
         </div>
 
@@ -498,8 +622,8 @@ const SalaryLopDeductionCard = ({
         <div className="emp-payout-total__left">
           <span>Final Salary to Pay ({monthLabel})</span>
           <small>
-            {formatCurrency(baseSalary)} Base − {formatCurrency(approvedDeduction)} LOP +{' '}
-            {formatCurrency(overtimeAmount)} OT
+            {formatCurrency(baseSalary)} Gross − {formatCurrency(approvedDeduction)} LOP −{' '}
+            {formatCurrency(absentDeduction)} Absent + {formatCurrency(overtimeAmount)} OT
             {lopPending > 0 && baseSalary > 0
               ? ` · If pending LOP approved: ${formatCurrency(netAfterTotal)}`
               : ''}
@@ -513,36 +637,45 @@ const SalaryLopDeductionCard = ({
   );
 };
 
+interface RegularizeFormValues {
+  checkOutTime: Dayjs;
+  reason: string;
+}
+
 export const EmployeeAttendanceLeaveTab = ({
   trainerId,
   canViewSalary = false,
 }: EmployeeAttendanceLeaveTabProps) => {
+  const qc = useQueryClient();
+  const currentUser = useAuthStore((s) => s.user);
+  const viewerRoleId = Number(currentUser?.roleId ?? 4);
+
   const numericUserId = Number(trainerId);
   const validUserId = Number.isFinite(numericUserId) && numericUserId > 0;
 
   const [cursorMonth, setCursorMonth] = useState<Dayjs>(() => dayjs().startOf('month'));
+  const [editingSession, setEditingSession] =
+    useState<DailyAttendanceSession | null>(null);
+  const [form] = Form.useForm<RegularizeFormValues>();
+  const watchedOutTime = Form.useWatch('checkOutTime', form);
 
   const month = cursorMonth.month() + 1;
   const year = cursorMonth.year();
   const daysInMonth = cursorMonth.daysInMonth();
-  const monthStartStr = cursorMonth.startOf('month').format('YYYY-MM-DD');
-  const monthEndStr = cursorMonth.endOf('month').format('YYYY-MM-DD');
   const monthLabel = cursorMonth.format('MMMM YYYY');
   const isCurrentMonth = cursorMonth.isSame(dayjs(), 'month');
 
   const {
-    data: attendanceData,
+    data: monthlyAttData,
     isLoading: loadingAttendance,
     isError: attendanceError,
   } = useQuery({
-    queryKey: ['trainer-drawer', 'attendance', numericUserId, monthStartStr, monthEndStr],
+    queryKey: ['trainer-drawer', 'attendance-monthly', numericUserId, month, year],
     queryFn: () =>
-      attendanceApi.getSessions({
-        trainer_id: numericUserId,
-        from_date: monthStartStr,
-        to_date: monthEndStr,
-        page: 1,
-        limit: 100,
+      attendanceApi.getMonthlyDetail({
+        user_id: numericUserId,
+        month,
+        year,
       }),
     enabled: validUserId,
   });
@@ -575,36 +708,111 @@ export const EmployeeAttendanceLeaveTab = ({
     enabled: validUserId,
   });
 
-  const sessions = useMemo(
-    () => attendanceData?.sessions ?? [],
-    [attendanceData?.sessions],
-  );
-  const attStats = attendanceData?.stats ?? {
-    total: 0,
-    missedCount: 0,
-    presentCount: 0,
-    ongoingCount: 0,
-    absentCount: 0,
+  const regularizeMutation = useMutation({
+    mutationFn: attendanceApi.regularizeCheckout,
+    onSuccess: () => {
+      message.success('Check-out time added and attendance updated');
+      setEditingSession(null);
+      form.resetFields();
+      void qc.invalidateQueries({ queryKey: ['trainer-drawer'] });
+      void qc.invalidateQueries({ queryKey: ['attendance'] });
+      void qc.invalidateQueries({ queryKey: ['reports'] });
+    },
+    onError: (err: { message?: string }) => {
+      message.error(err.message ?? 'Failed to update check-out time');
+    },
+  });
+
+  const canRegularizeSession = (s: DailyAttendanceSession) => {
+    if (!s.is_missed_checkout) return false;
+    if (viewerRoleId === 4) return false;
+    const isSelf =
+      currentUser?.id != null && Number(s.trainer_id) === Number(currentUser.id);
+    if (isSelf && viewerRoleId !== 1) return false;
+    if (viewerRoleId === 3 && s.trainer_role_id != null && s.trainer_role_id < 3) {
+      return false;
+    }
+    if (viewerRoleId === 2 && s.trainer_role_id === 1) return false;
+    return true;
   };
 
-  const attendanceMetrics = useMemo(() => {
-    let lateCount = 0;
-    let totalWorkMinutes = 0;
-    let totalOtMinutes = 0;
-    let approvedOtMinutes = 0;
+  const openRegularizeModal = (s: DailyAttendanceSession) => {
+    setEditingSession(s);
+    form.resetFields();
+  };
 
-    for (const s of sessions) {
-      if (s.is_late) lateCount += 1;
-      totalWorkMinutes += Number(s.work_minutes ?? 0);
-      totalOtMinutes += Number(s.overtime_minutes ?? 0);
-      if (s.ot_status === 'approved') {
-        approvedOtMinutes += Number(s.overtime_minutes ?? 0);
-      }
+  const handleRegularizeSubmit = async () => {
+    if (!editingSession) return;
+    try {
+      const vals = await form.validateFields();
+      const combined = resolveCheckOutDateTime(editingSession, vals.checkOutTime);
+      if (!combined) return;
+      await regularizeMutation.mutateAsync({
+        attendance_id: editingSession.attendance_id,
+        check_out_time: combined.format('YYYY-MM-DD HH:mm:ss'),
+        reason: vals.reason.trim(),
+      });
+    } catch {
+      // Ant Design highlights inline validation errors
     }
-    return { lateCount, totalWorkMinutes, totalOtMinutes, approvedOtMinutes };
-  }, [sessions]);
+  };
+
+  const previewDuration = useMemo(() => {
+    if (!editingSession?.check_in_time) return null;
+    const checkIn = dayjs(editingSession.check_in_time);
+    const combined = resolveCheckOutDateTime(editingSession, watchedOutTime);
+    if (!checkIn.isValid() || !combined || !combined.isAfter(checkIn)) return null;
+    return Math.floor(combined.diff(checkIn, 'minutes'));
+  }, [editingSession, watchedOutTime]);
+
+  const attSummary = monthlyAttData?.summary;
+  const sessions = useMemo(
+    () => monthlyAttData?.sessions ?? [],
+    [monthlyAttData?.sessions],
+  );
+  const missedSessions = useMemo(
+    () => sessions.filter((s) => s.is_missed_checkout),
+    [sessions],
+  );
+
+  const shiftBadgeText = useMemo(() => {
+    if (!monthlyAttData?.has_shift_schedule || !monthlyAttData.current_shift?.slots?.length) {
+      return 'No fixed shift';
+    }
+    const slots = monthlyAttData.current_shift.slots;
+    const byDay = new Map<number, string>();
+    for (const sl of slots) {
+      const label = `${formatHHMM12(sl.start_time)} – ${formatHHMM12(sl.end_time)}`;
+      byDay.set(sl.day_of_week, byDay.has(sl.day_of_week) ? `${byDay.get(sl.day_of_week)}, ${label}` : label);
+    }
+    const distinct = Array.from(new Set(byDay.values()));
+    if (distinct.length === 1) {
+      return `Shift: ${distinct[0]} (${byDay.size}d/wk)`;
+    }
+    return `Shift: ${byDay.size} working days/wk`;
+  }, [monthlyAttData]);
 
   const leaveItems: LeaveRequestItem[] = leaveListData?.items ?? [];
+  const leaveCounts = useMemo(() => {
+    let approved = 0;
+    let pending = 0;
+    let rejected = 0;
+    let cancelled = 0;
+    for (const item of leaveItems) {
+      if (item.status === 'approved') approved += 1;
+      else if (item.status === 'pending') pending += 1;
+      else if (item.status === 'rejected') rejected += 1;
+      else if (item.status === 'cancelled') cancelled += 1;
+    }
+    return { approved, pending, rejected, cancelled };
+  }, [leaveItems]);
+
+  const offAndHolidayTotal =
+    (attSummary?.weekly_off_days ?? 0) + (attSummary?.holiday_days ?? 0);
+  const upcomingDaysCount = Math.max(
+    0,
+    (attSummary?.days_in_month ?? daysInMonth) - (attSummary?.elapsed_days ?? 0),
+  );
 
   return (
     <div className="emp-att-tab">
@@ -614,16 +822,16 @@ export const EmployeeAttendanceLeaveTab = ({
         justify="space-between"
         gap={12}
         className="emp-att-monthbar"
-        style={{
-          padding: '0.65rem 0.95rem',
-          borderRadius: 14,
-          background: '#ffffff',
-          border: '1px solid rgba(22, 24, 31, 0.08)',
-        }}
       >
-        <Flex align="center" gap={8}>
+        <Flex align="center" gap={8} wrap="wrap">
           <CalendarDays size={16} style={{ color: '#ff5000' }} />
-          <strong style={{ fontSize: '0.94rem' }}>{monthLabel}</strong>
+          <strong style={{ fontSize: '0.96rem' }}>{monthLabel}</strong>
+          <Tag style={{ margin: 0, borderRadius: 8, fontWeight: 600 }}>
+            {daysInMonth} days
+          </Tag>
+          <Tag color="blue" style={{ margin: 0, borderRadius: 8, fontWeight: 600 }}>
+            {shiftBadgeText}
+          </Tag>
         </Flex>
         <Flex align="center" gap={6}>
           {!isCurrentMonth && (
@@ -646,207 +854,285 @@ export const EmployeeAttendanceLeaveTab = ({
         </Flex>
       </Flex>
 
-      {/* Base Salary & LOP Deduction (Super Admin & Admin only) */}
-      {canViewSalary && validUserId && (
-        <SalaryLopDeductionCard
-          trainerId={numericUserId}
-          monthLabel={monthLabel}
-          daysInMonth={daysInMonth}
-          payroll={balanceData?.payroll}
-          lopUsed={balanceData?.loss_of_pay.used ?? 0}
-          lopPending={balanceData?.loss_of_pay.pending ?? 0}
-          loading={loadingBalance}
-        />
-      )}
-
-      {/* 1. Attendance Overview Card */}
-      <div className="emp-detail__card">
-        <div className="emp-detail__card-title">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <UserCheck size={18} style={{ color: '#ff5000' }} />
-            <span>Attendance · {monthLabel}</span>
-          </div>
-          <Tag style={{ borderRadius: 8, fontWeight: 600, marginInlineEnd: 0 }}>
-            {attStats.total} {attStats.total === 1 ? 'Log' : 'Logs'}
-          </Tag>
-        </div>
-
-        {attendanceError ? (
-          <Alert type="warning" showIcon title="Unable to load attendance logs for this employee." />
-        ) : loadingAttendance ? (
-          <Skeleton active paragraph={{ rows: 3 }} />
-        ) : (
-          <>
-            <div className="leave-quota-kpis">
-              <div className="leave-quota-kpi">
-                <strong style={{ color: '#16a34a' }}>{attStats.presentCount}</strong>
-                <span>Present</span>
-              </div>
-              <div className="leave-quota-kpi">
-                <strong style={{ color: '#2563eb' }}>{attStats.ongoingCount}</strong>
-                <span>Ongoing</span>
-              </div>
-              <div className="leave-quota-kpi">
-                <strong style={{ color: attendanceMetrics.lateCount > 0 ? '#d97706' : undefined }}>
-                  {attendanceMetrics.lateCount}
-                </strong>
-                <span>Late Check-ins</span>
-              </div>
-              <div className={`leave-quota-kpi ${attStats.missedCount > 0 ? 'leave-quota-kpi--lop' : ''}`}>
-                <strong>{attStats.missedCount}</strong>
-                <span>Missed Out</span>
-              </div>
-            </div>
-
-            <div className="emp-att-workbar">
-              <span>
-                Total Worked: <strong>{formatMinutesReadable(attendanceMetrics.totalWorkMinutes)}</strong>
-              </span>
-              <span>
-                Overtime:{' '}
-                <strong>
-                  {formatMinutesReadable(attendanceMetrics.totalOtMinutes)}
-                  {attendanceMetrics.approvedOtMinutes > 0
-                    ? ` (${formatMinutesReadable(attendanceMetrics.approvedOtMinutes)} approved)`
-                    : ''}
-                </strong>
-              </span>
-            </div>
-
-            {sessions.length > 0 ? (
-              <div className="emp-att-scroll">
-                {sessions.map((s) => (
-                  <div key={s.attendance_id} className="emp-detail__session-row">
-                    <div className="emp-detail__session-copy" style={{ flex: 1 }}>
-                      <strong>
-                        {formatDateShort(s.attendance_date)}
-                        {s.branch_name ? ` · ${shortBranch(s.branch_name)}` : ''}
-                      </strong>
-                      <small>
-                        <Clock
-                          size={11}
-                          style={{ display: 'inline', marginRight: 4, verticalAlign: 'middle' }}
-                        />
-                        {formatTime12(s.check_in_time)} – {formatTime12(s.check_out_time)}
-                        {s.work_minutes != null ? ` (${formatMinutesReadable(s.work_minutes)})` : ''}
-                      </small>
-                    </div>
-                    <div className="emp-detail__session-right">
-                      <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                        {s.is_late && (
-                          <Tag color="warning" style={{ borderRadius: 6, marginInlineEnd: 0, fontSize: '0.7rem' }}>
-                            Late {s.late_minutes}m
-                          </Tag>
-                        )}
-                        {s.overtime_minutes > 0 && (
-                          <Tag
-                            color={s.ot_status === 'approved' ? 'blue' : 'default'}
-                            style={{ borderRadius: 6, marginInlineEnd: 0, fontSize: '0.7rem' }}
-                          >
-                            OT {formatMinutesReadable(s.overtime_minutes)}
-                          </Tag>
-                        )}
-                        {sessionStatusTag(s)}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <Empty
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description={`No attendance records in ${monthLabel}`}
-              />
-            )}
-          </>
+      {/* Row 1: Overall Attendance Summary & Monthly Salary Payout */}
+      <div className={`emp-att-row ${canViewSalary && validUserId ? 'emp-att-row--2' : ''}`}>
+        {canViewSalary && validUserId && (
+          <SalaryLopDeductionCard
+            trainerId={numericUserId}
+            monthLabel={monthLabel}
+            daysInMonth={daysInMonth}
+            payroll={balanceData?.payroll}
+            lopUsed={balanceData?.loss_of_pay.used ?? 0}
+            lopPending={balanceData?.loss_of_pay.pending ?? 0}
+            absentDays={attSummary?.absent_days ?? 0}
+            absentLoading={loadingAttendance && !monthlyAttData}
+            loading={loadingBalance}
+          />
         )}
+
+        {/* Attendance Overview Counts Card (No 30-day list) */}
+        <div className="emp-detail__card emp-att-card">
+          <div className="emp-detail__card-title">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <UserCheck size={18} style={{ color: '#ff5000' }} />
+              <span>Attendance Summary · {monthLabel}</span>
+            </div>
+            <Tag style={{ borderRadius: 8, fontWeight: 600, marginInlineEnd: 0 }}>
+              {attSummary?.worked_days ?? 0} / {attSummary?.scheduled_working_days ?? 0} Worked
+            </Tag>
+          </div>
+
+          {attendanceError ? (
+            <Alert type="warning" showIcon title="Unable to load attendance summary for this employee." />
+          ) : loadingAttendance ? (
+            <Skeleton active paragraph={{ rows: 4 }} />
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', flex: 1 }}>
+              <div className="emp-att-kpis--3">
+                <div className="leave-quota-kpi">
+                  <strong style={{ color: '#16a34a' }}>
+                    {roundHalf(
+                      (attSummary?.present_full_days ?? 0) +
+                        (attSummary?.half_days ?? 0) * 0.5,
+                    )}
+                  </strong>
+                  <span>Present Days</span>
+                </div>
+                <div
+                  className={`leave-quota-kpi ${(attSummary?.absent_days ?? 0) > 0 ? 'leave-quota-kpi--lop' : ''}`}
+                >
+                  <strong>{attSummary?.absent_days ?? 0}</strong>
+                  <span>Absent Days</span>
+                </div>
+                <div
+                  className={`leave-quota-kpi ${(attSummary?.missed_checkout_count ?? 0) > 0 ? 'leave-quota-kpi--lop' : ''}`}
+                >
+                  <strong>{attSummary?.missed_checkout_count ?? 0}</strong>
+                  <span>Missed Check-out</span>
+                </div>
+                <div className="leave-quota-kpi">
+                  <strong style={{ color: '#2563eb' }}>{offAndHolidayTotal}</strong>
+                  <span>Weekly Off &amp; Holiday</span>
+                </div>
+                <div className="leave-quota-kpi">
+                  <strong
+                    style={{
+                      color:
+                        (attSummary?.late_count ?? 0) + (attSummary?.early_exit_count ?? 0) > 0
+                          ? '#d97706'
+                          : undefined,
+                    }}
+                  >
+                    {attSummary?.late_count ?? 0} / {attSummary?.early_exit_count ?? 0}
+                  </strong>
+                  <span>Late / Early Exit</span>
+                </div>
+                <div
+                  className={`leave-quota-kpi ${(attSummary?.approved_ot_minutes ?? 0) > 0 ? 'leave-quota-kpi--ot' : ''}`}
+                >
+                  <strong>{formatMinutesReadable(attSummary?.approved_ot_minutes ?? 0)}</strong>
+                  <span>Approved OT</span>
+                </div>
+              </div>
+
+              <div className="emp-payout-ledger">
+                <div className="emp-payout-row">
+                  <div className="emp-payout-row__left">
+                    <strong>Working Days Breakdown</strong>
+                    <small>
+                      {attSummary?.scheduled_working_days ?? 0} scheduled ·{' '}
+                      {attSummary?.present_full_days ?? 0} full ·{' '}
+                      {attSummary?.half_days ?? 0} half
+                      {(attSummary?.short_days ?? 0) > 0 ? ` · ${attSummary?.short_days} short` : ''}
+                      {upcomingDaysCount > 0 ? ` · ${upcomingDaysCount} upcoming` : ''}
+                    </small>
+                  </div>
+                  <strong className="emp-payout-row__amt">
+                    {attSummary?.worked_days ?? 0} days
+                  </strong>
+                </div>
+
+                <div className="emp-payout-row">
+                  <div className="emp-payout-row__left">
+                    <strong>Total Hours &amp; Daily Average</strong>
+                    <small>
+                      Across {attSummary?.total_punches ?? sessions.length} total punches
+                      {(attSummary?.ot_worked_days ?? 0) > 0
+                        ? ` · ${attSummary?.ot_worked_days} off-day OT shifts`
+                        : ''}
+                    </small>
+                  </div>
+                  <strong className="emp-payout-row__amt">
+                    {formatMinutesReadable(attSummary?.total_work_minutes ?? 0)}
+                    {(attSummary?.avg_work_minutes ?? 0) > 0
+                      ? ` (${formatMinutesReadable(attSummary?.avg_work_minutes)}/d)`
+                      : ''}
+                  </strong>
+                </div>
+
+                <div className="emp-payout-row">
+                  <div className="emp-payout-row__left">
+                    <strong>Punctuality &amp; Overtime</strong>
+                    <small>
+                      Late: {attSummary?.late_count ?? 0} ({attSummary?.late_minutes_total ?? 0}m) ·
+                      Early Exit: {attSummary?.early_exit_count ?? 0} ({attSummary?.early_exit_minutes_total ?? 0}m)
+                    </small>
+                  </div>
+                  <strong className="emp-payout-row__amt emp-payout-row__amt--add">
+                    OT: {formatMinutesReadable(attSummary?.approved_ot_minutes ?? 0)}
+                    {(attSummary?.pending_ot_minutes ?? 0) > 0
+                      ? ` (+${formatMinutesReadable(attSummary?.pending_ot_minutes)} pend)`
+                      : ''}
+                  </strong>
+                </div>
+              </div>
+
+              {missedSessions.length > 0 && (
+                <div className="emp-att-missed-bar">
+                  <div>
+                    <strong>
+                      {missedSessions.length} missed{' '}
+                      {missedSessions.length === 1 ? 'check-out' : 'check-outs'} need timing
+                    </strong>
+                    <small>
+                      {missedSessions
+                        .slice(0, 3)
+                        .map(
+                          (m) =>
+                            `${formatDateShort(m.attendance_date)} (${formatTime12(m.check_in_time)})`,
+                        )
+                        .join(', ')}
+                      {missedSessions.length > 3 ? ` +${missedSessions.length - 3} more` : ''}
+                    </small>
+                  </div>
+                  {canRegularizeSession(missedSessions[0]) && (
+                    <Button
+                      size="small"
+                      onClick={() => openRegularizeModal(missedSessions[0])}
+                    >
+                      Add Checkout
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* 2. Monthly Leave Quota & LOP */}
-      <div className="emp-detail__card">
-        <div className="emp-detail__card-title">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <CalendarDays size={18} style={{ color: '#ff5000' }} />
-            <span>Monthly Leave Quota &amp; LOP</span>
+      {/* Row 2: Complete Leave Information (Monthly Quota/Policy + Requests) */}
+      <div className="emp-att-row emp-att-row--2">
+        <div className="emp-detail__card emp-att-card">
+          <div className="emp-detail__card-title">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <CalendarDays size={18} style={{ color: '#ff5000' }} />
+              <span>Monthly Leave Quota &amp; Policy</span>
+            </div>
+            {balanceData && (
+              <Tag
+                color={
+                  balanceData.weekly_off.remaining + balanceData.sick_leave.remaining <= 0
+                    ? 'error'
+                    : 'success'
+                }
+                style={{ borderRadius: 8, fontWeight: 600, marginInlineEnd: 0 }}
+              >
+                {balanceData.weekly_off.remaining + balanceData.sick_leave.remaining <= 0
+                  ? 'Paid Quota Full'
+                  : `${roundHalf(balanceData.weekly_off.remaining + balanceData.sick_leave.remaining)} Paid Left`}
+              </Tag>
+            )}
           </div>
-          {balanceData && (
-            <Tag
-              color={
-                balanceData.weekly_off.remaining + balanceData.sick_leave.remaining <= 0
-                  ? 'error'
-                  : 'success'
-              }
-              style={{ borderRadius: 8, fontWeight: 600, marginInlineEnd: 0 }}
-            >
-              {balanceData.weekly_off.remaining + balanceData.sick_leave.remaining <= 0
-                ? 'Paid Quota Full'
-                : `${roundHalf(balanceData.weekly_off.remaining + balanceData.sick_leave.remaining)} Paid Left`}
-            </Tag>
+
+          {balanceError ? (
+            <Alert type="warning" showIcon title="Unable to load leave balance for this employee." />
+          ) : (
+            <MonthlyLeaveBalanceCard balance={balanceData} loading={loadingBalance} />
           )}
         </div>
 
-        {balanceError ? (
-          <Alert type="warning" showIcon title="Unable to load leave balance for this employee." />
-        ) : (
-          <MonthlyLeaveBalanceCard balance={balanceData} loading={loadingBalance} />
-        )}
-      </div>
-
-      {/* 3. Leave Requests History */}
-      <div className="emp-detail__card">
-        <div className="emp-detail__card-title">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <FileText size={18} style={{ color: '#ff5000' }} />
-            <span>Leave Requests · {monthLabel}</span>
+        <div className="emp-detail__card emp-att-card">
+          <div className="emp-detail__card-title">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <FileText size={18} style={{ color: '#ff5000' }} />
+              <span>Leave Requests &amp; Breakdown · {monthLabel}</span>
+            </div>
+            <Tag style={{ borderRadius: 8, fontWeight: 600, marginInlineEnd: 0 }}>
+              {leaveItems.length} {leaveItems.length === 1 ? 'Request' : 'Requests'}
+            </Tag>
           </div>
-          <Tag style={{ borderRadius: 8, fontWeight: 600, marginInlineEnd: 0 }}>
-            {leaveItems.length} {leaveItems.length === 1 ? 'Request' : 'Requests'}
-          </Tag>
-        </div>
 
-        {leavesError ? (
-          <Alert type="warning" showIcon title="Unable to load leave history for this employee." />
-        ) : loadingLeaves ? (
-          <Skeleton active paragraph={{ rows: 2 }} />
-        ) : leaveItems.length > 0 ? (
-          <div className="emp-att-scroll">
-            {leaveItems.map((item) => {
-              const showSplit = item.status === 'pending' || item.status === 'approved';
-              return (
-                <div key={item.id} className="emp-leave-row">
-                  <div className="emp-leave-row__head">
-                    <div>
-                      <strong>{formatDateRangeLabel(item.from_date, item.to_date)}</strong>
-                      <span className="emp-leave-row__meta">
-                        {formatDaysCount(item.total_days)} ·{' '}
-                        {item.is_half_day ? 'Half day' : 'Full day'} ·{' '}
-                        {item.leave_type_name || item.leave_type || 'Auto Quota'}
+          <div className="leave-quota-kpis">
+            <div className="leave-quota-kpi">
+              <strong style={{ color: '#16a34a' }}>{leaveCounts.approved}</strong>
+              <span>Approved</span>
+            </div>
+            <div className="leave-quota-kpi">
+              <strong style={{ color: leaveCounts.pending > 0 ? '#d97706' : undefined }}>
+                {leaveCounts.pending}
+              </strong>
+              <span>Pending</span>
+            </div>
+            <div className="leave-quota-kpi">
+              <strong style={{ color: leaveCounts.rejected > 0 ? '#dc2626' : undefined }}>
+                {leaveCounts.rejected}
+              </strong>
+              <span>Rejected</span>
+            </div>
+            <div className="leave-quota-kpi">
+              <strong>{leaveCounts.cancelled}</strong>
+              <span>Cancelled</span>
+            </div>
+          </div>
+
+          {leavesError ? (
+            <Alert type="warning" showIcon title="Unable to load leave history for this employee." />
+          ) : loadingLeaves ? (
+            <Skeleton active paragraph={{ rows: 3 }} />
+          ) : leaveItems.length > 0 ? (
+            <div className="emp-att-scroll">
+              {leaveItems.map((item) => {
+                const showSplit = item.status === 'pending' || item.status === 'approved';
+                return (
+                  <div key={item.id} className="emp-leave-row">
+                    <div className="emp-leave-row__head">
+                      <div>
+                        <strong>{formatDateRangeLabel(item.from_date, item.to_date)}</strong>
+                        <span className="emp-leave-row__meta">
+                          {formatDaysCount(item.total_days)} ·{' '}
+                          {item.is_half_day
+                            ? `Half day (${item.half_day_session === 'second_half' ? '2nd half' : '1st half'})`
+                            : 'Full day'}{' '}
+                          · {item.leave_type_name || item.leave_type || 'Auto Quota'}
+                          {item.branch_name ? ` · ${shortBranch(item.branch_name)}` : ''}
+                        </span>
+                      </div>
+                      <span className={`coupon-status devreq-status--${item.status}`}>
+                        {statusLabel(item.status)}
                       </span>
                     </div>
-                    <span className={`coupon-status devreq-status--${item.status}`}>
-                      {statusLabel(item.status)}
-                    </span>
-                  </div>
 
-                  {showSplit && ((item.paid_days ?? 0) > 0 || (item.unpaid_days ?? 0) > 0) && (
-                    <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
-                      {(item.paid_days ?? 0) > 0 && (
-                        <Tag color="success" style={{ margin: 0, fontSize: '0.72rem' }}>
-                          Paid {item.paid_days}d
-                        </Tag>
-                      )}
-                      {(item.unpaid_days ?? 0) > 0 && (
-                        <Tag color="error" style={{ margin: 0, fontSize: '0.72rem' }}>
-                          LOP {item.unpaid_days}d
-                        </Tag>
-                      )}
-                    </div>
-                  )}
+                    {showSplit && ((item.paid_days ?? 0) > 0 || (item.unpaid_days ?? 0) > 0) && (
+                      <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                        {(item.paid_days ?? 0) > 0 && (
+                          <Tag color="success" style={{ margin: 0, fontSize: '0.72rem' }}>
+                            Paid {item.paid_days}d
+                          </Tag>
+                        )}
+                        {(item.unpaid_days ?? 0) > 0 && (
+                          <Tag color="error" style={{ margin: 0, fontSize: '0.72rem' }}>
+                            LOP {item.unpaid_days}d
+                          </Tag>
+                        )}
+                      </div>
+                    )}
 
-                  {item.reason && <p className="emp-leave-row__reason">{item.reason}</p>}
+                    {item.reason && <p className="emp-leave-row__reason">{item.reason}</p>}
 
-                  {(item.decided_by_name || item.rejection_reason) && (
                     <div className="emp-leave-row__decision">
+                      {item.requested_at && (
+                        <span>Requested: {formatDateTime(item.requested_at)}</span>
+                      )}
                       {item.decided_by_name && (
                         <span>
                           {item.status === 'rejected' ? 'Rejected' : 'Approved'} by{' '}
@@ -860,18 +1146,134 @@ export const EmployeeAttendanceLeaveTab = ({
                         </span>
                       )}
                     </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="emp-att-empty-wrap">
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description={`No leave requests in ${monthLabel}`}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Inline Missed Check-Out Regularization Modal */}
+      <Modal
+        title={`Add Missed Check-Out — ${formatDateShort(editingSession?.attendance_date)}`}
+        open={!!editingSession}
+        centered
+        okText="Save Check-Out"
+        confirmLoading={regularizeMutation.isPending}
+        onCancel={() => {
+          setEditingSession(null);
+          form.resetFields();
+        }}
+        onOk={() => void handleRegularizeSubmit()}
+      >
+        {editingSession && (
+          <>
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginBottom: 16 }}
+              message={
+                <div>
+                  <div>
+                    <strong>Date:</strong> {formatDateShort(editingSession.attendance_date)} ·{' '}
+                    <strong>Check-In:</strong> {formatTime12(editingSession.check_in_time)}
+                  </div>
+                  {editingSession.slot_start && editingSession.slot_end && (
+                    <div>
+                      <strong>Shift:</strong> {formatHHMM12(editingSession.slot_start)} –{' '}
+                      {formatHHMM12(editingSession.slot_end)}
+                    </div>
                   )}
                 </div>
-              );
-            })}
-          </div>
-        ) : (
-          <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={`No leave requests in ${monthLabel}`}
-          />
+              }
+            />
+
+            <Form form={form} layout="vertical" requiredMark>
+              <Form.Item
+                name="checkOutTime"
+                label="Check-Out Time"
+                rules={[
+                  { required: true, message: 'Select check-out time' },
+                  {
+                    validator: async (_, val: Dayjs | undefined) => {
+                      if (!val || !editingSession.check_in_time) return;
+                      const combined = resolveCheckOutDateTime(editingSession, val);
+                      if (!combined) return;
+
+                      const checkIn = dayjs(editingSession.check_in_time);
+                      if (!combined.isAfter(checkIn)) {
+                        throw new Error(`Must be after check-in (${checkIn.format('hh:mm A')})`);
+                      }
+                      if (combined.isAfter(dayjs().add(2, 'minute'))) {
+                        throw new Error('Check-out time cannot be in the future');
+                      }
+                      if (combined.diff(checkIn, 'minutes') > 16 * 60) {
+                        throw new Error('Session cannot exceed 16 hours');
+                      }
+                      if (editingSession.next_check_in_time) {
+                        const nextCi = dayjs(editingSession.next_check_in_time);
+                        if (nextCi.isValid() && combined.isAfter(nextCi)) {
+                          throw new Error(`Must be before next check-in (${nextCi.format('hh:mm A')})`);
+                        }
+                      }
+                    },
+                  },
+                ]}
+              >
+                <TimePicker
+                  use12Hours
+                  format="hh:mm A"
+                  placeholder="Select check-out time"
+                  style={{ width: '100%' }}
+                  needConfirm={false}
+                />
+              </Form.Item>
+
+              {previewDuration != null && (
+                <div
+                  style={{
+                    marginBottom: 14,
+                    padding: '8px 12px',
+                    borderRadius: 8,
+                    background: '#f0fdf4',
+                    border: '1px solid #bbf7d0',
+                    color: '#166534',
+                    fontSize: 13,
+                    fontWeight: 500,
+                  }}
+                >
+                  Updated duration: <strong>{formatMinutesReadable(previewDuration)}</strong> · Status
+                  will become <strong>Present</strong> (0 OT)
+                </div>
+              )}
+
+              <Form.Item
+                name="reason"
+                label="Reason for Manual Check-Out"
+                rules={[
+                  { required: true, whitespace: true, message: 'Please enter a reason' },
+                  { min: 3, message: 'Reason must be at least 3 characters' },
+                ]}
+              >
+                <Input.TextArea
+                  rows={3}
+                  maxLength={500}
+                  showCount
+                  placeholder="e.g. Employee forgot to punch out after morning batch"
+                />
+              </Form.Item>
+            </Form>
+          </>
         )}
-      </div>
+      </Modal>
     </div>
   );
 };

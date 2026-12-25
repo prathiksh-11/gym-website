@@ -172,6 +172,7 @@ export const OvertimePage = () => {
   const sessionColumns: ColumnsType<OvertimeSessionRow> = [
     {
       title: 'Employee',
+      width: '24%',
       render: (_, r) => (
         <div className="devreq-person">
           <span className="devreq-avatar">
@@ -185,77 +186,62 @@ export const OvertimePage = () => {
       ),
     },
     {
-      title: 'Branch',
-      width: 170,
+      title: 'Branch & Date',
+      width: '18%',
       render: (_, r) => (
-        <span style={{ fontWeight: 500 }}>{shortBranch(r.branch_name)}</span>
+        <div className="coupon-cell">
+          <strong>{formatDateLabel(r.attendance_date)}</strong>
+          <span className="coupon-muted">{shortBranch(r.branch_name)}</span>
+        </div>
       ),
     },
     {
-      title: 'Date',
-      dataIndex: 'attendance_date',
-      width: 135,
-      render: (v: string | null) => (
-        <span style={{ fontWeight: 600 }}>{formatDateLabel(v)}</span>
-      ),
-    },
-    {
-      title: 'OT Session Time',
-      width: 195,
+      title: 'OT Session & Type',
+      width: '24%',
       render: (_, r) => (
-        <span className="coupon-meta">
-          <Clock3 size={14} />
-          {formatTime12(r.check_in_time)} – {formatTime12(r.check_out_time)}
-        </span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+          <span className="coupon-meta" style={{ fontSize: 13 }}>
+            <Clock3 size={13} />
+            <span>
+              {formatTime12(r.check_in_time)} – {formatTime12(r.check_out_time)}
+            </span>
+          </span>
+          <Tag color={r.is_unscheduled ? 'orange' : 'blue'} style={{ margin: 0 }}>
+            {r.is_unscheduled ? 'Post-shift / Off-day' : 'Scheduled'}
+          </Tag>
+        </div>
       ),
     },
     {
-      title: 'Type',
-      width: 150,
+      title: 'OT Hours & Status',
+      width: '16%',
       render: (_, r) => (
-        <Tag color={r.is_unscheduled ? 'orange' : 'blue'}>
-          {r.is_unscheduled ? 'Post-shift / Off-day' : 'Scheduled'}
-        </Tag>
-      ),
-    },
-    {
-      title: 'OT Hours',
-      dataIndex: 'overtime_minutes',
-      width: 130,
-      render: (mins: number) => (
-        <strong style={{ color: '#16181f' }}>
-          {formatMinutesReadable(mins)}
-        </strong>
-      ),
-    },
-    {
-      title: 'Status',
-      dataIndex: 'ot_status',
-      width: 120,
-      render: (s: string) => (
-        <span className={`coupon-status devreq-status--${s}`}>
-          {statusLabel(s)}
-        </span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
+          <strong>{formatMinutesReadable(r.overtime_minutes)}</strong>
+          <span className={`coupon-status devreq-status--${r.ot_status}`}>
+            {statusLabel(r.ot_status)}
+          </span>
+        </div>
       ),
     },
     {
       title: 'Action',
-      width: 210,
-      fixed: 'right',
+      width: 190,
+      align: 'right',
       render: (_, r) => {
         const isSelfNonSuperAdmin =
           currentUser?.id != null &&
           Number(r.trainer_id) === Number(currentUser.id) &&
           Number(currentUser.roleId) !== 1;
         if (isSelfNonSuperAdmin) {
-          return <Tag color="default">Self OT (Senior approval required)</Tag>;
+          return <Tag color="default">Senior review</Tag>;
         }
 
         const busy =
           decideMutation.isPending &&
           decideMutation.variables?.attendanceId === r.attendance_id;
         return (
-          <div className="devreq-actions">
+          <div className="devreq-actions" style={{ justifyContent: 'flex-end' }}>
             {r.ot_status !== 'approved' && (
               <Popconfirm
                 title="Approve overtime?"
@@ -271,6 +257,7 @@ export const OvertimePage = () => {
                 <Button
                   type="primary"
                   size="small"
+                  style={{ boxShadow: 'none' }}
                   icon={<CheckCircle2 size={14} />}
                   loading={busy && decideMutation.variables?.status === 'approved'}
                 >
@@ -310,6 +297,7 @@ export const OvertimePage = () => {
   const employeeColumns: ColumnsType<OvertimeEmployeeSummary> = [
     {
       title: 'Employee',
+      width: '28%',
       render: (_, emp) => (
         <div className="devreq-person">
           <span className="devreq-avatar">
@@ -325,13 +313,13 @@ export const OvertimePage = () => {
     {
       title: 'OT Days',
       dataIndex: 'ot_days',
-      width: 110,
+      width: '12%',
       render: (days: number) => <strong>{days}</strong>,
     },
     {
       title: 'Approved OT',
       dataIndex: 'approved_ot_minutes',
-      width: 150,
+      width: '16%',
       render: (mins: number) => (
         <Tag color="green" style={{ fontWeight: 600 }}>
           {formatMinutesReadable(mins)}
@@ -341,7 +329,7 @@ export const OvertimePage = () => {
     {
       title: 'Pending Approval',
       dataIndex: 'pending_ot_minutes',
-      width: 160,
+      width: '16%',
       render: (mins: number) => (
         <Tag color={mins > 0 ? 'gold' : 'default'} style={{ fontWeight: 600 }}>
           {formatMinutesReadable(mins)}
@@ -351,7 +339,7 @@ export const OvertimePage = () => {
     {
       title: 'Rejected OT',
       dataIndex: 'rejected_ot_minutes',
-      width: 140,
+      width: '14%',
       render: (mins: number) => (
         <Tag color={mins > 0 ? 'red' : 'default'}>
           {formatMinutesReadable(mins)}
@@ -361,7 +349,7 @@ export const OvertimePage = () => {
     {
       title: 'Submitted Total',
       dataIndex: 'total_ot_minutes',
-      width: 150,
+      width: '14%',
       render: (mins: number) => <strong>{formatMinutesReadable(mins)}</strong>,
     },
   ];
@@ -496,7 +484,7 @@ export const OvertimePage = () => {
                 showSizeChanger: true,
                 pageSizeOptions: PAGE_SIZE_OPTIONS.map(String),
               }}
-              scroll={{ x: 1150 }}
+              scroll={{ x: 760 }}
             />
           </>
         ) : (
@@ -518,7 +506,7 @@ export const OvertimePage = () => {
               showSizeChanger: true,
               pageSizeOptions: PAGE_SIZE_OPTIONS.map(String),
             }}
-            scroll={{ x: 850 }}
+            scroll={{ x: 760 }}
           />
         )}
       </section>
