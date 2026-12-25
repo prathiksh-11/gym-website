@@ -4001,6 +4001,173 @@
   grid-column: span 2;
 }
 
+.emp-shift-view {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.3rem;
+}
+
+.emp-shift-view__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.emp-shift-view__eff {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: #475569;
+}
+
+.emp-shift-view__eff strong {
+  color: var(--admin-ink);
+  font-weight: 700;
+}
+
+.emp-shift-view__summary {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.05);
+  color: #475569;
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.emp-shift-view__remarks {
+  font-size: 0.76rem;
+  color: #64748b;
+  font-style: italic;
+}
+
+.emp-shift-view__week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.emp-shift-view__day {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.32rem 0.25rem;
+  border-radius: 8px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.emp-shift-view__day--row {
+  min-width: 44px;
+  padding: 0.24rem 0.4rem;
+}
+
+.emp-shift-view__day--on {
+  background: #fff7ed;
+  border: 1px solid rgba(255, 80, 0, 0.25);
+  color: #c2410c;
+}
+
+.emp-shift-view__day--off {
+  background: #f1f5f9;
+  border: 1px dashed rgba(15, 23, 42, 0.12);
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.emp-shift-view__day--off small {
+  font-size: 0.6rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  margin-top: 1px;
+}
+
+.emp-shift-view__slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.emp-shift-view__slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.44rem 0.72rem;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid rgba(22, 24, 31, 0.09);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.emp-shift-view__slot--compact {
+  padding: 0.28rem 0.55rem;
+  border-radius: 8px;
+  gap: 0.35rem;
+}
+
+.emp-shift-view__slot-icon {
+  color: #ff5000;
+  flex-shrink: 0;
+}
+
+.emp-shift-view__slot-idx {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #64748b;
+}
+
+.emp-shift-view__slot-time {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--admin-ink);
+  white-space: nowrap;
+}
+
+.emp-shift-view__slot-dur {
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.emp-shift-view__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.emp-shift-view__row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.emp-shift-view__row-slots {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.emp-shift-view__off-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
 @media (max-width: 1040px) {
   .emp-onboard__sections {
     grid-template-columns: 1fr;
@@ -10035,6 +10202,48 @@ html[data-theme='dark'] .emp-onboard__doc-link,
 .dark .emp-onboard__doc-link {
   background: rgba(255, 80, 0, 0.16) !important;
   color: #ff7a3d !important;
+}
+
+html[data-theme='dark'] .emp-shift-view__eff,
+html[data-theme='dark'] .emp-shift-view__remarks,
+.dark .emp-shift-view__eff,
+.dark .emp-shift-view__remarks {
+  color: #94a3b8;
+}
+
+html[data-theme='dark'] .emp-shift-view__eff strong,
+html[data-theme='dark'] .emp-shift-view__slot-time,
+.dark .emp-shift-view__eff strong,
+.dark .emp-shift-view__slot-time {
+  color: #f8fafc;
+}
+
+html[data-theme='dark'] .emp-shift-view__summary,
+html[data-theme='dark'] .emp-shift-view__slot-dur,
+.dark .emp-shift-view__summary,
+.dark .emp-shift-view__slot-dur {
+  background: #1e293b;
+  color: #cbd5e1;
+}
+
+html[data-theme='dark'] .emp-shift-view__day--on,
+.dark .emp-shift-view__day--on {
+  background: rgba(255, 80, 0, 0.16);
+  border-color: rgba(255, 80, 0, 0.35);
+  color: #fb923c;
+}
+
+html[data-theme='dark'] .emp-shift-view__day--off,
+.dark .emp-shift-view__day--off {
+  background: #1e293b;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #64748b;
+}
+
+html[data-theme='dark'] .emp-shift-view__slot,
+.dark .emp-shift-view__slot {
+  background: #1e293b;
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
 html[data-theme='dark'] strong,

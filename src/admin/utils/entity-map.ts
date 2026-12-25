@@ -385,6 +385,10 @@ export const mapBackendTrainerHistory = (
     raw.total_purchased_session_amount ?? summaryRaw.total_amount
   );
   const myEarnings = raw.my_earnings != null ? asNumber(raw.my_earnings) : undefined;
+  const ptCommissionPercentage =
+    raw.pt_commission_percentage != null
+      ? asNumber(raw.pt_commission_percentage)
+      : mappedTrainer.onboarding?.trainerCommission?.ptCommissionPercentage;
   const totalSessionsPurchasedQty = asNumber(
     raw.total_sessions_purchased_qty ?? summaryRaw.total_sessions_purchased ?? summaryRaw.total_sessions_taken
   );
@@ -466,6 +470,7 @@ export const mapBackendTrainerHistory = (
     trainer: mappedTrainer,
     summary,
     customers,
+    ptCommissionPercentage,
     totalPurchasedSessionAmount,
     myEarnings,
     totalSessionsPurchasedQty,

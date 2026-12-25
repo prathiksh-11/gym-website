@@ -132,9 +132,13 @@ export const EmployeePerformanceAnalytics = ({
       : 0;
   const todayTotal = details?.todaySessionsTotal ?? 0;
   const myEarnings = details?.myEarnings;
-  const commissionPct =
-    myEarnings != null && totalRevenue > 0
-      ? Math.round((myEarnings / totalRevenue) * 100)
+  const configuredCommissionPct =
+    details?.ptCommissionPercentage ??
+    details?.trainer?.onboarding?.trainerCommission?.ptCommissionPercentage ??
+    trainer.onboarding?.trainerCommission?.ptCommissionPercentage;
+  const formattedCommissionPct =
+    configuredCommissionPct != null && Number.isFinite(Number(configuredCommissionPct))
+      ? Number(Number(configuredCommissionPct).toFixed(2))
       : null;
 
   const avgSessionsPerClient =
@@ -325,7 +329,9 @@ export const EmployeePerformanceAnalytics = ({
             </div>
             <strong>{myEarnings != null ? formatCurrency(myEarnings) : '—'}</strong>
             <small>
-              {commissionPct != null ? `${commissionPct}% of revenue` : 'Trainer payout'}
+              {formattedCommissionPct != null
+                ? `${formattedCommissionPct}% PT commission`
+                : 'PT commission not set'}
             </small>
           </article>
 

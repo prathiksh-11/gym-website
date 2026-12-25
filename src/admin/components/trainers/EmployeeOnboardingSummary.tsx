@@ -8,6 +8,7 @@ import {
 import dayjs from 'dayjs';
 import {
   Briefcase,
+  CalendarDays,
   CheckCircle2,
   Clock,
   ExternalLink,
@@ -27,7 +28,12 @@ import {
   TAX_REGIME_OPTIONS,
 } from '@/constants';
 import type { EmployeeAddress, Trainer } from '@/types';
-import { SHIFT_DAY_OPTIONS } from '@/utils/payroll';
+import {
+  SHIFT_DAY_OPTIONS,
+  calculateDayShiftMinutes,
+  formatMinutesDuration,
+  shiftSlotDurationMinutes,
+} from '@/utils/payroll';
 import { formatCurrency, formatDate } from '@/utils/format';
 
 interface EmployeeOnboardingSummaryProps {
@@ -354,81 +360,153 @@ export const EmployeeOnboardingSummary = ({
             span2
             value={
               ob?.shiftSchedule && ob.shiftSchedule.days?.length > 0 ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', fontSize: '0.76rem', color: '#6f7685' }}>
-                    <span>Effective from: <strong style={{ color: 'inherit' }}>{formatDate(ob.shiftSchedule.effectiveFrom)}</strong></span>
-                    {ob.shiftSchedule.remarks && (
-                      <span>· {ob.shiftSchedule.remarks}</span>
-                    )}
-                  </div>
-                  {(() => {
-                    const activeDays = ob.shiftSchedule.days.filter((d) => d.slots?.length > 0);
-                    const signatures = new Set(
-                      activeDays.map((d) =>
-                        JSON.stringify(d.slots.map((s) => `${s.start}-${s.end}`)),
-                      ),
-                    );
-                    const dayShortMap = new Map(SHIFT_DAY_OPTIONS.map((o) => [o.day, o.short]));
+                (() => {
+                  const activeDays = ob.shiftSchedule.days.filter((d) => d.slots?.length > 0);
+                  if (activeDays.length === 0) return '—';
 
-                    if (signatures.size === 1 && activeDays.length > 0) {
-                      const orderedShorts = SHIFT_DAY_OPTIONS.filter((o) =>
-                        activeDays.some((d) => d.day === o.day),
-                      ).map((o) => o.short);
-                      return (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-                          <Tag color="blue" style={{ borderRadius: 6, fontWeight: 600, marginInlineEnd: 0 }}>
-                            {orderedShorts.join(', ')}
-                          </Tag>
-                          {activeDays[0].slots.map((slot, idx) => (
-                            <Tag
-                              key={`${slot.start}-${slot.end}-${idx}`}
-                              icon={<Clock size={12} style={{ marginRight: 4, verticalAlign: 'middle' }} />}
-                              style={{ borderRadius: 6, fontWeight: 500, marginInlineEnd: 0 }}
-                            >
-                              {formatShiftTime(slot.start)} – {formatShiftTime(slot.end)}
-                            </Tag>
-                          ))}
-                        </div>
-                      );
-                    }
+                  const activeDayMap = new Map(activeDays.map((d) => [d.day, d]));
+                  const signatures = new Set(
+                    activeDays.map((d) =>
+                      JSON.stringify(d.slots.map((s) => `${s.start}-${s.end}`)),
+                    ),
+                  );
+                  const isUniform = signatures.size === 1;
+                  const uniformSlots = isUniform ? activeDays[0].slots : [];
+                  const uniformMinutes = isUniform ? calculateDayShiftMinutes(uniformSlots) : 0;
+                  const workingCount = activeDays.length;
+                  const offCount = Math.max(0, 7 - workingCount);
 
-                    return (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                        {SHIFT_DAY_OPTIONS.map((opt) => {
-                          const found = activeDays.find((d) => d.day === opt.day);
-                          if (!found) return null;
-                          return (
-                            <div key={opt.day} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-                              <Tag style={{ borderRadius: 6, fontWeight: 600, minWidth: 42, textAlign: 'center', marginInlineEnd: 0 }}>
-                                {dayShortMap.get(opt.day)}
-                              </Tag>
-                              {found.slots.map((slot, idx) => (
-                                <Tag
-                                  key={`${opt.day}-${slot.start}-${slot.end}-${idx}`}
-                                  icon={<Clock size={12} style={{ marginRight: 4, verticalAlign: 'middle' }} />}
-                                  style={{ borderRadius: 6, fontWeight: 500, marginInlineEnd: 0 }}
+                  return (
+                    <div className="emp-shift-view">
+                      <div className="emp-shift-view__meta">
+                        <span className="emp-shift-view__eff">
+                          <CalendarDays size={13} />
+                          <span>
+                            Effective <strong>{formatDate(ob.shiftSchedule.effectiveFrom)}</strong>
+                          </span>
+                        </span>
+                        <span className="emp-shift-view__summary">
+                          {workingCount} working {workingCount === 1 ? 'day' : 'days'}
+                          {isUniform && uniformMinutes > 0
+                            ? ` · ${formatMinutesDuration(uniformMinutes)}/day`
+                            : offCount > 0
+                              ? ` · ${offCount} off`
+                              : ''}
+                        </span>
+                      </div>
+
+                      {ob.shiftSchedule.remarks && (
+                        <div className="emp-shift-view__remarks">{ob.shiftSchedule.remarks}</div>
+                      )}
+
+                      {isUniform ? (
+                        <>
+                          <div className="emp-shift-view__week" aria-label="Weekly schedule">
+                            {SHIFT_DAY_OPTIONS.map((opt) => {
+                              const isWorking = activeDayMap.has(opt.day);
+                              return (
+                                <span
+                                  key={opt.day}
+                                  className={`emp-shift-view__day ${isWorking ? 'emp-shift-view__day--on' : 'emp-shift-view__day--off'}`}
+                                  title={isWorking ? `${opt.label} (Working)` : `${opt.label} (Week Off)`}
                                 >
-                                  {formatShiftTime(slot.start)} – {formatShiftTime(slot.end)}
-                                </Tag>
-                              ))}
-                            </div>
-                          );
-                        })}
+                                  {opt.short}
+                                  {!isWorking && <small>Off</small>}
+                                </span>
+                              );
+                            })}
+                          </div>
+
+                          <div className="emp-shift-view__slots">
+                            {uniformSlots.map((slot, idx) => {
+                              const mins = shiftSlotDurationMinutes(slot.start, slot.end);
+                              return (
+                                <div
+                                  key={`${slot.start}-${slot.end}-${idx}`}
+                                  className="emp-shift-view__slot"
+                                >
+                                  <Clock size={14} className="emp-shift-view__slot-icon" />
+                                  {uniformSlots.length > 1 && (
+                                    <span className="emp-shift-view__slot-idx">
+                                      Slot {idx + 1}
+                                    </span>
+                                  )}
+                                  <span className="emp-shift-view__slot-time">
+                                    {formatShiftTime(slot.start)} – {formatShiftTime(slot.end)}
+                                  </span>
+                                  {mins > 0 && (
+                                    <span className="emp-shift-view__slot-dur">
+                                      {formatMinutesDuration(mins)}
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </>
+                      ) : (
+                        <div className="emp-shift-view__rows">
+                          {SHIFT_DAY_OPTIONS.map((opt) => {
+                            const found = activeDayMap.get(opt.day);
+                            const dayMins = found ? calculateDayShiftMinutes(found.slots) : 0;
+                            return (
+                              <div key={opt.day} className="emp-shift-view__row">
+                                <span
+                                  className={`emp-shift-view__day emp-shift-view__day--row ${found ? 'emp-shift-view__day--on' : 'emp-shift-view__day--off'}`}
+                                >
+                                  {opt.short}
+                                </span>
+                                {found ? (
+                                  <div className="emp-shift-view__row-slots">
+                                    {found.slots.map((slot, idx) => (
+                                      <span
+                                        key={`${opt.day}-${slot.start}-${slot.end}-${idx}`}
+                                        className="emp-shift-view__slot emp-shift-view__slot--compact"
+                                      >
+                                        <Clock size={12} className="emp-shift-view__slot-icon" />
+                                        <span className="emp-shift-view__slot-time">
+                                          {formatShiftTime(slot.start)} – {formatShiftTime(slot.end)}
+                                        </span>
+                                      </span>
+                                    ))}
+                                    {dayMins > 0 && (
+                                      <span className="emp-shift-view__slot-dur">
+                                        {formatMinutesDuration(dayMins)}
+                                      </span>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <span className="emp-shift-view__off-label">Week Off</span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()
+              ) : ob?.customShifts && ob.customShifts.length > 0 ? (
+                <div className="emp-shift-view__slots">
+                  {ob.customShifts.map((shift, idx) => {
+                    const mins = shiftSlotDurationMinutes(shift.startTime, shift.endTime);
+                    return (
+                      <div
+                        key={`${shift.startTime}-${shift.endTime}-${idx}`}
+                        className="emp-shift-view__slot"
+                      >
+                        <Clock size={14} className="emp-shift-view__slot-icon" />
+                        <span className="emp-shift-view__slot-time">
+                          {formatShiftTime(shift.startTime)} – {formatShiftTime(shift.endTime)}
+                        </span>
+                        {mins > 0 && (
+                          <span className="emp-shift-view__slot-dur">
+                            {formatMinutesDuration(mins)}
+                          </span>
+                        )}
                       </div>
                     );
-                  })()}
-                </div>
-              ) : ob?.customShifts && ob.customShifts.length > 0 ? (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {ob.customShifts.map((shift, idx) => (
-                    <Tag
-                      key={`${shift.startTime}-${shift.endTime}-${idx}`}
-                      icon={<Clock size={12} style={{ marginRight: 4, verticalAlign: 'middle' }} />}
-                      style={{ borderRadius: 6, fontWeight: 500, marginInlineEnd: 0 }}
-                    >
-                      {formatShiftTime(shift.startTime)} – {formatShiftTime(shift.endTime)}
-                    </Tag>
-                  ))}
+                  })}
                 </div>
               ) : (
                 '—'

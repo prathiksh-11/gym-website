@@ -524,6 +524,7 @@ export interface TrainerDetails {
   trainer: Trainer;
   summary: TrainerHistorySummary;
   customers: TrainerCustomerTotal[];
+  ptCommissionPercentage?: number;
   totalPurchasedSessionAmount?: number;
   myEarnings?: number;
   totalSessionsPurchasedQty?: number;

@@ -655,6 +655,23 @@ export const TrainerList = () => {
                         <Tag>
                           {trainer.employeeCode || `ID #${trainer.id}`}
                         </Tag>
+                        {(() => {
+                          const savedPct =
+                            trainer.onboarding?.trainerCommission?.ptCommissionPercentage;
+                          const effectivePct = savedPct ?? details?.ptCommissionPercentage;
+                          if (savedPct == null && trainer.trainerType !== 'pt_trainer') {
+                            return null;
+                          }
+                          const displayPct =
+                            effectivePct != null && Number.isFinite(Number(effectivePct))
+                              ? Number(Number(effectivePct).toFixed(2))
+                              : 0;
+                          return (
+                            <Tag color={savedPct != null ? 'orange' : 'default'}>
+                              PT Commission: {displayPct}%
+                            </Tag>
+                          );
+                        })()}
                         {trainer.payrollReady === false && (
                           <Tag
                             color="gold"
