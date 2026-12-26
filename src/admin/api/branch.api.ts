@@ -95,6 +95,17 @@ export const branchApi = {
     return mapBackendBranchDetails(raw);
   },
 
+  /** GET /branch-qr/:id — the A4 poster page members scan at the gym */
+  getQrPoster: async (id: string): Promise<string> => {
+    const { data } = await apiClient.get<{ data?: { html?: string } }>(
+      ENDPOINTS.BRANCHES.QR_POSTER(id),
+    );
+    if (!data?.data?.html) {
+      throw { message: 'Could not load the QR poster', status: 500 };
+    }
+    return data.data.html;
+  },
+
   create: async (payload: Omit<Branch, 'id'>): Promise<Branch> => {
     if (USE_MOCK) {
       await delay();

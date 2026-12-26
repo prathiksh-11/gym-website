@@ -49,6 +49,17 @@ export const useBranchDetails = (id?: string | null) =>
     staleTime: 30_000,
   });
 
+export const useBranchQrPoster = (id?: string | null) =>
+  useQuery({
+    queryKey: ['branch-qr', id],
+    queryFn: () => branchService.getQrPoster(id!),
+    enabled: Boolean(id),
+    // Always fresh: an old code must never be printed.
+    staleTime: 0,
+    gcTime: 0,
+    retry: 1,
+  });
+
 export const useBranchMutations = () => {
   const queryClient = useQueryClient();
   const invalidate = () => {

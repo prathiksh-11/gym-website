@@ -80,6 +80,7 @@ export const ENDPOINTS = {
     CREATE: '/addbranches',
     UPDATE: '/updatebranches',
     DELETE: '/deletebranches',
+    QR_POSTER: (id: string) => `/branch-qr/${id}`,
   },
   SUBSCRIPTIONS: {
     ROOT: '/getallsubscriptions',

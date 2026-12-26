@@ -3,6 +3,7 @@ import {
   EditOutlined,
   MailOutlined,
   PhoneOutlined,
+  QrcodeOutlined,
   SearchOutlined,
   UserOutlined,
 } from '@ant-design/icons';
@@ -34,6 +35,7 @@ import {
 import { useAuthStore } from '@/store/auth.store';
 import { useTableParams } from '@/hooks/useTableParams';
 import type { Branch, BranchPerson } from '@/types';
+import { BranchQrModal } from './BranchQrModal';
 
 dayjs.extend(customParseFormat);
 
@@ -114,6 +116,7 @@ export const BranchList = () => {
   const { update } = useBranchMutations();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Branch | null>(null);
+  const [qrBranch, setQrBranch] = useState<Branch | null>(null);
   const [imagePreview, setImagePreview] = useState<string | undefined>();
   const [form] = Form.useForm();
   const { data: details, isLoading: loadingDetails } =
@@ -300,6 +303,16 @@ export const BranchList = () => {
                 </button>
 
                 <div className="brch-card__actions">
+                  {branch.status === 'active' && (
+                    <Button
+                      type="text"
+                      icon={<QrcodeOutlined />}
+                      onClick={() => setQrBranch(branch)}
+                      className="brch-card__btn-edit"
+                    >
+                      QR poster
+                    </Button>
+                  )}
                   <Button
                     type="text"
                     icon={<EditOutlined />}
@@ -338,6 +351,8 @@ export const BranchList = () => {
           </div>
         )}
       </section>
+
+      <BranchQrModal branch={qrBranch} onClose={() => setQrBranch(null)} />
 
       <Drawer
         open={Boolean(selectedId)}
