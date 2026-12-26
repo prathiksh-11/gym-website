@@ -74,6 +74,12 @@ export const ENDPOINTS = {
     SETTINGS: '/leave/settings',
     EMPLOYEE_SALARY: '/leave/employee-salary',
   },
+  MONTHLY_GIFTS: {
+    ROOT: '/monthly-gifts',
+    BY_MONTH: (month: string) => `/monthly-gifts/${month}`,
+    WINNERS: (month: string) => `/monthly-gifts/${month}/winners`,
+    WINNER: (id: number) => `/monthly-gifts/winners/${id}`,
+  },
   BRANCHES: {
     ROOT: '/getbranches',
     BY_ID: (id: string) => `/getbranchdetails/${id}`,

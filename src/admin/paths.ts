@@ -21,6 +21,7 @@ export const ADMIN_PREFIXES = [
   '/transactions',
   '/coupons',
   '/offers',
+  '/monthly-gift',
   '/notifications',
   '/settings',
   '/profile',

@@ -440,6 +440,7 @@ export const FULL_ADMIN_PERMS = [
   'transactions',
   'coupons',
   'notifications',
+  'monthly-gift',
   'offers',
   'settings',
   'profile',

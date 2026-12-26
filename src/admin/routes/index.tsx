@@ -67,6 +67,11 @@ const TransactionList = lazy(() =>
 const CouponList = lazy(() =>
   import('@/pages/coupons/CouponList').then((m) => ({ default: m.CouponList })),
 );
+const MonthlyGiftPage = lazy(() =>
+  import('@/pages/monthly-gift/MonthlyGiftPage').then((m) => ({
+    default: m.MonthlyGiftPage,
+  })),
+);
 const AdminOffers = lazy(() => import('@/components/AdminOffers'));
 const BookingReport = lazy(() =>
   import('@/pages/reports/BookingReport').then((m) => ({ default: m.BookingReport })),
@@ -164,6 +169,10 @@ export const AppRouter = () =>
                   element: withSuspense(<CouponList />),
                 },
               ],
+            },
+            {
+              element: <ProtectedRoute permission="monthly-gift" />,
+              children: [{ path: '/monthly-gift', element: withSuspense(<MonthlyGiftPage />) }],
             },
             {
               element: <ProtectedRoute permission="offers" />,
