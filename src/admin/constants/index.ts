@@ -18,6 +18,9 @@ import type {
   TrainerType,
   UserRole,
   WeekDay,
+  TicketCategory,
+  TicketPriority,
+  TicketStatus,
 } from '@/types';
 
 export const APP_NAME = import.meta.env.VITE_APP_NAME ?? 'Game On';
@@ -409,7 +412,48 @@ export const STATUS_COLORS: Record<string, string> = {
   scheduled: 'processing',
   completed: 'success',
   no_show: 'warning',
+  open: 'error',
+  in_progress: 'processing',
+  waiting_on_customer: 'warning',
+  resolved: 'success',
+  closed: 'default',
 };
+
+export const TICKET_STATUS_OPTIONS: {
+  value: TicketStatus;
+  label: string;
+  color: string;
+}[] = [
+  { value: 'open', label: 'Open', color: 'red' },
+  { value: 'in_progress', label: 'In Progress', color: 'blue' },
+  { value: 'waiting_on_customer', label: 'Waiting on Client', color: 'orange' },
+  { value: 'resolved', label: 'Resolved', color: 'green' },
+  { value: 'closed', label: 'Closed', color: 'default' },
+];
+
+export const TICKET_PRIORITY_OPTIONS: {
+  value: TicketPriority;
+  label: string;
+  color: string;
+}[] = [
+  { value: 'low', label: 'Low', color: 'default' },
+  { value: 'medium', label: 'Medium', color: 'blue' },
+  { value: 'high', label: 'High', color: 'orange' },
+  { value: 'urgent', label: 'Urgent', color: 'red' },
+];
+
+export const TICKET_CATEGORY_OPTIONS: {
+  value: TicketCategory;
+  label: string;
+}[] = [
+  { value: 'equipment', label: 'Equipment & Machines' },
+  { value: 'facility_hygiene', label: 'Facility & Hygiene' },
+  { value: 'trainer_staff', label: 'Trainer / Staff' },
+  { value: 'billing_subscription', label: 'Billing & Membership' },
+  { value: 'pt_session', label: 'PT Sessions' },
+  { value: 'app_technical', label: 'Mobile App / Technical' },
+  { value: 'other', label: 'Other / General' },
+];
 
 /** Theme tokens — aligned with website brand. Do not hardcode elsewhere. */
 export const THEME_TOKENS = {
@@ -432,6 +476,7 @@ export const FULL_ADMIN_PERMS = [
   'dashboard',
   'customers',
   'trainers',
+  'tickets',
   'branches',
   'subscriptions',
   'sessions',
@@ -453,6 +498,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
     'dashboard',
     'customers',
     'trainers',
+    'tickets',
     'subscriptions',
     'sessions',
     'events',

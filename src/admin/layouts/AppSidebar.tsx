@@ -8,6 +8,7 @@ import {
   CreditCard,
   Dumbbell,
   Gift,
+  LifeBuoy,
   Smartphone,
   LayoutDashboard,
   LogOut,
@@ -73,6 +74,12 @@ const MENU_SECTIONS: NavSection[] = [
         label: 'Customers',
         permission: 'customers',
         icon: <Users {...iconProps} />,
+      },
+      {
+        key: '/tickets',
+        label: 'Tickets',
+        permission: 'tickets',
+        icon: <LifeBuoy {...iconProps} />,
       },
       {
         key: '/trainers',

@@ -80,6 +80,14 @@ export default function Footer() {
               </li>
               <li>
                 <Link
+                  to="/membership-terms"
+                  className="text-sm text-white/50 hover:text-[#ffb089] transition-colors duration-300"
+                >
+                  Membership Terms
+                </Link>
+              </li>
+              <li>
+                <Link
                   to="/account-deletion"
                   className="text-sm text-white/50 hover:text-[#ffb089] transition-colors duration-300"
                 >
@@ -194,6 +202,12 @@ export default function Footer() {
               className="text-white/35 text-xs hover:text-[#ffb089] transition-colors duration-300"
             >
               Privacy
+            </Link>
+            <Link
+              to="/membership-terms"
+              className="text-white/35 text-xs hover:text-[#ffb089] transition-colors duration-300"
+            >
+              Membership Terms
             </Link>
             <Link
               to="/account-deletion"

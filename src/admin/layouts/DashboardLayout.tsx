@@ -5,6 +5,7 @@ import {
   useFcmRegistration,
   useNotificationRealtime,
 } from '@/hooks/useNotifications';
+import { useTicketRealtime } from '@/hooks/useTickets';
 import { unlockNotificationAudio } from '@/utils/notification-sound';
 import { CashPaymentApprovalHost } from '@/components/cash/CashPaymentApprovalHost';
 import { AppHeader } from './AppHeader';
@@ -18,6 +19,7 @@ export const DashboardLayout = () => {
   const setCollapsed = useThemeStore((s) => s.setCollapsed);
   useFcmRegistration();
   useNotificationRealtime();
+  useTicketRealtime();
 
   useEffect(() => {
     if (screens.md === false) {

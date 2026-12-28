@@ -27,7 +27,7 @@ import {
   PF_WAGE_BASIS_OPTIONS,
   TAX_REGIME_OPTIONS,
 } from '@/constants';
-import type { EmployeeAddress, Trainer } from '@/types';
+import type { Branch, EmployeeAddress, Trainer } from '@/types';
 import {
   SHIFT_DAY_OPTIONS,
   calculateDayShiftMinutes,
@@ -35,10 +35,12 @@ import {
   shiftSlotDurationMinutes,
 } from '@/utils/payroll';
 import { formatCurrency, formatDate } from '@/utils/format';
+import { OfferLetterModal } from './OfferLetterModal';
 
 interface EmployeeOnboardingSummaryProps {
   trainer: Trainer;
   branchNameById: Record<string, string>;
+  branchById?: Record<string, Branch>;
   canViewSalary: boolean;
   onEdit?: (trainer: Trainer) => void;
 }
@@ -136,10 +138,12 @@ const SectionCard = ({
 export const EmployeeOnboardingSummary = ({
   trainer,
   branchNameById,
+  branchById,
   canViewSalary,
   onEdit,
 }: EmployeeOnboardingSummaryProps) => {
   const [showAccountNumber, setShowAccountNumber] = useState(false);
+  const [offerModalOpen, setOfferModalOpen] = useState(false);
 
   const ob = trainer.onboarding;
   const missingFields = trainer.missingPayrollFields ?? [];
@@ -187,6 +191,29 @@ export const EmployeeOnboardingSummary = ({
 
   return (
     <div className="emp-onboard">
+      {canViewSalary && (
+        <div className="emp-onboard__offer-bar">
+          <div className="emp-onboard__offer-bar-text">
+            <span className="emp-onboard__section-icon">
+              <FileTextOutlined />
+            </span>
+            <div>
+              <strong>Offer Letter</strong>
+              <span>
+                Generate a printable A4 employment offer letter from this onboarding profile.
+              </span>
+            </div>
+          </div>
+          <Button
+            type="primary"
+            icon={<FileTextOutlined />}
+            onClick={() => setOfferModalOpen(true)}
+          >
+            Generate Offer Letter
+          </Button>
+        </div>
+      )}
+
       {/* Payroll / Onboarding Completeness Callout */}
       {trainer.payrollReady === true && (
         <div className="emp-onboard__status-banner emp-onboard__status-banner--ready">
@@ -768,6 +795,18 @@ export const EmployeeOnboardingSummary = ({
         </SectionCard>
       )}
       </div>
+
+      {canViewSalary && (
+        <OfferLetterModal
+          open={offerModalOpen}
+          trainer={trainer}
+          branchNameById={branchNameById}
+          branchById={branchById}
+          canViewSalary={canViewSalary}
+          onClose={() => setOfferModalOpen(false)}
+          onEditOnboarding={onEdit}
+        />
+      )}
     </div>
   );
 };

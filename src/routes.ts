@@ -11,6 +11,7 @@ export default [
   route('download', 'routes/download.tsx'),
   route('success', 'routes/success.tsx'),
   route('privacy', 'routes/privacy.tsx'),
+  route('membership-terms', 'routes/membership-terms.tsx'),
   route('account-deletion', 'routes/account-deletion.tsx'),
   route('delete-account', 'routes/delete-account.tsx'),
   // Admin dashboard paths and unknown URLs (404).
