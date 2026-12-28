@@ -993,3 +993,147 @@ export interface ApiError {
   status?: number;
   code?: string;
 }
+
+export type TicketStatus =
+  | 'open'
+  | 'in_progress'
+  | 'waiting_on_customer'
+  | 'resolved'
+  | 'closed';
+
+export type TicketPriority = 'low' | 'medium' | 'high' | 'urgent';
+
+export type TicketCategory =
+  | 'equipment'
+  | 'facility_hygiene'
+  | 'trainer_staff'
+  | 'billing_subscription'
+  | 'pt_session'
+  | 'app_technical'
+  | 'other';
+
+export type TicketSenderRole =
+  | 'customer'
+  | 'employee'
+  | 'branch_manager'
+  | 'admin'
+  | 'super_admin';
+
+export interface TicketAttachment {
+  id?: string;
+  url: string;
+  name?: string;
+  mimeType?: string;
+}
+
+export interface TicketMessage {
+  id: string;
+  ticketId: string;
+  senderId: string;
+  senderName: string;
+  senderRole: TicketSenderRole;
+  message: string;
+  attachments?: TicketAttachment[];
+  isInternal: boolean;
+  createdAt: string;
+}
+
+export interface TicketActivityLog {
+  id: string;
+  ticketId: string;
+  actorId?: string;
+  actorName: string;
+  actorRole?: string;
+  action:
+    | 'created'
+    | 'assigned'
+    | 'reassigned'
+    | 'status_changed'
+    | 'priority_changed'
+    | 'replied'
+    | 'internal_note'
+    | 'resolved'
+    | 'closed'
+    | 'reopened';
+  note?: string;
+  createdAt: string;
+}
+
+export interface Ticket {
+  id: string;
+  ticketNumber: string;
+  customerId: string;
+  customerName: string;
+  customerMobile?: string;
+  customerEmail?: string;
+  customerAvatar?: string;
+  branchId: string;
+  branchName?: string;
+  category: TicketCategory;
+  subject: string;
+  description: string;
+  priority: TicketPriority;
+  status: TicketStatus;
+  source?: 'mobile_app' | 'web' | 'walk_in';
+  attachments?: TicketAttachment[];
+  assignedToId?: string | null;
+  assignedToName?: string | null;
+  assignedToRole?: string | null;
+  assignedByName?: string | null;
+  assignedAt?: string | null;
+  resolvedByName?: string | null;
+  resolvedAt?: string | null;
+  resolutionNote?: string | null;
+  closedByName?: string | null;
+  closedByRole?: string | null;
+  closedAt?: string | null;
+  closedReason?: string | null;
+  customerRating?: number | null;
+  customerFeedback?: string | null;
+  lastReplyAt?: string | null;
+  lastReplyByRole?: TicketSenderRole | null;
+  unreadCount?: number;
+  createdAt: string;
+  updatedAt: string;
+  messages?: TicketMessage[];
+  activityLogs?: TicketActivityLog[];
+}
+
+export interface TicketListParams extends PaginatedRequest {
+  priority?: TicketPriority | 'all';
+  category?: TicketCategory | 'all';
+  assignedTo?: string;
+  unassignedOnly?: boolean;
+}
+
+export interface CreateTicketPayload {
+  customerId?: string;
+  customerName?: string;
+  customerMobile?: string;
+  branchId: string;
+  category: TicketCategory;
+  priority: TicketPriority;
+  subject: string;
+  description: string;
+  assignedToId?: string;
+}
+
+export interface ReplyTicketPayload {
+  ticketId: string;
+  message: string;
+  isInternal?: boolean;
+  nextStatus?: TicketStatus;
+  attachments?: TicketAttachment[];
+}
+
+export interface AssignTicketPayload {
+  ticketId: string;
+  assignedToId: string | null;
+}
+
+export interface UpdateTicketStatusPayload {
+  ticketId: string;
+  status?: TicketStatus;
+  priority?: TicketPriority;
+  note?: string;
+}

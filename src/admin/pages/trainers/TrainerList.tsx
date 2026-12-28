@@ -117,6 +117,12 @@ export const TrainerList = () => {
     return map;
   }, [branchesData?.data]);
 
+  const branchById = useMemo(() => {
+    const map: Record<string, (typeof branchesData extends { data: (infer B)[] } | undefined ? B : never)> = {};
+    for (const b of branchesData?.data ?? []) map[b.id] = b;
+    return map;
+  }, [branchesData?.data]);
+
   const { data: allTrainers, isLoading: loadingAll } = useTrainersAll();
   const { data, isLoading } = useTrainers(params, branchNameById);
   const { create, update, setStatus, initiateExit } = useTrainerMutations();
@@ -753,6 +759,7 @@ export const TrainerList = () => {
                   <EmployeeOnboardingSummary
                     trainer={trainer}
                     branchNameById={branchNameById}
+                    branchById={branchById}
                     canViewSalary={canViewSalary}
                     onEdit={(target) => {
                       setSelectedId(null);

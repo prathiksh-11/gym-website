@@ -31,6 +31,16 @@ export const ENDPOINTS = {
     APPROVE: '/device-requests/approve',
     REJECT: '/device-requests/reject',
   },
+  TICKETS: {
+    ROOT: '/tickets',
+    BY_ID: (id: string) => `/tickets/${id}`,
+    CREATE: '/tickets',
+    ASSIGN: (id: string) => `/tickets/${id}/assign`,
+    REPLY: (id: string) => `/tickets/${id}/reply`,
+    STATUS: (id: string) => `/tickets/${id}/status`,
+    CLOSE: (id: string) => `/tickets/${id}/close`,
+    REOPEN: (id: string) => `/tickets/${id}/reopen`,
+  },
   COUPONS: {
     ROOT: '/getcoupons',
     CREATE: '/addcoupon',

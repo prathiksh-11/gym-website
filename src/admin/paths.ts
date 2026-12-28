@@ -9,6 +9,7 @@ export const ADMIN_PREFIXES = [
   '/dashbaord',
   '/customers',
   '/trainers',
+  '/tickets',
   '/device-requests',
   '/attendance',
   '/overtime',

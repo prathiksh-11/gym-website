@@ -43,6 +43,9 @@ type Pages = {
   "/privacy": {
     params: {};
   };
+  "/membership-terms": {
+    params: {};
+  };
   "/account-deletion": {
     params: {};
   };
@@ -59,7 +62,7 @@ type Pages = {
 type RouteFiles = {
   "root.tsx": | {
     id: "root";
-    page: "/" | "/about" | "/gyms" | "/gyms/:slug" | "/locations" | "/careers" | "/contact" | "/download" | "/success" | "/privacy" | "/account-deletion" | "/delete-account" | "/*";
+    page: "/" | "/about" | "/gyms" | "/gyms/:slug" | "/locations" | "/careers" | "/contact" | "/download" | "/success" | "/privacy" | "/membership-terms" | "/account-deletion" | "/delete-account" | "/*";
   };
   "routes/home.tsx": | {
     id: "routes/home";
@@ -101,6 +104,10 @@ type RouteFiles = {
     id: "routes/privacy";
     page: | "/privacy";
   };
+  "routes/membership-terms.tsx": | {
+    id: "routes/membership-terms";
+    page: | "/membership-terms";
+  };
   "routes/account-deletion.tsx": | {
     id: "routes/account-deletion";
     page: | "/account-deletion";
@@ -127,6 +134,7 @@ type RouteModules = {
   "routes/download": typeof import("./src/routes/download.tsx");
   "routes/success": typeof import("./src/routes/success.tsx");
   "routes/privacy": typeof import("./src/routes/privacy.tsx");
+  "routes/membership-terms": typeof import("./src/routes/membership-terms.tsx");
   "routes/account-deletion": typeof import("./src/routes/account-deletion.tsx");
   "routes/delete-account": typeof import("./src/routes/delete-account.tsx");
   "routes/catchall": typeof import("./src/routes/catchall.tsx");

@@ -205,6 +205,7 @@ export const AttendancePage = () => {
       setEditingSession(null);
       form.resetFields();
       void qc.invalidateQueries({ queryKey: ['attendance'] });
+      void qc.invalidateQueries({ queryKey: ['overtime'] });
       void qc.invalidateQueries({ queryKey: ['reports'] });
     },
     onError: (err: { message?: string }) => {

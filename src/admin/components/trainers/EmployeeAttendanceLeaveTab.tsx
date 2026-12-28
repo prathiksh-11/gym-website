@@ -716,6 +716,7 @@ export const EmployeeAttendanceLeaveTab = ({
       form.resetFields();
       void qc.invalidateQueries({ queryKey: ['trainer-drawer'] });
       void qc.invalidateQueries({ queryKey: ['attendance'] });
+      void qc.invalidateQueries({ queryKey: ['overtime'] });
       void qc.invalidateQueries({ queryKey: ['reports'] });
     },
     onError: (err: { message?: string }) => {

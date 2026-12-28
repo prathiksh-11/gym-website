@@ -27,5 +27,6 @@ export const PUBLIC_STATIC_PATHS = [
   '/contact',
   '/download',
   '/privacy',
+  '/membership-terms',
   '/account-deletion',
 ] as const;

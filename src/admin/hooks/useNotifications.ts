@@ -19,6 +19,7 @@ import {
   CASH_PAYMENT_EVENT,
   CASH_PAYMENT_RESOLVED_EVENT,
 } from '@/components/cash/CashPaymentApprovalHost';
+import { TICKET_FCM_EVENT, TICKETS_QUERY_KEY } from '@/hooks/useTickets';
 
 const LIST_KEY = ['notifications'];
 const UNREAD_KEY = ['notifications', 'unread'];
@@ -206,6 +207,15 @@ export const useFcmRegistration = () => {
               detail: payload.data as Record<string, unknown>,
             }),
           );
+        }
+
+        if (String(type || '').toLowerCase().includes('ticket')) {
+          window.dispatchEvent(
+            new CustomEvent(TICKET_FCM_EVENT, {
+              detail: (payload.data ?? {}) as Record<string, unknown>,
+            }),
+          );
+          void queryClient.invalidateQueries({ queryKey: TICKETS_QUERY_KEY });
         }
 
         void queryClient.invalidateQueries({ queryKey: LIST_KEY });
