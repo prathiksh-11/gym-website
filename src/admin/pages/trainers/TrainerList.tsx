@@ -34,6 +34,7 @@ import { EmployeeAttendanceLeaveTab } from '@/components/trainers/EmployeeAttend
 import { EmployeeFormStepper } from '@/components/trainers/EmployeeFormStepper';
 import { EmployeeOnboardingSummary } from '@/components/trainers/EmployeeOnboardingSummary';
 import { EmployeePerformanceAnalytics } from '@/components/trainers/EmployeePerformanceAnalytics';
+import { TrainerLeadsTab } from '@/pages/leads/TrainerLeadsTab';
 import { PAGE_SIZE_OPTIONS, TRAINER_TYPE_OPTIONS, resolveTrainerType, trainerTypeLabel, trainerTypeTagColor } from '@/constants';
 import { useBranches } from '@/hooks/useBranches';
 import {
@@ -128,7 +129,9 @@ export const TrainerList = () => {
   const { create, update, setStatus, initiateExit } = useTrainerMutations();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [drawerTab, setDrawerTab] = useState<'analytics' | 'onboarding' | 'attendance_leave'>('analytics');
+  const [drawerTab, setDrawerTab] = useState<
+    'analytics' | 'onboarding' | 'attendance_leave' | 'leads'
+  >('analytics');
   const { data: details, isLoading: loadingDetails } = useTrainerDetails(selectedId);
 
   const canViewSalary =
@@ -729,13 +732,19 @@ export const TrainerList = () => {
                   </div>
                 </div>
 
-                {/* Clean View Switcher: Analytics vs Onboarding Details vs Attendance & Leave */}
+                {/* Clean View Switcher: Analytics vs Onboarding Details vs Attendance & Leave vs Leads */}
                 <Segmented
                   block
                   size="large"
                   value={drawerTab}
                   onChange={(val) =>
-                    setDrawerTab(val as 'analytics' | 'onboarding' | 'attendance_leave')
+                    setDrawerTab(
+                      val as
+                        | 'analytics'
+                        | 'onboarding'
+                        | 'attendance_leave'
+                        | 'leads',
+                    )
                   }
                   className="emp-detail__tabs"
                   options={[
@@ -752,6 +761,7 @@ export const TrainerList = () => {
                       value: 'onboarding',
                     },
                     { label: 'Attendance & Leave', value: 'attendance_leave' },
+                    { label: 'Leads', value: 'leads' },
                   ]}
                 />
 
@@ -770,6 +780,12 @@ export const TrainerList = () => {
                   <EmployeeAttendanceLeaveTab
                     trainerId={trainer.id}
                     canViewSalary={canViewSalary}
+                  />
+                ) : drawerTab === 'leads' ? (
+                  <TrainerLeadsTab
+                    trainerId={trainer.id}
+                    trainerName={trainer.name}
+                    trainerBranchIds={trainer.branchIds}
                   />
                 ) : (
                   <EmployeePerformanceAnalytics trainer={trainer} details={details} />

@@ -21,6 +21,11 @@ import type {
   TicketCategory,
   TicketPriority,
   TicketStatus,
+  LeadConversionStatus,
+  LeadFollowUpOutcome,
+  LeadFollowUpType,
+  LeadSource,
+  LeadStatus,
 } from '@/types';
 
 export const APP_NAME = import.meta.env.VITE_APP_NAME ?? 'Game On';
@@ -476,6 +481,7 @@ export const FULL_ADMIN_PERMS = [
   'dashboard',
   'customers',
   'trainers',
+  'leads',
   'tickets',
   'branches',
   'subscriptions',
@@ -498,6 +504,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
     'dashboard',
     'customers',
     'trainers',
+    'leads',
     'tickets',
     'subscriptions',
     'sessions',
@@ -508,10 +515,11 @@ export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
     'notifications',
     'profile',
   ],
-  Trainer: ['dashboard', 'sessions', 'customers', 'profile'],
+  Trainer: ['dashboard', 'leads', 'sessions', 'customers', 'profile'],
   Receptionist: [
     'dashboard',
     'customers',
+    'leads',
     'subscriptions',
     'sessions',
     'events',
@@ -519,3 +527,60 @@ export const ROLE_PERMISSIONS: Record<UserRole, string[]> = {
     'profile',
   ],
 };
+
+export const LEAD_STATUS_OPTIONS: {
+  value: LeadStatus;
+  label: string;
+  color: string;
+}[] = [
+  { value: 'new', label: 'New', color: 'blue' },
+  { value: 'contacted', label: 'Contacted', color: 'cyan' },
+  { value: 'interested', label: 'Interested', color: 'purple' },
+  { value: 'follow_up', label: 'Follow-up', color: 'orange' },
+  { value: 'trial_scheduled', label: 'Trial Scheduled', color: 'gold' },
+  { value: 'converted', label: 'Converted', color: 'green' },
+  { value: 'lost', label: 'Lost', color: 'red' },
+];
+
+export const LEAD_CONVERSION_STATUS_OPTIONS: {
+  value: LeadConversionStatus;
+  label: string;
+  color: string;
+}[] = [
+  { value: 'pending', label: 'Pending', color: 'default' },
+  { value: 'in_progress', label: 'In Progress', color: 'processing' },
+  { value: 'converted', label: 'Converted', color: 'success' },
+  { value: 'lost', label: 'Lost', color: 'error' },
+];
+
+export const LEAD_SOURCE_OPTIONS: { value: LeadSource; label: string }[] = [
+  { value: 'walk_in', label: 'Walk-in' },
+  { value: 'phone', label: 'Phone Call' },
+  { value: 'instagram', label: 'Instagram' },
+  { value: 'website', label: 'Website' },
+  { value: 'referral', label: 'Referral' },
+  { value: 'whatsapp', label: 'WhatsApp' },
+  { value: 'other', label: 'Other' },
+];
+
+export const FOLLOWUP_TYPE_OPTIONS: { value: LeadFollowUpType; label: string }[] = [
+  { value: 'call', label: 'Phone Call' },
+  { value: 'whatsapp', label: 'WhatsApp' },
+  { value: 'visit', label: 'Gym Visit' },
+  { value: 'trial', label: 'Trial Session' },
+  { value: 'meeting', label: 'In-Person Meeting' },
+  { value: 'other', label: 'Other' },
+];
+
+export const FOLLOWUP_OUTCOME_OPTIONS: {
+  value: LeadFollowUpOutcome;
+  label: string;
+}[] = [
+  { value: 'connected', label: 'Connected' },
+  { value: 'call_back_later', label: 'Call Back Later' },
+  { value: 'no_answer', label: 'No Answer' },
+  { value: 'interested', label: 'Interested' },
+  { value: 'trial_booked', label: 'Trial Booked' },
+  { value: 'converted', label: 'Converted to Member' },
+  { value: 'not_interested', label: 'Not Interested' },
+];

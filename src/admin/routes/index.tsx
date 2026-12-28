@@ -27,6 +27,11 @@ const TicketList = lazy(() =>
     default: m.TicketList,
   })),
 );
+const LeadsPage = lazy(() =>
+  import('@/pages/leads/LeadsPage').then((m) => ({
+    default: m.LeadsPage,
+  })),
+);
 const OvertimePage = lazy(() =>
   import('@/pages/overtime/OvertimePage').then((m) => ({
     default: m.OvertimePage,
@@ -118,6 +123,10 @@ export const AppRouter = () =>
             {
               element: <ProtectedRoute permission="customers" />,
               children: [{ path: '/customers', element: withSuspense(<CustomerList />) }],
+            },
+            {
+              element: <ProtectedRoute permission="leads" />,
+              children: [{ path: '/leads', element: withSuspense(<LeadsPage />) }],
             },
             {
               element: <ProtectedRoute permission="tickets" />,

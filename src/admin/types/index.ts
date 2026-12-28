@@ -1140,3 +1140,202 @@ export interface UpdateTicketStatusPayload {
   priority?: TicketPriority;
   note?: string;
 }
+
+export type LeadStatus =
+  | 'new'
+  | 'contacted'
+  | 'interested'
+  | 'follow_up'
+  | 'trial_scheduled'
+  | 'converted'
+  | 'lost';
+
+export type LeadConversionStatus =
+  | 'pending'
+  | 'in_progress'
+  | 'converted'
+  | 'lost';
+
+export type LeadSource =
+  | 'walk_in'
+  | 'phone'
+  | 'instagram'
+  | 'website'
+  | 'referral'
+  | 'whatsapp'
+  | 'other';
+
+export type LeadFollowUpType =
+  | 'call'
+  | 'whatsapp'
+  | 'visit'
+  | 'trial'
+  | 'meeting'
+  | 'other';
+
+export type LeadFollowUpOutcome =
+  | 'connected'
+  | 'no_answer'
+  | 'call_back_later'
+  | 'interested'
+  | 'trial_booked'
+  | 'converted'
+  | 'not_interested';
+
+export type LeadReminderState =
+  | 'none'
+  | 'overdue'
+  | 'due_today'
+  | 'upcoming'
+  | 'scheduled';
+
+export interface LeadFollowUp {
+  id: string;
+  leadId: string;
+  createdBy?: string | null;
+  createdByName: string;
+  createdByImage?: string | null;
+  createdByRole?: string | null;
+  followUpType: LeadFollowUpType;
+  followUpDate: string;
+  outcome?: LeadFollowUpOutcome | null;
+  notes: string;
+  leadStatus?: LeadStatus | null;
+  conversionStatus?: LeadConversionStatus | null;
+  nextFollowUpAt?: string | null;
+  reminderEnabled: boolean;
+  createdAt: string;
+}
+
+export interface Lead {
+  id: string;
+  name: string;
+  mobile: string;
+  email?: string | null;
+  branchId?: string | null;
+  branchName?: string | null;
+  source: LeadSource;
+  interest?: string | null;
+  status: LeadStatus;
+  conversionStatus: LeadConversionStatus;
+  assignedTo?: string | null;
+  assignedToName?: string | null;
+  assignedToMobile?: string | null;
+  assignedToImage?: string | null;
+  assignedToType?: string | null;
+  assignedToRole?: string | null;
+  assignedByName?: string | null;
+  assignedAt?: string | null;
+  createdByName?: string | null;
+  nextFollowUpAt?: string | null;
+  lastFollowUpAt?: string | null;
+  reminderEnabled: boolean;
+  reminderSentAt?: string | null;
+  reminderState: LeadReminderState;
+  isOverdue: boolean;
+  isDueToday: boolean;
+  convertedAt?: string | null;
+  lostReason?: string | null;
+  notes?: string | null;
+  followUpCount: number;
+  lastFollowUpNotes?: string | null;
+  lastFollowUpType?: LeadFollowUpType | null;
+  lastFollowUpOutcome?: LeadFollowUpOutcome | null;
+  createdAt: string;
+  updatedAt: string;
+  followUps?: LeadFollowUp[];
+}
+
+export interface LeadSummary {
+  total: number;
+  newCount: number;
+  inProgress: number;
+  converted: number;
+  lost: number;
+  unassigned: number;
+  overdue: number;
+  dueToday: number;
+  upcoming: number;
+  conversionRate: number;
+}
+
+export interface TrainerLeadOverviewItem {
+  id: string;
+  name: string;
+  mobile?: string;
+  email?: string | null;
+  image?: string | null;
+  type?: string | null;
+  roleId?: number;
+  roleName?: string | null;
+  employeeCode?: string | null;
+  branchIds: string[];
+  branchNames: string[];
+  leadSummary: LeadSummary;
+  leads: Lead[];
+}
+
+export interface TrainerLeadOverviewResponse {
+  trainers: TrainerLeadOverviewItem[];
+  unassignedLeads: Lead[];
+  summary: LeadSummary;
+}
+
+export interface LeadRemindersResponse {
+  overdue: Lead[];
+  dueToday: Lead[];
+  upcoming: Lead[];
+  counts: {
+    overdue: number;
+    dueToday: number;
+    upcoming: number;
+    totalActionable: number;
+  };
+}
+
+export interface CreateLeadPayload {
+  name: string;
+  mobile: string;
+  email?: string;
+  branchId?: string;
+  source?: LeadSource;
+  interest?: string;
+  status?: LeadStatus;
+  conversionStatus?: LeadConversionStatus;
+  assignedTo?: string | null;
+  nextFollowUpAt?: string | null;
+  reminderEnabled?: boolean;
+  notes?: string;
+  followUpNotes?: string;
+  followUpType?: LeadFollowUpType;
+  outcome?: LeadFollowUpOutcome;
+}
+
+export interface UpdateLeadPayload {
+  name?: string;
+  mobile?: string;
+  email?: string | null;
+  branchId?: string;
+  source?: LeadSource;
+  interest?: string | null;
+  status?: LeadStatus;
+  conversionStatus?: LeadConversionStatus;
+  assignedTo?: string | null;
+  nextFollowUpAt?: string | null;
+  reminderEnabled?: boolean;
+  lostReason?: string | null;
+  notes?: string | null;
+}
+
+export interface AddLeadFollowUpPayload {
+  leadId: string;
+  followUpType: LeadFollowUpType;
+  followUpDate?: string;
+  outcome?: LeadFollowUpOutcome | null;
+  notes: string;
+  leadStatus?: LeadStatus;
+  conversionStatus?: LeadConversionStatus;
+  nextFollowUpAt?: string | null;
+  reminderEnabled?: boolean;
+  lostReason?: string;
+}

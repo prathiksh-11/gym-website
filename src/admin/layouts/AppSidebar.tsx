@@ -17,6 +17,7 @@ import {
   Sparkles,
   Bell,
   Tag,
+  Target,
   Ticket,
   UserCheck,
   Users,
@@ -74,6 +75,12 @@ const MENU_SECTIONS: NavSection[] = [
         label: 'Customers',
         permission: 'customers',
         icon: <Users {...iconProps} />,
+      },
+      {
+        key: '/leads',
+        label: 'Leads & Follow-ups',
+        permission: 'leads',
+        icon: <Target {...iconProps} />,
       },
       {
         key: '/tickets',

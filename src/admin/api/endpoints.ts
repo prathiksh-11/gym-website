@@ -133,4 +133,12 @@ export const ENDPOINTS = {
     MY_ACTIVITY: '/my-activity',
     HEARTBEAT: '/activity-heartbeat',
   },
+  LEADS: {
+    ROOT: '/leads',
+    BY_TRAINER: '/leads/by-trainer',
+    REMINDERS: '/leads/reminders',
+    BY_ID: (id: string) => `/leads/${id}`,
+    ASSIGN: (id: string) => `/leads/${id}/assign`,
+    FOLLOW_UPS: (id: string) => `/leads/${id}/follow-ups`,
+  },
 } as const;

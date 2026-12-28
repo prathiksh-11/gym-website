@@ -20,6 +20,7 @@ import {
   CASH_PAYMENT_RESOLVED_EVENT,
 } from '@/components/cash/CashPaymentApprovalHost';
 import { TICKET_FCM_EVENT, TICKETS_QUERY_KEY } from '@/hooks/useTickets';
+import { LEADS_QUERY_KEY } from '@/hooks/useLeads';
 
 const LIST_KEY = ['notifications'];
 const UNREAD_KEY = ['notifications', 'unread'];
@@ -63,10 +64,25 @@ export const useNotificationRealtime = () => {
       ]),
     );
 
+    const leadEvents = Array.from(
+      new Set([
+        `lead_updated_${userId}`,
+        `lead_updated_${Number(userId)}`,
+        `lead_reminder_${userId}`,
+        `lead_reminder_${Number(userId)}`,
+      ]),
+    );
+
     const onCount = (payload: { unread_count?: number }) => {
       const count = Number(payload?.unread_count ?? 0);
       queryClient.setQueryData(UNREAD_KEY, count);
       void queryClient.invalidateQueries({ queryKey: LIST_KEY });
+    };
+
+    const onLeadUpdate = () => {
+      void queryClient.invalidateQueries({ queryKey: LEADS_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: LIST_KEY });
+      void queryClient.invalidateQueries({ queryKey: UNREAD_KEY });
     };
 
     const onConnect = () => {
@@ -76,10 +92,12 @@ export const useNotificationRealtime = () => {
     if (!socket.connected) socket.connect();
     socket.on('connect', onConnect);
     events.forEach((event) => socket.on(event, onCount));
+    leadEvents.forEach((event) => socket.on(event, onLeadUpdate));
 
     return () => {
       socket.off('connect', onConnect);
       events.forEach((event) => socket.off(event, onCount));
+      leadEvents.forEach((event) => socket.off(event, onLeadUpdate));
     };
   }, [isAuthenticated, userId, queryClient]);
 
@@ -222,6 +240,10 @@ export const useFcmRegistration = () => {
             }),
           );
           void queryClient.invalidateQueries({ queryKey: TICKETS_QUERY_KEY });
+        }
+
+        if (String(type || '').toLowerCase().includes('lead')) {
+          void queryClient.invalidateQueries({ queryKey: LEADS_QUERY_KEY });
         }
 
         void queryClient.invalidateQueries({ queryKey: LIST_KEY });
