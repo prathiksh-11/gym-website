@@ -13,6 +13,7 @@ export const BRANCH_SLUG_LIST = [
   'akshayanagar',
   'sarjapur-road',
   'kasavanahalli',
+  'bellandur',
 ] as const;
 
 export type BranchSlug = (typeof BRANCH_SLUG_LIST)[number];

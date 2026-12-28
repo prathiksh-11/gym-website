@@ -9,7 +9,6 @@ import Navbar from './Navbar';
 import Footer from './Footer';
 import BackToTop from './BackToTop';
 import PageHero from './PageHero';
-import GrandOpeningCeremony from './GrandOpeningCeremony';
 
 const destinations = BRANCH_SLUGS.map((id) => ({
   id,
@@ -55,16 +54,13 @@ export default function LocationsPage() {
             </span>
           </div>
           <h2 className="font-display text-3xl md:text-5xl font-bold text-[#16181f] leading-tight mb-6">
-            10+ Premium Clubs. <span className="italic text-[#ff5000]">Now Open in Bellandur.</span>
+            10+ Premium Clubs. <span className="italic text-[#ff5000]">One Standard.</span>
           </h2>
           <p className="text-[#6f7685] text-lg leading-relaxed max-w-2xl mx-auto mb-4">
-            Every Game On Fitness branch is custom-designed with imported biomechanical equipment, certified elite coaches, and a high-energy community. A brand-new luxury club is now open in Bellandur.
+            Every Game On Fitness branch is custom-designed with imported biomechanical equipment, certified elite coaches, and a high-energy community.
           </p>
         </div>
       </section>
-
-      {/* GRAND OPENING CEREMONY • CINEMATIC THEATRE CURTAIN REVEAL */}
-      <GrandOpeningCeremony />
 
       {/* ACTIVE DESTINATIONS */}
       <section id="destinations" className="py-12 md:py-16">

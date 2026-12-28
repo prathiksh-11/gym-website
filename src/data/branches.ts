@@ -1101,6 +1101,102 @@ export const branchData: Record<BranchSlug, BranchInfo> = {
 
   },
 
+  'bellandur': {
+
+    name: 'Game On Fitness Luxury Club - Bellandur',
+
+    location: 'Bellandur, Bengaluru',
+
+    address: '2nd & 3rd Floor, 71/1, Opp. EcoWorld South Gate, Bhoganahalli, Bellandur, Bengaluru, Karnataka 560103',
+
+    phone: '+91 96063 69911',
+
+    comfort: 'Luxury',
+
+    tagline: 'YOUR FITNESS JOURNEY STARTS HERE',
+
+    hours: [
+
+      { day: 'Monday', time: 'Open 24 Hours' },
+
+      { day: 'Tuesday', time: 'Open 24 Hours' },
+
+      { day: 'Wednesday', time: 'Open 24 Hours' },
+
+      { day: 'Thursday', time: 'Open 24 Hours' },
+
+      { day: 'Friday', time: 'Open 24 Hours' },
+
+      { day: 'Saturday', time: 'Open 24 Hours' },
+
+      { day: 'Sunday', time: 'Open 24 Hours' },
+
+    ],
+
+    team: [],
+
+    programs: [
+
+      {
+
+        category: 'Fitness Gym',
+
+        items: ['Weight Loss Program', 'Weight Gain Program', 'Body Toning', 'Cardio', 'Weight & Strength', 'Strength & Conditioning', 'Functional Training'],
+
+      },
+
+      {
+
+        category: 'Group Classes',
+
+        items: ['Dance Fit', 'CrossFit', 'Zumba', 'Yoga', 'HIIT', 'Kickboxing'],
+
+      },
+
+    ],
+
+    facilities: [
+
+      { name: 'Weight Training & Cardio', icon: Dumbbell },
+
+      { name: 'BMI Report', icon: Activity },
+
+      { name: 'Gym Orientation', icon: Compass },
+
+      { name: 'Locker Facility', icon: Lock },
+
+      { name: 'General Training', icon: Dumbbell },
+
+      { name: 'Personal Training', icon: Users },
+
+      { name: 'Changing Room & Rest Room', icon: ShowerHead },
+
+      { name: 'Steam and Shower Facilities', icon: ThermometerSun },
+
+      { name: 'Functional Training', icon: Activity },
+
+      { name: 'Group Classes', icon: Users },
+
+    ],
+
+    pricing: [
+
+      { duration: '12 Months', price: '₹18,999' },
+
+    ],
+
+    gallery: [
+
+      IMAGES.Branches.bellandur,
+
+    ],
+
+    mapUrl: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3888.5!2d77.6832!3d12.9285!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMTLCsDU1JzQyLjYiTiA3N8KwNDAnNTkuNSJF!5e0!3m2!1sen!2sin!4v1234567890',
+
+    mapsLink: 'https://maps.app.goo.gl/JEuiCtcGDHGfoe4U8',
+
+  },
+
 };
 
 /** Short labels, localities and map coordinates used by cards, footer and metadata. */
@@ -1117,6 +1213,7 @@ export const branchMeta: Record<
   akshayanagar: { shortName: 'Akshayanagar', locality: 'Akshayanagar (DLF Newtown)', lat: 12.9077, lng: 77.6317, cardImage: IMAGES.Branches.akshayanagar },
   'sarjapur-road': { shortName: 'Sarjapur Road', locality: 'Sarjapur Road (Bellandur Gate)', lat: 12.9299, lng: 77.6838, cardImage: IMAGES.Branches.sarjapurRoad },
   kasavanahalli: { shortName: 'Kasavanahalli', locality: 'Kasavanahalli', lat: 12.9014, lng: 77.6725, cardImage: IMAGES.Branches.kasavanahalli },
+  bellandur: { shortName: 'Bellandur', locality: 'Bellandur (Opp. EcoWorld South Gate)', lat: 12.9285, lng: 77.6832, cardImage: IMAGES.Branches.bellandur },
 };
 
 /** Branch slugs in display order. */

@@ -25,14 +25,19 @@ export const meta: MetaFunction = ({ params }) => {
   const { shortName, locality, cardImage } = branchMeta[slug];
   const weekday = branch.hours.find((h) => h.day === 'Monday')?.time;
   const sunday = branch.hours.find((h) => h.day === 'Sunday')?.time;
+  const is24x7 = weekday === 'Open 24 Hours' && sunday === 'Open 24 Hours';
   const month = branch.pricing?.find((p) => p.duration === '1 Month')?.price;
   const year = branch.pricing?.find((p) => p.duration === '12 Months')?.price;
   const classes = branch.programs.find((p) => p.category === 'Group Classes')?.items.slice(0, 4);
 
   const parts = [
     `${tierLabel(branch)} gym in ${locality}, Bengaluru.`,
-    weekday && `Open ${weekday} Mon–Sat${sunday ? `, ${sunday} Sun` : ''}.`,
-    month && `Membership ${month}/month${year ? `, ${year} for 12 months` : ''}.`,
+    is24x7
+      ? 'Open 24/7.'
+      : weekday && `Open ${weekday} Mon–Sat${sunday ? `, ${sunday} Sun` : ''}.`,
+    month
+      ? `Membership ${month}/month${year ? `, ${year} for 12 months` : ''}.`
+      : year && `Annual membership ${year}.`,
     classes?.length && `Classes include ${classes.join(', ')}.`,
     `Call ${branch.phone}.`,
   ].filter(Boolean);

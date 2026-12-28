@@ -275,6 +275,7 @@ export default function BranchDetail({ branchId }: BranchDetailProps) {
                 <div className="space-y-3">
                   {branch.pricing.map((plan, i) => {
                     const isBest = plan.duration === '12 Months';
+                    const showBestBadge = isBest && (branch.pricing?.length ?? 0) > 1;
                     return (
                       <div
                         key={i}
@@ -292,7 +293,7 @@ export default function BranchDetail({ branchId }: BranchDetailProps) {
                           </div>
                           <div className="text-right">
                             <p className="text-2xl font-black text-[#16181f]">{plan.price}</p>
-                            {isBest && (
+                            {showBestBadge && (
                               <span className="inline-flex items-center justify-center mt-2 rounded-full bg-[#ff5000]/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#ff5000] border border-[#ff5000]/30">
                                 Best Value
                               </span>
@@ -311,47 +312,49 @@ export default function BranchDetail({ branchId }: BranchDetailProps) {
         </div>
 
         {/* Our Team - Trainer Cards */}
-        <div className="mt-20">
-          {/* Section Title */}
-          <div className="flex items-center justify-center gap-3 mb-12">
-            <div className="w-1.5 h-10 bg-[#ff5000] rounded-full" />
-            <h2 className="text-3xl md:text-4xl font-black uppercase tracking-wider text-[#16181f]">
-              Meet Our Trainers
-            </h2>
-          </div>
+        {branch.team.length > 0 && (
+          <div className="mt-20">
+            {/* Section Title */}
+            <div className="flex items-center justify-center gap-3 mb-12">
+              <div className="w-1.5 h-10 bg-[#ff5000] rounded-full" />
+              <h2 className="text-3xl md:text-4xl font-black uppercase tracking-wider text-[#16181f]">
+                Meet Our Trainers
+              </h2>
+            </div>
 
-          {/* Trainer Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
-            {branch.team.map((member, index) => (
-              <div
-                key={index}
-                className="bg-white border border-[rgba(18,20,26,0.08)] rounded-3xl overflow-hidden hover:border-[#ff5000]/40 transition-all duration-300 hover:-translate-y-2"
-              >
-                {/* Trainer Image */}
-                <div className="relative aspect-[3/4] overflow-hidden bg-[#f7f8fb]">
-                  <img
-                    src={member.image}
-                    alt={member.name}
-                    className="w-full h-full object-cover object-top transition-transform duration-500 hover:scale-105"
-                  />
+            {/* Trainer Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
+              {branch.team.map((member, index) => (
+                <div
+                  key={index}
+                  className="bg-white border border-[rgba(18,20,26,0.08)] rounded-3xl overflow-hidden hover:border-[#ff5000]/40 transition-all duration-300 hover:-translate-y-2"
+                >
+                  {/* Trainer Image */}
+                  <div className="relative aspect-[3/4] overflow-hidden bg-[#f7f8fb]">
+                    <img
+                      src={member.image}
+                      alt={member.name}
+                      className="w-full h-full object-cover object-top transition-transform duration-500 hover:scale-105"
+                    />
 
-                  <div className="absolute inset-0 bg-gradient-to-t from-black via-[#16181f]/20 to-transparent pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black via-[#16181f]/20 to-transparent pointer-events-none" />
+                  </div>
+
+                  {/* Trainer Details */}
+                  <div className="p-6 text-center">
+                    <h3 className="text-xl font-bold text-white">
+                      {member.name}
+                    </h3>
+
+                    <p className="mt-2 text-[#ff5000] uppercase tracking-widest text-sm">
+                      {member.role}
+                    </p>
+                  </div>
                 </div>
-
-                {/* Trainer Details */}
-                <div className="p-6 text-center">
-                  <h3 className="text-xl font-bold text-white">
-                    {member.name}
-                  </h3>
-
-                  <p className="mt-2 text-[#ff5000] uppercase tracking-widest text-sm">
-                    {member.role}
-                  </p>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
 
         {/* Location Map Section - Full Screen Big */}

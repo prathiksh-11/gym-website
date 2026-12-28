@@ -72,6 +72,17 @@ const featuredBranches = [
     lat: 12.9077,
     lng: 77.6317,
   },
+  {
+    id: 'bellandur',
+    name: 'Bellandur',
+    tagline: 'Luxury',
+    description: 'Luxury gym floor, dedicated group class studio, and 24/7 access.',
+    city: 'EcoWorld South Gate, Bellandur',
+    tag: 'Luxury',
+    image: IMAGES.Branches.bellandur,
+    lat: 12.9285,
+    lng: 77.6832,
+  },
 ];
 
 const filters = ['All', 'Luxury', 'Premium', 'Standard'] as const;

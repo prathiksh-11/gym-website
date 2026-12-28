@@ -262,7 +262,7 @@ export default function Hero() {
             </button>
             <button
               onClick={() =>
-                document.querySelector('#bellandur')?.scrollIntoView({ behavior: 'smooth' })
+                document.querySelector('#about')?.scrollIntoView({ behavior: 'smooth' })
               }
               className="hero-cta-secondary text-sm font-semibold px-8 py-4 rounded-full text-white hover:bg-white/20 transition-all duration-300 cursor-pointer"
             >
