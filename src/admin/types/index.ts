@@ -1076,6 +1076,9 @@ export interface Ticket {
   status: TicketStatus;
   source?: 'mobile_app' | 'web' | 'walk_in';
   attachments?: TicketAttachment[];
+  voiceNoteUrl?: string;
+  /** Not opened yet, or the client wrote again since. */
+  isNew?: boolean;
   assignedToId?: string | null;
   assignedToName?: string | null;
   assignedToRole?: string | null;

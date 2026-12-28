@@ -158,6 +158,9 @@ export const NotificationsPage = () => {
     if (String(item.type || '').toLowerCase() === 'device_change_request') {
       navigate('/device-requests');
     }
+    if (String(item.type || '').toLowerCase().startsWith('ticket')) {
+      navigate(item.referenceId ? `/tickets?id=${item.referenceId}` : '/tickets');
+    }
   };
 
   const onDeleteItem = (

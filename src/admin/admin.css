@@ -12626,6 +12626,35 @@ html[data-theme='dark'] .offer-modal__preview,
 
 
 /* ── Ticket / Complaint Management ── */
+/* The drawer opens outside .admin-shell, so it needs the colours itself. */
+html:not([data-theme='dark']):not(.dark) .ticket-drawer {
+  --admin-ink: #16181f;
+  --admin-muted: #6f7685;
+  --admin-bg: #f7f8fb;
+  --admin-surface: #ffffff;
+  --admin-soft: #f1f3f7;
+  --admin-orange: #ff5000;
+  --admin-orange-deep: #e04800;
+  --admin-blush: #fff0e8;
+  --admin-mist: #e8ecf2;
+  --admin-border: rgba(22, 24, 31, 0.08);
+  --admin-shadow: 0 10px 30px rgba(22, 24, 31, 0.05);
+  --admin-shadow-lift: 0 16px 40px rgba(22, 24, 31, 0.08);
+  --admin-radius: 16px;
+}
+
+.ticket-hero {
+  flex-wrap: wrap;
+}
+
+.ticket-hero > div:first-child {
+  flex: 1 1 340px;
+}
+
+.ticket-hero .coupon__hero-actions {
+  flex-wrap: wrap;
+}
+
 .ticket-cell-main {
   display: flex;
   flex-direction: column;
@@ -12757,7 +12786,7 @@ html[data-theme='dark'] .offer-modal__preview,
   color: var(--admin-ink);
 }
 
-.ticket-issue-card__author span {
+.ticket-issue-card__author div > span {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -12771,6 +12800,13 @@ html[data-theme='dark'] .offer-modal__preview,
   line-height: 1.55;
   color: var(--admin-ink);
   white-space: pre-wrap;
+}
+
+.ticket-voice-note {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  margin-top: 0.75rem;
 }
 
 .ticket-attachments {
@@ -12887,6 +12923,12 @@ html[data-theme='dark'] .offer-modal__preview,
   font-size: 0.84rem;
   font-weight: 600;
   color: var(--admin-ink);
+}
+
+.ticket-composer__top > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 
 .ticket-composer__toggle {

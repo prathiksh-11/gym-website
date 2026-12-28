@@ -23,7 +23,8 @@ import {
   Smartphone,
   UserCheck,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { BranchCell } from '@/components/common';
 import {
   PAGE_SIZE_OPTIONS,
@@ -84,6 +85,16 @@ export const TicketList = () => {
 
   const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+
+  // A notification opens its ticket with /tickets?id=…
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedId = searchParams.get('id');
+  useEffect(() => {
+    if (!linkedId) return;
+    setSelectedTicketId(linkedId);
+    setSearchParams({}, { replace: true });
+  }, [linkedId, setSearchParams]);
+
   const [closingTicket, setClosingTicket] = useState<Ticket | null>(null);
   const [closeReason, setCloseReason] = useState('');
 
@@ -197,6 +208,11 @@ export const TicketList = () => {
         <div className="ticket-cell-main">
           <div className="ticket-cell-main__top">
             <span className="ticket-number-pill">{r.ticketNumber}</span>
+            {r.isNew ? (
+              <Tag color="red" style={{ margin: 0, fontSize: 11, fontWeight: 600 }}>
+                New
+              </Tag>
+            ) : null}
             <Tag style={{ margin: 0, fontSize: 11 }}>
               {categoryLabel(r.category)}
             </Tag>
@@ -208,7 +224,15 @@ export const TicketList = () => {
           >
             {r.subject}
           </button>
-          <span className="ticket-cell-main__desc">{r.description}</span>
+          <span className="ticket-cell-main__desc">
+            {r.description ||
+              [
+                r.voiceNoteUrl ? 'Voice note' : '',
+                r.attachments?.length ? `${r.attachments.length} photo(s)` : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+          </span>
         </div>
       ),
     },
@@ -298,7 +322,7 @@ export const TicketList = () => {
     },
     {
       title: 'Action',
-      width: 190,
+      width: 220,
       fixed: 'right',
       render: (_, r) => (
         <div className="devreq-actions">
@@ -309,7 +333,7 @@ export const TicketList = () => {
             icon={<MessageOutlined />}
             onClick={() => setSelectedTicketId(r.id)}
           >
-            Reply
+            View &amp; Reply
           </Button>
           {r.status !== 'closed' ? (
             <Button
@@ -327,7 +351,7 @@ export const TicketList = () => {
 
   return (
     <div className="coupon">
-      <header className="coupon__hero">
+      <header className="coupon__hero ticket-hero">
         <div>
           <p className="coupon__kicker">Support &amp; Escalations</p>
           <h1>Tickets &amp; Complaints</h1>

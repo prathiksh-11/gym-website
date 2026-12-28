@@ -15,6 +15,7 @@ import type {
   TicketStatus,
   UpdateTicketStatusPayload,
 } from '@/types';
+import { resolveImageUrl } from '@/utils/entity-map';
 import { generateId } from '@/utils/query';
 import { apiClient } from './axios';
 import { ENDPOINTS } from './endpoints';
@@ -89,7 +90,7 @@ const mapAttachments = (raw: unknown): TicketAttachment[] => {
   return raw
     .map((item, idx) => {
       if (typeof item === 'string') {
-        return { id: String(idx), url: item };
+        return { id: String(idx), url: resolveImageUrl(item) ?? item };
       }
       const r = asRecord(item);
       const url = asStr(r.url ?? r.file_url ?? r.path);
@@ -173,6 +174,8 @@ export const mapBackendTicket = (raw: Record<string, unknown>): Ticket => {
     status: normalizeStatus(raw.status),
     source: (asStr(raw.source, 'mobile_app') as Ticket['source']) || 'mobile_app',
     attachments: mapAttachments(raw.attachments),
+    voiceNoteUrl: resolveImageUrl(raw.voice_note),
+    isNew: Boolean(raw.is_new),
     assignedToId: asOptStr(
       raw.assignedToId ?? raw.assigned_to ?? raw.assigned_to_id ?? assignee.id,
     ),

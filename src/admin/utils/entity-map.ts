@@ -64,7 +64,7 @@ const getApiOrigin = () => {
   return apiBase.replace(/\/api\/?$/, '');
 };
 
-const resolveImageUrl = (image: unknown) => {
+export const resolveImageUrl = (image: unknown) => {
   if (!image) return undefined;
   const path = asString(image);
   if (!path) return undefined;

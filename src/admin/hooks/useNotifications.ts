@@ -187,11 +187,17 @@ export const useFcmRegistration = () => {
           return;
         }
 
-        showPushToast(notification, {
-          title: String(title),
-          body: String(body),
-          type: type ? String(type) : undefined,
-        });
+        // The live connection already showed a toast for these.
+        const shownBySocket =
+          ['ticket_created', 'ticket_reply'].includes(String(type)) &&
+          getNotificationSocket()?.connected;
+        if (!shownBySocket) {
+          showPushToast(notification, {
+            title: String(title),
+            body: String(body),
+            type: type ? String(type) : undefined,
+          });
+        }
 
         if (String(type) === 'cash_payment_pending' && payload.data) {
           window.dispatchEvent(

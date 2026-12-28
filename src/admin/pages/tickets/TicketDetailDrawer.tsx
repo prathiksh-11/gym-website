@@ -103,6 +103,7 @@ export const TicketDetailDrawer = ({
   const { data: trainers = [] } = useTrainersAll();
   const { assign, reply, updateStatus } = useTicketMutations();
 
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [replyText, setReplyText] = useState('');
   const [isInternal, setIsInternal] = useState(false);
   const [closeModalOpen, setCloseModalOpen] = useState(false);
@@ -183,6 +184,7 @@ export const TicketDetailDrawer = ({
   return (
     <>
       <Drawer
+      afterOpenChange={setIsPanelOpen}
         open={Boolean(ticketId)}
         onClose={onClose}
         width="min(960px, 96vw)"
@@ -285,7 +287,20 @@ export const TicketDetailDrawer = ({
                   </div>
                 </div>
 
-                <p className="ticket-issue-card__body">{ticket.description}</p>
+                {ticket.description ? (
+                  <p className="ticket-issue-card__body">{ticket.description}</p>
+                ) : null}
+
+                {/* Chrome measures the player once, so not while the panel slides in. */}
+                {isPanelOpen && ticket.voiceNoteUrl ? (
+                  <audio
+                    controls
+                    preload="metadata"
+                    src={ticket.voiceNoteUrl}
+                    aria-label={`Voice note from ${ticket.customerName}`}
+                    className="ticket-voice-note"
+                  />
+                ) : null}
 
                 {ticket.attachments && ticket.attachments.length > 0 ? (
                   <div className="ticket-attachments">
