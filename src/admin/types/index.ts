@@ -1339,3 +1339,56 @@ export interface AddLeadFollowUpPayload {
   reminderEnabled?: boolean;
   lostReason?: string;
 }
+
+export type ExpenseStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+export type ExpenseCategory =
+  | 'travel'
+  | 'equipment'
+  | 'refreshments'
+  | 'marketing'
+  | 'maintenance'
+  | 'other';
+
+export interface EmployeeExpense {
+  id: string;
+  userId: string;
+  employeeName: string;
+  employeeMobile?: string | null;
+  employeeRoleId?: number | null;
+  employeeType?: string | null;
+  branchId?: string | null;
+  branchName?: string | null;
+  category: ExpenseCategory;
+  amount: number;
+  expenseDate: string;
+  payrollMonth: string;
+  description: string;
+  receiptUrl?: string | null;
+  status: ExpenseStatus;
+  reviewedBy?: string | null;
+  reviewedByName?: string | null;
+  reviewedAt?: string | null;
+  rejectionReason?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ExpenseSummary {
+  total: number;
+  pending: number;
+  approved: number;
+  rejected: number;
+  approvedAmount: number;
+  pendingAmount: number;
+}
+
+export interface CreateExpensePayload {
+  userId?: string;
+  branchId?: string;
+  category: ExpenseCategory;
+  amount: number;
+  expenseDate: string;
+  description: string;
+  receiptUrl?: string;
+}

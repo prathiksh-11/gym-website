@@ -34,6 +34,7 @@ import {
   type LeaveRequestItem,
 } from '@/api/leave.api';
 import { useAuthStore } from '@/store/auth.store';
+import { useExpenses } from '@/hooks/useExpenses';
 import { formatCurrency, formatDateTime } from '@/utils/format';
 
 interface EmployeeAttendanceLeaveTabProps {
@@ -287,6 +288,7 @@ const SalaryLopDeductionCard = ({
   lopPending,
   absentDays,
   absentLoading,
+  approvedExpenseAmount = 0,
   loading,
 }: {
   trainerId: number;
@@ -297,6 +299,7 @@ const SalaryLopDeductionCard = ({
   lopPending: number;
   absentDays: number;
   absentLoading?: boolean;
+  approvedExpenseAmount?: number;
   loading: boolean;
 }) => {
   const qc = useQueryClient();
@@ -408,11 +411,23 @@ const SalaryLopDeductionCard = ({
 
   const netAfterApproved = Math.max(
     0,
-    roundMoney(baseSalary - approvedDeduction - absentDeduction + overtimeAmount),
+    roundMoney(
+      baseSalary -
+        approvedDeduction -
+        absentDeduction +
+        overtimeAmount +
+        approvedExpenseAmount,
+    ),
   );
   const netAfterTotal = Math.max(
     0,
-    roundMoney(baseSalary - totalDeduction - absentDeduction + overtimeAmount),
+    roundMoney(
+      baseSalary -
+        totalDeduction -
+        absentDeduction +
+        overtimeAmount +
+        approvedExpenseAmount,
+    ),
   );
   const otRateSourceLabel = draftOvertimeRate != null ? 'Custom' : 'Studio';
 
@@ -616,6 +631,20 @@ const SalaryLopDeductionCard = ({
             {overtimeAmount > 0 ? `+ ${formatCurrency(overtimeAmount)}` : '+ ₹0'}
           </strong>
         </div>
+
+        <div className="emp-payout-row">
+          <div className="emp-payout-row__left">
+            <strong>Approved Expenses</strong>
+            <small>Reimbursements approved for {monthLabel}</small>
+          </div>
+          <strong
+            className={`emp-payout-row__amt ${approvedExpenseAmount > 0 ? 'emp-payout-row__amt--add' : ''}`}
+          >
+            {approvedExpenseAmount > 0
+              ? `+ ${formatCurrency(approvedExpenseAmount)}`
+              : '+ ₹0'}
+          </strong>
+        </div>
       </div>
 
       <div className="emp-payout-total">
@@ -623,14 +652,17 @@ const SalaryLopDeductionCard = ({
           <span>Final Salary to Pay ({monthLabel})</span>
           <small>
             {formatCurrency(baseSalary)} Gross − {formatCurrency(approvedDeduction)} LOP −{' '}
-            {formatCurrency(absentDeduction)} Absent + {formatCurrency(overtimeAmount)} OT
+            {formatCurrency(absentDeduction)} Absent + {formatCurrency(overtimeAmount)} OT +{' '}
+            {formatCurrency(approvedExpenseAmount)} Expenses
             {lopPending > 0 && baseSalary > 0
               ? ` · If pending LOP approved: ${formatCurrency(netAfterTotal)}`
               : ''}
           </small>
         </div>
         <strong className="emp-payout-total__amt">
-          {baseSalary > 0 || overtimeAmount > 0 ? formatCurrency(netAfterApproved) : '—'}
+          {baseSalary > 0 || overtimeAmount > 0 || approvedExpenseAmount > 0
+            ? formatCurrency(netAfterApproved)
+            : '—'}
         </strong>
       </div>
     </div>
@@ -664,6 +696,17 @@ export const EmployeeAttendanceLeaveTab = ({
   const daysInMonth = cursorMonth.daysInMonth();
   const monthLabel = cursorMonth.format('MMMM YYYY');
   const isCurrentMonth = cursorMonth.isSame(dayjs(), 'month');
+
+  const { data: approvedExpensesData } = useExpenses({
+    month: cursorMonth.format('YYYY-MM'),
+    status: 'approved',
+  });
+  const approvedExpenseAmount = useMemo(() => {
+    const items = approvedExpensesData?.items ?? [];
+    return items
+      .filter((e) => Number(e.userId) === numericUserId)
+      .reduce((sum, e) => sum + e.amount, 0);
+  }, [approvedExpensesData?.items, numericUserId]);
 
   const {
     data: monthlyAttData,
@@ -867,6 +910,7 @@ export const EmployeeAttendanceLeaveTab = ({
             lopPending={balanceData?.loss_of_pay.pending ?? 0}
             absentDays={attSummary?.absent_days ?? 0}
             absentLoading={loadingAttendance && !monthlyAttData}
+            approvedExpenseAmount={approvedExpenseAmount}
             loading={loadingBalance}
           />
         )}

@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   LogOut,
   MapPin,
+  ReceiptIndianRupee,
   Settings,
   Sparkles,
   Bell,
@@ -117,6 +118,12 @@ const MENU_SECTIONS: NavSection[] = [
         label: 'Leave Requests',
         permission: 'trainers',
         icon: <CalendarOff {...iconProps} />,
+      },
+      {
+        key: '/expenses',
+        label: 'Expenses',
+        permission: 'expenses',
+        icon: <ReceiptIndianRupee {...iconProps} />,
       },
       {
         key: '/branches',
