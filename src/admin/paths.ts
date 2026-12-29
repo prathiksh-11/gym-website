@@ -19,6 +19,7 @@ export const ADMIN_PREFIXES = [
   '/branches',
   '/subscriptions',
   '/sessions',
+  '/group-classes',
   '/events',
   '/reports',
   '/transactions',

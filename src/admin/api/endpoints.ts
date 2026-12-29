@@ -112,6 +112,16 @@ export const ENDPOINTS = {
     BY_ID: (id: string) => `/sessions/${id}`,
     DELETE: (id: string) => `/delete-sessions/${id}`,
   },
+  GROUP_CLASSES: {
+    ROOT: '/group-classes',
+    CATEGORIES: '/group-classes/categories',
+    CREATE: '/group-classes',
+    UPDATE: (id: string) => `/group-classes/${id}`,
+    DELETE: (id: string) => `/group-classes/${id}`,
+    BOOKINGS: (id: string) => `/group-classes/${id}/bookings`,
+    BOOKING_STATUS: (classId: string, bookingId: string) =>
+      `/group-classes/${classId}/bookings/${bookingId}`,
+  },
   EVENTS: {
     ROOT: '/getevents',
     CREATE: '/addevent',

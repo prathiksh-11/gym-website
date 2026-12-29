@@ -63,6 +63,11 @@ const SubscriptionList = lazy(() =>
 const SessionList = lazy(() =>
   import('@/pages/sessions/SessionList').then((m) => ({ default: m.SessionList })),
 );
+const GroupClassList = lazy(() =>
+  import('@/pages/group-classes/GroupClassList').then((m) => ({
+    default: m.GroupClassList,
+  })),
+);
 const EventList = lazy(() =>
   import('@/pages/events/EventList').then((m) => ({ default: m.EventList })),
 );
@@ -167,6 +172,15 @@ export const AppRouter = () =>
             {
               element: <ProtectedRoute permission="sessions" />,
               children: [{ path: '/sessions', element: withSuspense(<SessionList />) }],
+            },
+            {
+              element: <ProtectedRoute permission="group-classes" />,
+              children: [
+                {
+                  path: '/group-classes',
+                  element: withSuspense(<GroupClassList />),
+                },
+              ],
             },
             {
               element: <ProtectedRoute permission="events" />,
