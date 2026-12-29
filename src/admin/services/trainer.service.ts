@@ -1,4 +1,4 @@
-import { trainerApi } from '@/api/trainer.api';
+import { trainerApi, type OfferLetterEmail } from '@/api/trainer.api';
 import type { EmployeeExitDetails, PaginatedRequest, Trainer } from '@/types';
 
 export const trainerService = {
@@ -16,6 +16,8 @@ export const trainerService = {
     trainerApi.setStatus(id, status),
   initiateExit: (id: string, exit: EmployeeExitDetails) =>
     trainerApi.initiateExit(id, exit),
+  emailOfferLetter: (id: string, email: OfferLetterEmail) =>
+    trainerApi.emailOfferLetter(id, email),
   downloadSummaryReport: (params: {
     branchId?: number | string;
     fromDate?: string;

@@ -802,7 +802,6 @@ export const EmployeeOnboardingSummary = ({
           trainer={trainer}
           branchNameById={branchNameById}
           branchById={branchById}
-          canViewSalary={canViewSalary}
           onClose={() => setOfferModalOpen(false)}
           onEditOnboarding={onEdit}
         />

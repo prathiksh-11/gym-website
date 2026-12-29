@@ -76,7 +76,35 @@ const applyLocalFilters = (list: Trainer[], params: PaginatedRequest) => {
   return mapped;
 };
 
+export interface OfferLetterEmail {
+  subject: string;
+  message: string;
+  letterHtml: string;
+  termsHtml: string;
+  refNo: string;
+}
+
 export const trainerApi = {
+  /** Sends the offer letter and the terms as PDFs to the email address in the employee's profile. */
+  emailOfferLetter: async (id: string, email: OfferLetterEmail): Promise<{ email: string }> => {
+    if (USE_MOCK) {
+      await delay(400);
+      return { email: trainers.find((t) => t.id === id)?.email ?? '' };
+    }
+    const { data } = await apiClient.post<{ data: { email: string } }>(
+      ENDPOINTS.TRAINERS.OFFER_LETTER_EMAIL(id),
+      {
+        subject: email.subject,
+        message: email.message,
+        letter_html: email.letterHtml,
+        terms_html: email.termsHtml,
+        ref_no: email.refNo,
+      },
+      { timeout: 120_000 },
+    );
+    return { email: data.data.email };
+  },
+
   fetchAll: async (): Promise<Trainer[]> => {
     if (USE_MOCK) {
       await delay();

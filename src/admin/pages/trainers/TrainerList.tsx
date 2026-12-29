@@ -34,6 +34,7 @@ import { EmployeeAttendanceLeaveTab } from '@/components/trainers/EmployeeAttend
 import { EmployeeFormStepper } from '@/components/trainers/EmployeeFormStepper';
 import { EmployeeOnboardingSummary } from '@/components/trainers/EmployeeOnboardingSummary';
 import { EmployeePerformanceAnalytics } from '@/components/trainers/EmployeePerformanceAnalytics';
+import { OfferLetterModal } from '@/components/trainers/OfferLetterModal';
 import { TrainerLeadsTab } from '@/pages/leads/TrainerLeadsTab';
 import { PAGE_SIZE_OPTIONS, TRAINER_TYPE_OPTIONS, resolveTrainerType, trainerTypeLabel, trainerTypeTagColor } from '@/constants';
 import { useBranches } from '@/hooks/useBranches';
@@ -148,6 +149,8 @@ export const TrainerList = () => {
   const [stepperOpen, setStepperOpen] = useState(false);
   const [stepperMode, setStepperMode] = useState<'create' | 'edit' | 'exit'>('create');
   const [editing, setEditing] = useState<Trainer | null>(null);
+  /** The employee just added, whose offer letter is open to check and send. */
+  const [offerTrainer, setOfferTrainer] = useState<Trainer | null>(null);
 
   const needsOnboardingFetch =
     stepperOpen &&
@@ -328,11 +331,15 @@ export const TrainerList = () => {
     setStepperOpen(true);
   };
 
-  const handleSubmitEmployee = async (payload: Omit<Trainer, 'id'>) => {
+  const handleSubmitEmployee = async (
+    payload: Omit<Trainer, 'id'>,
+    { openOfferLetter }: { openOfferLetter: boolean },
+  ) => {
     if (editing && stepperMode === 'edit') {
       await update.mutateAsync({ id: editing.id, payload });
     } else {
-      await create.mutateAsync(payload);
+      const created = await create.mutateAsync(payload);
+      if (openOfferLetter) setOfferTrainer(created);
     }
     setStepperOpen(false);
   };
@@ -811,6 +818,17 @@ export const TrainerList = () => {
         onSubmitEmployee={handleSubmitEmployee}
         onSubmitExit={handleSubmitExit}
       />
+
+      {offerTrainer && (
+        <OfferLetterModal
+          open
+          trainer={offerTrainer}
+          branchNameById={branchNameById}
+          branchById={branchById}
+          onClose={() => setOfferTrainer(null)}
+          onEditOnboarding={openEdit}
+        />
+      )}
 
       {/* Export Report Date Selection Modal */}
       <Modal

@@ -1,7 +1,11 @@
 import { USE_MOCK } from '@/constants';
 import { delay, MOCK_EVENTS } from '@/mocks/data';
-import type { GymEvent, PaginatedRequest, PaginatedResponse } from '@/types';
-import { mapBackendEvent, toBackendEventPayload } from '@/utils/entity-map';
+import type { EventBooking, GymEvent, PaginatedRequest, PaginatedResponse } from '@/types';
+import {
+  mapBackendEvent,
+  mapBackendEventBooking,
+  toBackendEventPayload,
+} from '@/utils/entity-map';
 import { filterBySearch, generateId, paginate } from '@/utils/query';
 import { apiClient } from './axios';
 import { ENDPOINTS } from './endpoints';
@@ -63,6 +67,16 @@ export const eventApi = {
     const found = all.find((e) => e.id === id);
     if (!found) throw { message: 'Event not found', status: 404 };
     return found;
+  },
+
+  bookings: async (id: string): Promise<EventBooking[]> => {
+    if (USE_MOCK) return [];
+    const { data } = await apiClient.get<BackendListResponse>(
+      ENDPOINTS.EVENTS.BOOKINGS(id),
+    );
+    return (Array.isArray(data?.data) ? data.data : []).map(
+      mapBackendEventBooking,
+    );
   },
 
   create: async (payload: Omit<GymEvent, 'id'>): Promise<GymEvent> => {

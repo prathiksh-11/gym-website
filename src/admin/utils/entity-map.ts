@@ -5,6 +5,7 @@ import type {
   Customer,
   EmployeeOnboardingProfile,
   EmploymentLifecycleStatus,
+  EventBooking,
   GymEvent,
   PtSession,
   Status,
@@ -561,6 +562,24 @@ export const mapBackendEvent = (raw: Record<string, unknown>): GymEvent => {
     location: raw.location ? asString(raw.location) : undefined,
   };
 };
+
+export const mapBackendEventBooking = (
+  raw: Record<string, unknown>,
+): EventBooking => ({
+  id: asString(raw.id),
+  name:
+    [raw.name, raw.last_name]
+      .map((part) => asString(part).trim())
+      .filter(Boolean)
+      .join(' ') || 'Member',
+  mobile: asString(raw.mobile),
+  image: resolveImageUrl(raw.image),
+  branchName: asString(raw.branch_name),
+  amount: asNumber(raw.amount),
+  paymentMethod: raw.payment_method ? asString(raw.payment_method) : undefined,
+  paymentId: raw.payment_id ? asString(raw.payment_id) : undefined,
+  bookedAt: asString(raw.booked_at),
+});
 
 export const toBackendEventPayload = (payload: Partial<GymEvent>) => {
   const body: Record<string, unknown> = {};

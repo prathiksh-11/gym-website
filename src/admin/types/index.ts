@@ -624,6 +624,18 @@ export interface BookedPtSession {
   notes?: string;
 }
 
+export interface EventBooking {
+  id: string;
+  name: string;
+  mobile: string;
+  image?: string;
+  branchName: string;
+  amount: number;
+  paymentMethod?: string;
+  paymentId?: string;
+  bookedAt: string;
+}
+
 export interface GymEvent {
   id: string;
   title: string;

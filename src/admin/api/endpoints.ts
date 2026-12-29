@@ -64,6 +64,7 @@ export const ENDPOINTS = {
     BY_BRANCH_IDS: '/get-employees-by-branch-ids',
     SUMMARY_EXCEL_REPORT: '/trainer-summary-excel-report',
     DETAILED_EXCEL_REPORT: '/trainer-excel-report',
+    OFFER_LETTER_EMAIL: (id: string) => `/employees/${id}/offer-letter/email`,
   },
   ATTENDANCE: {
     LIST: '/attendance/list',
@@ -116,6 +117,7 @@ export const ENDPOINTS = {
     CREATE: '/addevent',
     UPDATE: '/updateevent',
     DELETE: '/deleteevent',
+    BOOKINGS: (id: string) => `/events/${id}/bookings`,
   },
   REPORTS: {
     ROOT: '/reports',

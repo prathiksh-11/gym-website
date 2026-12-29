@@ -1,6 +1,7 @@
 import {
   ArrowLeftOutlined,
   ArrowRightOutlined,
+  MailOutlined,
   SaveOutlined,
 } from '@ant-design/icons';
 import {
@@ -63,7 +64,10 @@ interface EmployeeFormStepperProps {
   saving: boolean;
   loading?: boolean;
   onCancel: () => void;
-  onSubmitEmployee: (payload: Omit<Trainer, 'id'>) => Promise<void>;
+  onSubmitEmployee: (
+    payload: Omit<Trainer, 'id'>,
+    options: { openOfferLetter: boolean },
+  ) => Promise<void>;
   onSubmitExit?: (id: string, exit: EmployeeExitDetails) => Promise<void>;
 }
 
@@ -183,7 +187,7 @@ export const EmployeeFormStepper = ({
     if (prevStep) setActiveStepId(prevStep.id);
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (openOfferLetter = false) => {
     if (mode === 'exit' && editing && onSubmitExit) {
       try {
         const exitFields = getStepFieldPaths('exit');
@@ -209,6 +213,15 @@ export const EmployeeFormStepper = ({
     try {
       const values = await form.validateFields();
       setErrorStepIds(new Set());
+
+      if (openOfferLetter && !values.email?.trim()) {
+        const error = 'Add an email address to send the offer letter';
+        form.setFields([{ name: 'email', errors: [error] }]);
+        setErrorStepIds(new Set(['personal']));
+        setActiveStepId('personal');
+        message.error(error);
+        return;
+      }
 
       const selectedBranchIds = (values.assignedBranchIds ?? []).map(String);
       const selectedBranches = branches.filter((b) =>
@@ -298,7 +311,7 @@ export const EmployeeFormStepper = ({
         onboarding,
       };
 
-      await onSubmitEmployee(payload);
+      await onSubmitEmployee(payload, { openOfferLetter });
     } catch (err) {
       const errorObj = err as {
         errorFields?: Array<{ name: (string | number)[]; errors: string[] }>;
@@ -360,6 +373,15 @@ export const EmployeeFormStepper = ({
             {mode !== 'exit' && !isLastStep && (
               <Button type="default" onClick={() => void handleNext()} disabled={saving}>
                 Next <ArrowRightOutlined />
+              </Button>
+            )}
+            {mode === 'create' && isLastStep && canViewSalary && (
+              <Button
+                icon={<MailOutlined />}
+                disabled={saving || loading}
+                onClick={() => void handleSubmit(true)}
+              >
+                Save &amp; Send Offer Letter
               </Button>
             )}
             <Button

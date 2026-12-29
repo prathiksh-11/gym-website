@@ -14,6 +14,15 @@ export const useEventsAll = () =>
     staleTime: 60_000,
   });
 
+/** Always read fresh, so the list is right while members are booking. */
+export const useEventBookings = (eventId?: string) =>
+  useQuery({
+    queryKey: ['event-bookings', eventId],
+    queryFn: () => eventService.bookings(eventId!),
+    enabled: Boolean(eventId),
+    staleTime: 0,
+  });
+
 export const useEvents = (
   params: PaginatedRequest = {},
   branchNameById?: Record<string, string>,

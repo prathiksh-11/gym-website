@@ -22,6 +22,7 @@ import dayjs from 'dayjs';
 import { CalendarDays, Ticket, Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { StatusBadge, PageSkeleton, confirmDelete } from '@/components/common';
+import { EventBookingsDrawer } from '@/components/events/EventBookingsDrawer';
 import { useBranches } from '@/hooks/useBranches';
 import {
   useEventMutations,
@@ -79,13 +80,18 @@ export const EventList = () => {
     return map;
   }, [branchesData?.data]);
 
-  const { data: allEvents, isLoading: loadingAll } = useEventsAll();
+  const {
+    data: allEvents,
+    isLoading: loadingAll,
+    refetch: refetchEvents,
+  } = useEventsAll();
   const { data, isLoading } = useEvents(params, branchNameById);
   const { create, update, remove } = useEventMutations();
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<GymEvent | null>(null);
   const [imagePreview, setImagePreview] = useState<string | undefined>();
+  const [bookingsFor, setBookingsFor] = useState<string>();
   const [form] = Form.useForm();
 
   const stats = useMemo(() => {
@@ -94,6 +100,11 @@ export const EventList = () => {
     const filled = list.reduce((s, e) => s + (e.registeredCount || 0), 0);
     return { total: list.length, upcoming, filled };
   }, [allEvents]);
+
+  const openBookings = (id: string) => {
+    setBookingsFor(id);
+    void refetchEvents();
+  };
 
   const roleHint =
     user?.role === 'Super Admin'
@@ -380,6 +391,14 @@ export const EventList = () => {
                     <div className="evt-card__actions">
                       <Button
                         type="text"
+                        className="evt-card__who"
+                        icon={<Users size={15} />}
+                        onClick={() => openBookings(event.id)}
+                      >
+                        See who booked
+                      </Button>
+                      <Button
+                        type="text"
                         icon={<EditOutlined />}
                         onClick={() => openEdit(event)}
                       >
@@ -430,6 +449,11 @@ export const EventList = () => {
           </div>
         )}
       </section>
+
+      <EventBookingsDrawer
+        event={allEvents?.find((e) => e.id === bookingsFor)}
+        onClose={() => setBookingsFor(undefined)}
+      />
 
       <Drawer
         title={editing ? 'Edit event' : 'Add event'}

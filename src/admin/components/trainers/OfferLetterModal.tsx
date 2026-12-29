@@ -1,39 +1,46 @@
-import { EditOutlined, MailOutlined, PrinterOutlined } from '@ant-design/icons';
-import { Alert, Button, DatePicker, Input, Modal, Tag, Tooltip } from 'antd';
+import { CheckOutlined, EditOutlined, MailOutlined, PrinterOutlined, UndoOutlined } from '@ant-design/icons';
+import { Alert, Button, DatePicker, Input, Modal, Popconfirm, Segmented, Tag, Tooltip } from 'antd';
 import dayjs from 'dayjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuthStore } from '@/store/auth.store';
 import type { Branch, Trainer } from '@/types';
-import { formatCurrency } from '@/utils/format';
 import {
   buildInitialOfferConfig,
   buildOfferLetterHtml,
+  buildTermsHtml,
   evaluateOfferLetterState,
   type OfferLetterConfig,
 } from '@/utils/offer-letter-template';
+import { OfferDocumentPreview } from './OfferDocumentPreview';
+import { OfferLetterEmailModal } from './OfferLetterEmailModal';
 
 interface OfferLetterModalProps {
   open: boolean;
   trainer: Trainer;
   branchNameById: Record<string, string>;
   branchById?: Record<string, Branch>;
-  canViewSalary: boolean;
   onClose: () => void;
   onEditOnboarding?: (trainer: Trainer) => void;
 }
 
-/** Modal for reviewing, editing letterhead/address details, previewing, and printing an A4 offer letter. */
+type OfferDocument = 'letter' | 'terms';
+
+/** Review, edit, print or email the offer letter and the Terms & Conditions. */
 export const OfferLetterModal = ({
   open,
   trainer,
   branchNameById,
   branchById,
-  canViewSalary,
   onClose,
   onEditOnboarding,
 }: OfferLetterModalProps) => {
   const user = useAuthStore((s) => s.user);
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const [composing, setComposing] = useState(false);
+  const [shown, setShown] = useState<OfferDocument>('letter');
+  const [editing, setEditing] = useState(false);
+  /** Text the admin typed into a document. It replaces the generated one. */
+  const [edits, setEdits] = useState<Partial<Record<OfferDocument, string>>>({});
 
   const [config, setConfig] = useState<OfferLetterConfig>(() =>
     buildInitialOfferConfig({
@@ -47,6 +54,8 @@ export const OfferLetterModal = ({
 
   useEffect(() => {
     if (!open) return;
+    setEdits({});
+    setEditing(false);
     setConfig(
       buildInitialOfferConfig({
         trainer,
@@ -58,7 +67,7 @@ export const OfferLetterModal = ({
     );
   }, [open, trainer, branchNameById, branchById, user?.name, user?.role]);
 
-  const { compensation, validation } = useMemo(
+  const { validation } = useMemo(
     () =>
       evaluateOfferLetterState({
         trainer,
@@ -68,17 +77,16 @@ export const OfferLetterModal = ({
     [trainer, branchById, config],
   );
 
-  const html = useMemo(
-    () =>
-      buildOfferLetterHtml({
-        trainer,
-        branchNameById,
-        branchById,
-        config,
-        includeSalary: canViewSalary,
-      }),
-    [trainer, branchNameById, branchById, config, canViewSalary],
+  const letterHtml = useMemo(
+    () => buildOfferLetterHtml({ trainer, branchById, config }),
+    [trainer, branchById, config],
   );
+  const termsHtml = useMemo(() => buildTermsHtml({ trainer, config }), [trainer, config]);
+
+  const documents: Record<OfferDocument, string> = {
+    letter: edits.letter ?? letterHtml,
+    terms: edits.terms ?? termsHtml,
+  };
 
   const updateField = <K extends keyof OfferLetterConfig>(
     key: K,
@@ -93,15 +101,6 @@ export const OfferLetterModal = ({
     frameRef.current?.contentWindow?.print();
   };
 
-  const mailtoHref =
-    trainer.email && validation.isValid
-      ? `mailto:${encodeURIComponent(trainer.email)}?subject=${encodeURIComponent(
-          `Offer of Appointment — ${config.designation} | ${config.companyName}`,
-        )}&body=${encodeURIComponent(
-          `Dear ${trainer.firstName || trainer.name},\n\nPlease find attached your official Offer of Appointment (Ref: ${config.refNo}) for the position of ${config.designation} at ${config.companyName} (${config.primaryBranchName}).\n\nMonthly CTC: ${formatCurrency(compensation.monthlyCtc)} | Annual CTC: ${formatCurrency(compensation.annualCtc)}\nDate of Joining: ${config.dateOfJoining ? dayjs(config.dateOfJoining).format('DD MMM YYYY') : 'As scheduled'}\n\nKindly review, sign, and return a copy on or before ${config.acceptanceDeadline ? dayjs(config.acceptanceDeadline).format('DD MMM YYYY') : 'the offer validity date'}.\n\nRegards,\n${config.signatoryName}\n${config.signatoryTitle}\n${config.companyName}`,
-        )}`
-      : undefined;
-
   return (
     <Modal
       open={open}
@@ -114,11 +113,24 @@ export const OfferLetterModal = ({
         <Button key="close" onClick={onClose}>
           Close
         </Button>,
-        mailtoHref && (
-          <Button key="email" icon={<MailOutlined />} href={mailtoHref}>
+        <Tooltip
+          key="email-tip"
+          title={
+            !trainer.email
+              ? "Add the employee's email address in their profile first"
+              : !validation.isValid
+                ? 'Resolve all validation errors before sending the letter'
+                : undefined
+          }
+        >
+          <Button
+            icon={<MailOutlined />}
+            disabled={!trainer.email || !validation.isValid}
+            onClick={() => setComposing(true)}
+          >
             Compose Email
           </Button>
-        ),
+        </Tooltip>,
         <Tooltip
           key="print-tip"
           title={
@@ -259,14 +271,30 @@ export const OfferLetterModal = ({
                 />
               </div>
               <div className="offer-modal__field">
-                <label>Offer Valid Until</label>
-                <DatePicker
-                  style={{ width: '100%' }}
-                  format="DD MMM YYYY"
-                  value={config.acceptanceDeadline ? dayjs(config.acceptanceDeadline) : null}
-                  onChange={(d) =>
-                    updateField('acceptanceDeadline', d ? d.format('YYYY-MM-DD') : '')
-                  }
+                <label>Probation Period</label>
+                <Input
+                  value={config.probationPeriod}
+                  onChange={(e) => updateField('probationPeriod', e.target.value)}
+                  placeholder="e.g. 3 months"
+                />
+              </div>
+            </div>
+
+            <div className="offer-modal__row">
+              <div className="offer-modal__field">
+                <label>Service Agreement</label>
+                <Input
+                  value={config.serviceAgreement}
+                  onChange={(e) => updateField('serviceAgreement', e.target.value)}
+                  placeholder="Leave empty for none"
+                />
+              </div>
+              <div className="offer-modal__field">
+                <label>Notice Period</label>
+                <Input
+                  value={config.noticePeriod}
+                  onChange={(e) => updateField('noticePeriod', e.target.value)}
+                  placeholder="e.g. 60 days"
                 />
               </div>
             </div>
@@ -292,7 +320,7 @@ export const OfferLetterModal = ({
           </div>
 
           <div className="offer-modal__panel">
-            <h4 className="offer-modal__panel-title">Basic Details &amp; Address</h4>
+            <h4 className="offer-modal__panel-title">Employee</h4>
 
             <div className="offer-modal__row">
               <div className="offer-modal__field">
@@ -303,16 +331,6 @@ export const OfferLetterModal = ({
                 <label>Designation</label>
                 <Input value={config.designation} disabled />
               </div>
-            </div>
-
-            <div className="offer-modal__field">
-              <label>Candidate Residential Address</label>
-              <Input.TextArea
-                rows={2}
-                value={config.employeeAddress}
-                onChange={(e) => updateField('employeeAddress', e.target.value)}
-                placeholder="House / Street, City, State - PIN"
-              />
             </div>
 
             <div className="offer-modal__field">
@@ -328,7 +346,7 @@ export const OfferLetterModal = ({
 
           <div className="offer-modal__readonly-note">
             <span>
-              Employment terms, shift timings, salary/CTC, and commission are locked to the
+              Joining date, working hours, weekly off, salary and commission come from the
               employee&apos;s onboarding profile.
             </span>
             {onEditOnboarding && (
@@ -346,14 +364,65 @@ export const OfferLetterModal = ({
           </div>
         </div>
 
-        <div className="offer-modal__preview">
-          <iframe
-            ref={frameRef}
-            title={`Offer Letter Preview — ${trainer.name}`}
-            srcDoc={html}
+        <div className={`offer-modal__preview${editing ? ' offer-modal__preview--editing' : ''}`}>
+          <Segmented
+            block
+            value={shown}
+            onChange={setShown}
+            options={[
+              { label: 'Offer Letter', value: 'letter' },
+              { label: 'Terms & Conditions', value: 'terms' },
+            ]}
+          />
+          <div className="offer-modal__edit-bar">
+            <span>
+              {edits[shown] !== undefined
+                ? 'You edited this text. The boxes on the left no longer change this document.'
+                : editing
+                  ? 'Click anywhere in the document and type.'
+                  : 'You can change any text in this document.'}
+            </span>
+            {edits[shown] !== undefined && (
+              <Popconfirm
+                title="Go back to the original text?"
+                description="Your changes in this document will be lost."
+                okText="Reset"
+                onConfirm={() => setEdits((prev) => ({ ...prev, [shown]: undefined }))}
+              >
+                <Button size="small" icon={<UndoOutlined />}>
+                  Reset
+                </Button>
+              </Popconfirm>
+            )}
+            <Button
+              size="small"
+              type={editing ? 'primary' : 'default'}
+              icon={editing ? <CheckOutlined /> : <EditOutlined />}
+              onClick={() => setEditing((on) => !on)}
+            >
+              {editing ? 'Done' : 'Edit Text'}
+            </Button>
+          </div>
+          <OfferDocumentPreview
+            key={shown}
+            frameRef={frameRef}
+            title={`${shown === 'letter' ? 'Offer Letter' : 'Terms & Conditions'} — ${trainer.name}`}
+            html={documents[shown]}
+            editing={editing}
+            onChange={(html) => setEdits((prev) => ({ ...prev, [shown]: html }))}
           />
         </div>
       </div>
+
+      {composing && (
+        <OfferLetterEmailModal
+          trainer={trainer}
+          config={config}
+          letterHtml={documents.letter}
+          termsHtml={documents.terms}
+          onClose={() => setComposing(false)}
+        />
+      )}
     </Modal>
   );
 };

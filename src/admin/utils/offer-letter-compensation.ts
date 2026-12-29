@@ -1,6 +1,5 @@
 import dayjs from 'dayjs';
 import {
-  EMPLOYMENT_TYPE_OPTIONS,
   normalizeTrainerType,
   trainerTypeLabel,
 } from '@/constants';
@@ -167,7 +166,9 @@ export const normalizeDesignationDisplay = (
       .replace(/\bgenaral\b/gi, 'General');
   }
 
-  if (trainer?.description?.trim()) {
+  // "Trainer" is only the default saved when no designation was entered.
+  const isDefault = /^trainer$/i.test(trainer?.description?.trim() ?? '');
+  if (trainer?.description?.trim() && !(isDefault && trainer.trainerType)) {
     return normalizeDesignationDisplay(trainer.description, undefined);
   }
   if (trainer?.trainerType) {
@@ -478,27 +479,18 @@ export interface OfferValidationSubject {
   companyPhone: string;
   refNo: string;
   issueDate: string;
-  offerValidTill: string;
   employeeName: string;
-  employeeAddress: string;
-  employeeContact: string;
   designation: string;
-  employmentType: string;
-  primaryBranch: string;
+  primaryBranchName: string;
   dateOfJoining: string;
-  reportingManager: string;
-  workingDays: string;
   shiftTimings: string;
   dailyWorkingHours: string;
   dailyMinutes: number;
   weeklyOff: string;
   probationPeriod: string;
-  confirmationProcess: string;
-  probationNoticePeriod: string;
-  postConfirmationNoticePeriod: string;
+  noticePeriod: string;
   signatoryName: string;
-  signatoryDesignation: string;
-  responsibilities: string[];
+  signatoryTitle: string;
   includeCommission: boolean;
   ptCommissionPercentage?: number | null;
   compensation: OfferCompensationBreakdown;
@@ -534,26 +526,16 @@ export const validateOfferLetterData = (
   if (!subject.employeeName.trim()) {
     pushError('Employee Info', 'employeeName', 'Employee full name is required.');
   }
-  if (!subject.employeeAddress.trim()) {
-    pushError('Employee Info', 'employeeAddress', 'Employee residential address is missing in onboarding profile.');
-  }
-  if (!subject.employeeContact.trim()) {
-    pushError('Employee Info', 'employeeContact', 'Employee mobile number or email is required.');
-  }
   if (!subject.designation.trim()) {
     pushError('Employment Details', 'designation', 'Designation is required.');
   }
-  if (!subject.employmentType.trim()) {
-    pushError('Employment Details', 'employmentType', 'Employment type is required.');
-  }
-  if (!subject.primaryBranch.trim()) {
+  if (!subject.primaryBranchName.trim()) {
     pushError('Employment Details', 'primaryBranch', 'Primary branch is required.');
   }
 
   // Dates
   const issue = dayjs(subject.issueDate);
   const joining = dayjs(subject.dateOfJoining);
-  const validity = dayjs(subject.offerValidTill);
 
   if (!subject.issueDate || !issue.isValid()) {
     pushError('Dates', 'issueDate', 'Offer issue date must be a valid date.');
@@ -561,20 +543,8 @@ export const validateOfferLetterData = (
   if (!subject.dateOfJoining || !joining.isValid()) {
     pushError('Dates', 'dateOfJoining', 'Date of Joining is required and must be valid.');
   }
-  if (!subject.offerValidTill || !validity.isValid()) {
-    pushError('Dates', 'offerValidTill', 'Offer validity date is required and must be valid.');
-  }
-  if (issue.isValid() && validity.isValid() && validity.isBefore(issue, 'day')) {
-    pushError('Dates', 'offerValidTill', 'Offer validity date cannot be earlier than the offer issue date.');
-  }
 
   // Employment Terms & Shift
-  if (!subject.reportingManager.trim()) {
-    pushError('Employment Details', 'reportingManager', 'Reporting manager is required.');
-  }
-  if (!subject.workingDays.trim()) {
-    pushError('Employment Details', 'workingDays', 'Working days must be specified.');
-  }
   if (!subject.shiftTimings.trim()) {
     pushError('Employment Details', 'shiftTimings', 'Shift start and end timings are required.');
   }
@@ -593,11 +563,8 @@ export const validateOfferLetterData = (
   if (!subject.probationPeriod.trim()) {
     pushError('Employment Details', 'probationPeriod', 'Probation period is required.');
   }
-  if (!subject.confirmationProcess.trim()) {
-    pushError('Employment Details', 'confirmationProcess', 'Confirmation process is required.');
-  }
-  if (!subject.probationNoticePeriod.trim() || !subject.postConfirmationNoticePeriod.trim()) {
-    pushError('Employment Terms', 'noticePeriod', 'Both probation and post-confirmation notice periods are required.');
+  if (!subject.noticePeriod.trim()) {
+    pushError('Employment Terms', 'noticePeriod', 'Notice period is required.');
   }
 
   // Salary & CTC math invariants
@@ -648,11 +615,8 @@ export const validateOfferLetterData = (
     }
   }
 
-  // Responsibilities & Signatory
-  if (subject.responsibilities.filter((r) => r.trim().length > 0).length === 0) {
-    pushError('Responsibilities', 'responsibilities', 'At least one job responsibility must be listed.');
-  }
-  if (!subject.signatoryName.trim() || !subject.signatoryDesignation.trim()) {
+  // Signatory
+  if (!subject.signatoryName.trim() || !subject.signatoryTitle.trim()) {
     pushError('Signatory', 'signatory', 'Authorized signatory name and designation are required.');
   }
 
@@ -661,12 +625,4 @@ export const validateOfferLetterData = (
     errors,
     warnings,
   };
-};
-
-export const getEmploymentTypeLabel = (type?: string | null): string => {
-  if (!type) return '';
-  return (
-    EMPLOYMENT_TYPE_OPTIONS.find((o) => o.value === type)?.label ??
-    type.replace(/_/g, ' ')
-  );
 };
