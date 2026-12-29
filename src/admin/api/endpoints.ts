@@ -143,4 +143,12 @@ export const ENDPOINTS = {
     ASSIGN: (id: string) => `/leads/${id}/assign`,
     FOLLOW_UPS: (id: string) => `/leads/${id}/follow-ups`,
   },
+  EXPENSES: {
+    SUBMIT: '/expenses/submit',
+    MY: '/expenses/my',
+    LIST: '/expenses/list',
+    APPROVE: '/expenses/approve',
+    REJECT: '/expenses/reject',
+    CANCEL: '/expenses/cancel',
+  },
 } as const;

@@ -32,6 +32,11 @@ const LeadsPage = lazy(() =>
     default: m.LeadsPage,
   })),
 );
+const ExpensesPage = lazy(() =>
+  import('@/pages/expenses/ExpensesPage').then((m) => ({
+    default: m.ExpensesPage,
+  })),
+);
 const OvertimePage = lazy(() =>
   import('@/pages/overtime/OvertimePage').then((m) => ({
     default: m.OvertimePage,
@@ -127,6 +132,10 @@ export const AppRouter = () =>
             {
               element: <ProtectedRoute permission="leads" />,
               children: [{ path: '/leads', element: withSuspense(<LeadsPage />) }],
+            },
+            {
+              element: <ProtectedRoute permission="expenses" />,
+              children: [{ path: '/expenses', element: withSuspense(<ExpensesPage />) }],
             },
             {
               element: <ProtectedRoute permission="tickets" />,

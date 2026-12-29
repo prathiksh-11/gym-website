@@ -15,6 +15,7 @@ import {
   Headset,
   LayoutDashboard,
   LogOut,
+  MapPin,
   ReceiptIndianRupee,
   Settings,
   Smartphone,
@@ -128,6 +129,12 @@ const MENU_SECTIONS: NavSection[] = [
   {
     title: 'Gym',
     items: [
+      {
+        key: '/expenses',
+        label: 'Expenses',
+        permission: 'expenses',
+        icon: <ReceiptIndianRupee {...iconProps} />,
+      },
       {
         key: '/branches',
         label: 'Branches',
