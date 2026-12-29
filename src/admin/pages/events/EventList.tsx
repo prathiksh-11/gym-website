@@ -1,12 +1,4 @@
 import {
-  CalendarOutlined,
-  DeleteOutlined,
-  EditOutlined,
-  EnvironmentOutlined,
-  PlusOutlined,
-  SearchOutlined,
-} from '@ant-design/icons';
-import {
   Button,
   DatePicker,
   Drawer,
@@ -19,9 +11,18 @@ import {
   Upload,
 } from 'antd';
 import dayjs from 'dayjs';
-import { CalendarDays, Ticket, Users } from 'lucide-react';
+import {
+  Ticket,
+  Users,
+  CalendarIcon,
+  MapPinIcon,
+  PencilIcon,
+  PlusIcon,
+  SearchIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { StatusBadge, PageSkeleton, confirmDelete } from '@/components/common';
+import { PageHeader, StatusBadge, PageSkeleton, confirmDelete } from '@/components/common';
 import { EventBookingsDrawer } from '@/components/events/EventBookingsDrawer';
 import { useBranches } from '@/hooks/useBranches';
 import {
@@ -201,47 +202,28 @@ export const EventList = () => {
 
   return (
     <div className="evt">
-      <header className="evt__hero">
-        <div>
-          <p className="evt__kicker">Community</p>
-          <h1>Events</h1>
-          <p className="evt__sub">{roleHint}</p>
-        </div>
-        <div className="evt__hero-actions">
-          <div className="evt__hero-meta">
-            <CalendarDays size={18} />
-            <div>
-              <strong>{stats.total}</strong>
-              <span>events</span>
-            </div>
-          </div>
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+      <PageHeader
+        title="Events"
+        subtitle={roleHint}
+        statsLoading={loadingAll}
+        stats={[
+          { label: 'Total events', value: stats.total },
+          { label: 'Upcoming / active', value: stats.upcoming, tone: 'green' },
+          { label: 'Slots booked', value: stats.filled, tone: 'blue' },
+        ]}
+        extra={
+          <Button type="primary" icon={<PlusIcon className="admin-icon" />} onClick={openCreate}>
             Add event
           </Button>
-        </div>
-      </header>
-
-      <section className="evt__stats" aria-label="Event stats">
-        <article className="evt-stat">
-          <span>Total events</span>
-          <strong>{loadingAll ? '—' : stats.total}</strong>
-        </article>
-        <article className="evt-stat">
-          <span>Upcoming / active</span>
-          <strong>{loadingAll ? '—' : stats.upcoming}</strong>
-        </article>
-        <article className="evt-stat">
-          <span>Slots booked</span>
-          <strong>{loadingAll ? '—' : stats.filled}</strong>
-        </article>
-      </section>
+        }
+      />
 
       <section className="evt__panel">
         <div className="evt__toolbar">
           <Input
             allowClear
             size="large"
-            prefix={<SearchOutlined />}
+            prefix={<SearchIcon className="admin-icon" />}
             placeholder="Search title, branch, location…"
             value={params.search}
             onChange={(e) => setSearch(e.target.value)}
@@ -347,7 +329,7 @@ export const EventList = () => {
 
                     <div className="evt-card__meta">
                       <span>
-                        <CalendarOutlined />
+                        <CalendarIcon className="admin-icon" />
                         {formatDate(event.startAt)}
                         {event.endAt && event.endAt !== event.startAt
                           ? ` – ${formatDate(event.endAt)}`
@@ -358,7 +340,7 @@ export const EventList = () => {
                       </span>
                       {event.location && (
                         <span>
-                          <EnvironmentOutlined />
+                          <MapPinIcon className="admin-icon" />
                           {event.location}
                         </span>
                       )}
@@ -399,7 +381,7 @@ export const EventList = () => {
                       </Button>
                       <Button
                         type="text"
-                        icon={<EditOutlined />}
+                        icon={<PencilIcon className="admin-icon" />}
                         onClick={() => openEdit(event)}
                       >
                         Edit
@@ -407,7 +389,7 @@ export const EventList = () => {
                       <Button
                         type="text"
                         danger
-                        icon={<DeleteOutlined />}
+                        icon={<Trash2Icon className="admin-icon" />}
                         onClick={() =>
                           confirmDelete({
                             title: 'Delete event?',

@@ -1,11 +1,4 @@
-import {
-  BellOutlined,
-  CalendarOutlined,
-  EditOutlined,
-  PhoneOutlined,
-  PlusOutlined,
-  UserOutlined,
-} from '@ant-design/icons';
+import { BellIcon, CalendarIcon, PencilIcon, PhoneIcon, PlusIcon, UserIcon } from 'lucide-react';
 import {
   Avatar,
   Button,
@@ -123,7 +116,7 @@ export const LeadDetailDrawer = ({
                 {lead.branchName ? ` · ${lead.branchName}` : ''}
               </div>
             </div>
-            <Button icon={<EditOutlined />} onClick={() => onEdit(lead)}>
+            <Button icon={<PencilIcon className="admin-icon" />} onClick={() => onEdit(lead)}>
               Edit Lead
             </Button>
           </div>
@@ -247,7 +240,7 @@ export const LeadDetailDrawer = ({
                     }
                   />
                   <span style={{ fontSize: 13, color: '#16181f' }}>
-                    <BellOutlined style={{ marginRight: 4, color: '#ff5000' }} />
+                    <BellIcon className="admin-icon" style={{ marginRight: 4, color: '#ff5000' }} />
                     {lead.reminderEnabled ? 'Reminders On' : 'Muted'}
                   </span>
                 </div>
@@ -256,7 +249,7 @@ export const LeadDetailDrawer = ({
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: 13, color: '#4b5563' }}>
               <span>
-                <PhoneOutlined style={{ marginRight: 6, color: '#ff5000' }} />
+                <PhoneIcon className="admin-icon" style={{ marginRight: 6, color: '#ff5000' }} />
                 <a href={`tel:${lead.mobile}`}>{lead.mobile}</a>
               </span>
             </div>
@@ -278,7 +271,7 @@ export const LeadDetailDrawer = ({
             }}
           >
             <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
-              <PlusOutlined style={{ color: '#ff5000' }} />
+              <PlusIcon className="admin-icon" style={{ color: '#ff5000' }} />
               Add Follow-up Details
             </div>
 
@@ -395,12 +388,12 @@ export const LeadDetailDrawer = ({
 
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 6, fontSize: 12, color: '#6f7685' }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                          <Avatar size={16} src={f.createdByImage} icon={<UserOutlined />} />
+                          <Avatar size={16} src={f.createdByImage} icon={<UserIcon className="admin-icon" />} />
                           {f.createdByName}
                         </span>
                         {f.nextFollowUpAt ? (
                           <span>
-                            <CalendarOutlined style={{ marginRight: 4 }} />
+                            <CalendarIcon className="admin-icon" style={{ marginRight: 4 }} />
                             Next: {dayjs(f.nextFollowUpAt).format('DD MMM, hh:mm A')}
                           </span>
                         ) : null}

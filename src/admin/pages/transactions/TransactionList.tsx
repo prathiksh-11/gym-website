@@ -1,4 +1,3 @@
-import { EyeOutlined, SearchOutlined } from '@ant-design/icons';
 import {
   Button,
   DatePicker,
@@ -12,9 +11,26 @@ import {
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { type Dayjs } from 'dayjs';
-import { Banknote, Building2, Calendar, Clock, CreditCard, Dumbbell, FileText, IndianRupee, Phone, Receipt, ShieldCheck, Ticket, User, Wallet } from 'lucide-react';
+import {
+  Banknote,
+  Building2,
+  Calendar,
+  Clock,
+  CreditCard,
+  Dumbbell,
+  FileText,
+  IndianRupee,
+  Phone,
+  Receipt,
+  ShieldCheck,
+  Ticket,
+  User,
+  Wallet,
+  EyeIcon,
+  SearchIcon,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { PageSkeleton } from '@/components/common';
+import { PageHeader, PageSkeleton } from '@/components/common';
 import { PAGE_SIZE_OPTIONS } from '@/constants';
 import { useBranches } from '@/hooks/useBranches';
 import { useTableParams } from '@/hooks/useTableParams';
@@ -500,7 +516,7 @@ export const TransactionList = () => {
       render: (_, row) => (
         <Button
           type="text"
-          icon={<EyeOutlined />}
+          icon={<EyeIcon className="admin-icon" />}
           onClick={() => setSelected(row)}
           aria-label={`View transaction ${row.id}`}
         />
@@ -557,67 +573,34 @@ export const TransactionList = () => {
 
   return (
     <div className="txn">
-      <header className="txn__hero">
-        <div>
-          <p className="txn__kicker">Payments</p>
-          <h1>Transaction history</h1>
-          <p className="txn__sub">{roleHint}</p>
-        </div>
-        <div className="txn__hero-meta">
-          <Receipt size={18} />
-          <div>
-            <strong>{data?.total ?? 0}</strong>
-            <span>records</span>
-          </div>
-        </div>
-      </header>
-
-      <section className="txn__stats" aria-label="Payment stats">
-        <article className="txn-stat">
-          <span>Paid amount</span>
-          <strong>
-            {computedPaidAmount != null
-              ? formatCurrency(computedPaidAmount)
-              : '—'}
-          </strong>
-        </article>
-        <article className="txn-stat">
-          <span>Paid</span>
-          <strong>{summary?.paidCount ?? '—'}</strong>
-        </article>
-        <article className="txn-stat">
-          <span>Pending balance</span>
-          <strong
-            style={{
-              color: computedPendingAmount > 0 ? '#ea580c' : undefined,
-            }}
-          >
-            {formatCurrency(computedPendingAmount)}
-          </strong>
-          {computedPendingCount > 0 ? (
-            <small
-              style={{
-                fontSize: '0.72rem',
-                color: '#8c95a6',
-                marginTop: '0.15rem',
-              }}
-            >
-              {computedPendingCount}{' '}
-              {computedPendingCount === 1 ? 'order' : 'orders'}
-            </small>
-          ) : null}
-        </article>
-        <article className="txn-stat">
-          <span>Failed</span>
-          <strong>{summary?.failedCount ?? 0}</strong>
-        </article>
-      </section>
+      <PageHeader
+        title="Transaction history"
+        subtitle={roleHint}
+        stats={[
+          {
+            label: 'Paid amount',
+            value: computedPaidAmount != null ? formatCurrency(computedPaidAmount) : null,
+            tone: 'green',
+          },
+          { label: 'Paid', value: summary?.paidCount, tone: 'blue' },
+          {
+            label: 'Pending balance',
+            value: formatCurrency(computedPendingAmount),
+            tone: 'orange',
+            hint:
+              computedPendingCount > 0
+                ? `${computedPendingCount} ${computedPendingCount === 1 ? 'order' : 'orders'}`
+                : null,
+          },
+          { label: 'Failed', value: summary?.failedCount ?? 0, tone: 'red' },
+        ]}
+      />
 
       <section className="txn__panel">
         <div className="txn__toolbar">
           <Input
             allowClear
-            prefix={<SearchOutlined />}
+            prefix={<SearchIcon className="admin-icon" />}
             placeholder="Search name, mobile, receipt, order id"
             value={params.search}
             onChange={(e) => setSearch(e.target.value)}

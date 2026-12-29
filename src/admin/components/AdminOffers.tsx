@@ -23,23 +23,24 @@ import {
   Tooltip,
 } from 'antd';
 import {
-  PlusOutlined,
-  SaveOutlined,
-  DeleteOutlined,
-  EditOutlined,
-  TagOutlined,
-  PictureOutlined,
-  UnorderedListOutlined,
-  LinkOutlined,
-  SortAscendingOutlined,
-  CloudUploadOutlined,
-  CheckCircleOutlined,
-  SearchOutlined,
-  ReloadOutlined,
-} from '@ant-design/icons';
-import { Sparkles, Image as ImageIcon, Layers, CheckCircle2, ShieldAlert } from 'lucide-react';
+  Image as ImageIcon,
+  ShieldAlert,
+  ArrowUpNarrowWideIcon,
+  CheckCircle2Icon,
+  LinkIcon,
+  ListIcon,
+  PencilIcon,
+  PlusIcon,
+  RotateCwIcon,
+  SaveIcon,
+  SearchIcon,
+  TagIcon,
+  Trash2Icon,
+  UploadCloudIcon,
+} from 'lucide-react';
 import type { UploadFile } from 'antd/es/upload/interface';
 import type { ColumnsType } from 'antd/es/table';
+import { PageHeader } from '@/components/common';
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -432,7 +433,7 @@ export const AdminOffers = () => {
               rel="noopener noreferrer"
               style={{ color: '#ff5000', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}
             >
-              <LinkOutlined /> {record.redirect_url}
+              <LinkIcon className="admin-icon" /> {record.redirect_url}
             </a>
           ) : (
             <Text type="secondary" style={{ fontSize: 12 }}>
@@ -508,7 +509,7 @@ export const AdminOffers = () => {
           <Tooltip title="Edit Banner">
             <Button
               type="text"
-              icon={<EditOutlined style={{ color: '#ff5000', fontSize: 16 }} />}
+              icon={<PencilIcon className="admin-icon" style={{ color: '#ff5000', fontSize: 16 }} />}
               onClick={() => handleEdit(record)}
             />
           </Tooltip>
@@ -524,7 +525,7 @@ export const AdminOffers = () => {
               <Button
                 type="text"
                 danger
-                icon={<DeleteOutlined style={{ fontSize: 16 }} />}
+                icon={<Trash2Icon className="admin-icon" style={{ fontSize: 16 }} />}
               />
             </Tooltip>
           </Popconfirm>
@@ -534,115 +535,41 @@ export const AdminOffers = () => {
   ];
 
   return (
-    <div className="admin-offers-page" style={{ padding: '24px 28px', maxWidth: 1440, margin: '0 auto' }}>
-      {/* Page Header */}
-      <div style={{ marginBottom: 24, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-            <Tag color="orange" style={{ borderRadius: 6, fontWeight: 700, padding: '2px 8px' }}>
-              MARKETING
-            </Tag>
-            <Text type="secondary" style={{ fontSize: 13 }}>
-              Website Banner Management
-            </Text>
-          </div>
-          <Title level={2} style={{ margin: 0, fontWeight: 800, color: '#16181f', letterSpacing: '-0.02em' }}>
-            Promotional Offers & Banners
-          </Title>
-        </div>
-
-        <Space size="middle">
-          <Button
-            icon={<ReloadOutlined spin={fetching} />}
-            onClick={fetchBanners}
-            style={{ borderRadius: 10, height: 42, fontWeight: 600 }}
-          >
-            Refresh
-          </Button>
-          <Button
-            type="primary"
-            icon={activeTab === 'add' ? <UnorderedListOutlined /> : <PlusOutlined />}
-            onClick={() => {
-              if (activeTab === 'add') {
-                handleCancelEdit();
-              } else {
-                handleReset();
-                setActiveTab('add');
-              }
-            }}
-            style={{
-              background: 'linear-gradient(135deg, #ff5000 0%, #e04800 100%)',
-              border: 'none',
-              borderRadius: 10,
-              height: 42,
-              padding: '0 20px',
-              fontWeight: 700,
-              boxShadow: '0 4px 14px rgba(255, 80, 0, 0.35)',
-            }}
-          >
-            {activeTab === 'add' ? 'View Banners List' : 'Create New Banner'}
-          </Button>
-        </Space>
-      </div>
-
-      {/* Summary Metrics Cards */}
-      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-        <Col xs={12} sm={6}>
-          <Card style={{ borderRadius: 16, border: '1px solid rgba(22, 24, 31, 0.08)', boxShadow: '0 4px 16px rgba(22, 24, 31, 0.03)' }} styles={{ body: { padding: 18 } }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div>
-                <Text type="secondary" style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total Banners</Text>
-                <Title level={3} style={{ margin: '4px 0 0', fontWeight: 800, color: '#16181f' }}>{metrics.total}</Title>
-              </div>
-              <div style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: '#f1f3f7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Layers size={20} style={{ color: '#16181f' }} />
-              </div>
-            </div>
-          </Card>
-        </Col>
-
-        <Col xs={12} sm={6}>
-          <Card style={{ borderRadius: 16, border: '1px solid rgba(22, 24, 31, 0.08)', boxShadow: '0 4px 16px rgba(22, 24, 31, 0.03)' }} styles={{ body: { padding: 18 } }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div>
-                <Text type="secondary" style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Active Banners</Text>
-                <Title level={3} style={{ margin: '4px 0 0', fontWeight: 800, color: '#ff5000' }}>{metrics.active}</Title>
-              </div>
-              <div style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: '#fff0e8', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <CheckCircle2 size={20} style={{ color: '#ff5000' }} />
-              </div>
-            </div>
-          </Card>
-        </Col>
-
-        <Col xs={12} sm={6}>
-          <Card style={{ borderRadius: 16, border: '1px solid rgba(22, 24, 31, 0.08)', boxShadow: '0 4px 16px rgba(22, 24, 31, 0.03)' }} styles={{ body: { padding: 18 } }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div>
-                <Text type="secondary" style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Carousels (16:9)</Text>
-                <Title level={3} style={{ margin: '4px 0 0', fontWeight: 800, color: '#16181f' }}>{metrics.carousel}</Title>
-              </div>
-              <div style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: '#f1f3f7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <ImageIcon size={20} style={{ color: '#16181f' }} />
-              </div>
-            </div>
-          </Card>
-        </Col>
-
-        <Col xs={12} sm={6}>
-          <Card style={{ borderRadius: 16, border: '1px solid rgba(22, 24, 31, 0.08)', boxShadow: '0 4px 16px rgba(22, 24, 31, 0.03)' }} styles={{ body: { padding: 18 } }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div>
-                <Text type="secondary" style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Promo Cards (2:1)</Text>
-                <Title level={3} style={{ margin: '4px 0 0', fontWeight: 800, color: '#16181f' }}>{metrics.promo}</Title>
-              </div>
-              <div style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: '#f1f3f7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Sparkles size={20} style={{ color: '#ff5000' }} />
-              </div>
-            </div>
-          </Card>
-        </Col>
-      </Row>
+    <div className="admin-offers-page" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <PageHeader
+        title="Promotional Offers &amp; Banners"
+        subtitle="Website banner management"
+        stats={[
+          { label: 'Total Banners', value: metrics.total },
+          { label: 'Active Banners', value: metrics.active, tone: 'green' },
+          { label: 'Carousels (16:9)', value: metrics.carousel, tone: 'blue' },
+          { label: 'Promo Cards (2:1)', value: metrics.promo, tone: 'orange' },
+        ]}
+        extra={
+          <>
+            <Button
+              icon={<RotateCwIcon className="admin-icon" />}
+              onClick={fetchBanners}
+            >
+              Refresh
+            </Button>
+            <Button
+              type="primary"
+              icon={activeTab === 'add' ? <ListIcon className="admin-icon" /> : <PlusIcon className="admin-icon" />}
+              onClick={() => {
+                if (activeTab === 'add') {
+                  handleCancelEdit();
+                } else {
+                  handleReset();
+                  setActiveTab('add');
+                }
+              }}
+            >
+              {activeTab === 'add' ? 'View Banners List' : 'Create New Banner'}
+            </Button>
+          </>
+        }
+      />
 
       {/* Main Content Card */}
       {activeTab === 'list' ? (
@@ -660,7 +587,7 @@ export const AdminOffers = () => {
             <Col xs={24} md={10}>
               <Input
                 placeholder="Search banners by title..."
-                prefix={<SearchOutlined style={{ color: '#94a3b8' }} />}
+                prefix={<SearchIcon className="admin-icon" style={{ color: '#94a3b8' }} />}
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
                 allowClear
@@ -741,7 +668,7 @@ export const AdminOffers = () => {
                       fontWeight: 700,
                     }}
                   >
-                    <TagOutlined style={{ color: '#ff5000' }} />
+                    <TagIcon className="admin-icon" style={{ color: '#ff5000' }} />
                     {editingBanner ? 'Edit Banner Details' : 'New Banner Configuration'}
                   </Title>
                   <Divider style={{ borderColor: 'rgba(22, 24, 31, 0.08)', marginTop: 0 }} />
@@ -789,7 +716,7 @@ export const AdminOffers = () => {
                         <Input
                           size="large"
                           placeholder="e.g., /subscriptions or https://..."
-                          prefix={<LinkOutlined style={{ color: '#94a3b8' }} />}
+                          prefix={<LinkIcon className="admin-icon" style={{ color: '#94a3b8' }} />}
                           style={{
                             background: '#f7f8fb',
                             border: '1px solid rgba(22, 24, 31, 0.1)',
@@ -815,7 +742,7 @@ export const AdminOffers = () => {
                             borderRadius: 10,
                           }}
                           min={1}
-                          prefix={<SortAscendingOutlined style={{ color: '#94a3b8' }} />}
+                          prefix={<ArrowUpNarrowWideIcon className="admin-icon" style={{ color: '#94a3b8' }} />}
                         />
                       </Form.Item>
                     </Col>
@@ -853,7 +780,7 @@ export const AdminOffers = () => {
                       type="primary"
                       size="large"
                       htmlType="submit"
-                      icon={<SaveOutlined />}
+                      icon={<SaveIcon className="admin-icon" />}
                       loading={loading}
                       style={{
                         background: 'linear-gradient(135deg, #ff5000 0%, #e04800 100%)',
@@ -886,7 +813,7 @@ export const AdminOffers = () => {
                       fontWeight: 700,
                     }}
                   >
-                    <PictureOutlined style={{ color: '#ff5000' }} /> Image Specs & Preview
+                    <ImageIcon className="admin-icon" style={{ color: '#ff5000' }} /> Image Specs & Preview
                   </Title>
                   <Divider style={{ borderColor: 'rgba(22, 24, 31, 0.08)', marginTop: 0 }} />
 
@@ -910,7 +837,7 @@ export const AdminOffers = () => {
                         </Tag>
                       </div>
                       <Text style={{ fontSize: 13, color: '#16181f', fontWeight: 600 }}>
-                        📐 Recommended Dimensions: {currentTemplate.recommended} px
+                        Recommended Dimensions: {currentTemplate.recommended} px
                       </Text>
                       <Text type="secondary" style={{ fontSize: 12 }}>
                         Upload high resolution WebP, PNG or JPG images matching the recommended aspect ratio for optimum quality.
@@ -951,7 +878,7 @@ export const AdminOffers = () => {
                       }}
                     >
                       <div style={{ padding: '24px 16px' }}>
-                        <CloudUploadOutlined style={{ fontSize: 38, color: '#ff5000' }} />
+                        <UploadCloudIcon className="admin-icon" style={{ fontSize: 38, color: '#ff5000' }} />
                         <Paragraph style={{ marginTop: 12, marginBottom: 4, color: '#16181f' }}>
                           <Text strong>Click or drag image to upload</Text>
                         </Paragraph>
@@ -984,7 +911,7 @@ export const AdminOffers = () => {
                         }}
                       >
                         <Space size="small">
-                          <CheckCircleOutlined style={{ color: '#10b981' }} />
+                          <CheckCircle2Icon className="admin-icon" style={{ color: '#10b981' }} />
                           <Text style={{ color: '#ffffff', fontWeight: 600, fontSize: 13 }}>
                             Live Preview
                           </Text>

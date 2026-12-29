@@ -8,7 +8,7 @@ interface StatusBadgeProps {
 
 export const StatusBadge = memo(({ status }: StatusBadgeProps) => (
   <Tag color={STATUS_COLORS[status] ?? 'default'}>
-    {status.replace(/_/g, ' ').toUpperCase()}
+    {status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, ' ')}
   </Tag>
 ));
 

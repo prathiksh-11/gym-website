@@ -1,4 +1,4 @@
-import { UploadOutlined, UserOutlined } from '@ant-design/icons';
+import { UploadIcon, UserIcon } from 'lucide-react';
 import {
   Button,
   Checkbox,
@@ -75,7 +75,7 @@ export const PersonalStep = ({
             <img src={profilePhoto} alt="Employee preview" />
           ) : (
             <span className="emp-photo-fallback">
-              <UserOutlined />
+              <UserIcon className="admin-icon" />
             </span>
           )}
         </div>
@@ -99,7 +99,7 @@ export const PersonalStep = ({
                 return false;
               }}
             >
-              <Button icon={<UploadOutlined />}>
+              <Button icon={<UploadIcon className="admin-icon" />}>
                 {profilePhoto ? 'Replace photo' : 'Upload photo'}
               </Button>
             </Upload>

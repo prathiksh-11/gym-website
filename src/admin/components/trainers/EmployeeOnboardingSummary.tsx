@@ -1,10 +1,4 @@
 import { Alert, Button, Empty, Tag } from 'antd';
-import {
-  EditOutlined,
-  EyeInvisibleOutlined,
-  EyeOutlined,
-  FileTextOutlined,
-} from '@ant-design/icons';
 import dayjs from 'dayjs';
 import {
   Briefcase,
@@ -17,6 +11,10 @@ import {
   LogOut,
   ShieldCheck,
   User,
+  EyeIcon,
+  EyeOffIcon,
+  FileTextIcon,
+  PencilIcon,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import {
@@ -195,7 +193,7 @@ export const EmployeeOnboardingSummary = ({
         <div className="emp-onboard__offer-bar">
           <div className="emp-onboard__offer-bar-text">
             <span className="emp-onboard__section-icon">
-              <FileTextOutlined />
+              <FileTextIcon className="admin-icon" />
             </span>
             <div>
               <strong>Offer Letter</strong>
@@ -206,7 +204,7 @@ export const EmployeeOnboardingSummary = ({
           </div>
           <Button
             type="primary"
-            icon={<FileTextOutlined />}
+            icon={<FileTextIcon className="admin-icon" />}
             onClick={() => setOfferModalOpen(true)}
           >
             Generate Offer Letter
@@ -222,7 +220,7 @@ export const EmployeeOnboardingSummary = ({
             <span>Onboarding complete — all mandatory payroll details are verified.</span>
           </div>
           {onEdit && (
-            <Button size="small" icon={<EditOutlined />} onClick={() => onEdit(trainer)}>
+            <Button size="small" icon={<PencilIcon className="admin-icon" />} onClick={() => onEdit(trainer)}>
               Edit
             </Button>
           )}
@@ -240,7 +238,7 @@ export const EmployeeOnboardingSummary = ({
                 Onboarding incomplete{missingFields.length ? ` (${missingFields.length} missing)` : ''}
               </span>
               {onEdit && (
-                <Button size="small" type="primary" icon={<EditOutlined />} onClick={() => onEdit(trainer)}>
+                <Button size="small" type="primary" icon={<PencilIcon className="admin-icon" />} onClick={() => onEdit(trainer)}>
                   Complete Onboarding
                 </Button>
               )}
@@ -270,7 +268,7 @@ export const EmployeeOnboardingSummary = ({
             style={{ margin: '0.25rem auto' }}
           >
             {onEdit && (
-              <Button type="primary" icon={<EditOutlined />} onClick={() => onEdit(trainer)}>
+              <Button type="primary" icon={<PencilIcon className="admin-icon" />} onClick={() => onEdit(trainer)}>
                 Add Onboarding Details
               </Button>
             )}
@@ -651,7 +649,7 @@ export const EmployeeOnboardingSummary = ({
                       type="text"
                       size="small"
                       aria-label={showAccountNumber ? 'Hide account number' : 'Show account number'}
-                      icon={showAccountNumber ? <EyeInvisibleOutlined /> : <EyeOutlined />}
+                      icon={showAccountNumber ? <EyeOffIcon className="admin-icon" /> : <EyeIcon className="admin-icon" />}
                       onClick={() => setShowAccountNumber((prev) => !prev)}
                     />
                   </span>
@@ -720,7 +718,7 @@ export const EmployeeOnboardingSummary = ({
       {/* 7. Documents */}
       {ob && (
         <SectionCard
-          icon={<FileTextOutlined />}
+          icon={<FileTextIcon className="admin-icon" />}
           title="KYC & Onboarding Documents"
           badge={
             <Tag style={{ borderRadius: 8, fontWeight: 600 }}>

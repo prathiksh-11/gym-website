@@ -1,12 +1,4 @@
 import {
-  CheckCircleOutlined,
-  LockOutlined,
-  PhoneOutlined,
-  RedoOutlined,
-  SendOutlined,
-  UserOutlined,
-} from '@ant-design/icons';
-import {
   Button,
   Drawer,
   Empty,
@@ -29,6 +21,12 @@ import {
   Smartphone,
   Star,
   UserCheck,
+  CheckCircle2Icon,
+  LockIcon,
+  PhoneIcon,
+  Redo2Icon,
+  SendIcon,
+  UserIcon,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -218,7 +216,7 @@ export const TicketDetailDrawer = ({
             <div style={{ display: 'flex', gap: 8 }}>
               {isClosed ? (
                 <Button
-                  icon={<RedoOutlined />}
+                  icon={<Redo2Icon className="admin-icon" />}
                   loading={updateStatus.isPending}
                   onClick={() =>
                     void updateStatus.mutateAsync({
@@ -247,7 +245,7 @@ export const TicketDetailDrawer = ({
                   ) : null}
                   <Button
                     type="primary"
-                    icon={<CheckCircleOutlined />}
+                    icon={<CheckCircle2Icon className="admin-icon" />}
                     onClick={() => setCloseModalOpen(true)}
                   >
                     Close Ticket
@@ -366,7 +364,7 @@ export const TicketDetailDrawer = ({
                               {msg.isInternal ? (
                                 <Tooltip title="Only visible to Admin, Branch Manager & staff">
                                   <span className="ticket-msg__internal-badge">
-                                    <LockOutlined /> Internal Note
+                                    <LockIcon className="admin-icon" /> Internal Note
                                   </span>
                                 </Tooltip>
                               ) : null}
@@ -405,7 +403,7 @@ export const TicketDetailDrawer = ({
                   <span>
                     {isInternal ? (
                       <>
-                        <LockOutlined /> Writing internal staff note (hidden from
+                        <LockIcon className="admin-icon" /> Writing internal staff note (hidden from
                         client)
                       </>
                     ) : (
@@ -443,7 +441,7 @@ export const TicketDetailDrawer = ({
                   <div className="ticket-composer__actions">
                     <Button
                       type="primary"
-                      icon={<SendOutlined />}
+                      icon={<SendIcon className="admin-icon" />}
                       loading={reply.isPending}
                       onClick={() => void handleSendReply()}
                     >
@@ -460,7 +458,7 @@ export const TicketDetailDrawer = ({
                           Reply &amp; Wait on Client
                         </Button>
                         <Button
-                          icon={<CheckCircleOutlined />}
+                          icon={<CheckCircle2Icon className="admin-icon" />}
                           loading={reply.isPending}
                           onClick={() => void handleSendReply('closed')}
                         >
@@ -479,14 +477,14 @@ export const TicketDetailDrawer = ({
                 <h4>Client &amp; Branch</h4>
                 <div className="ticket-side-kv">
                   <span>
-                    <UserOutlined /> Client
+                    <UserIcon className="admin-icon" /> Client
                   </span>
                   <strong>{ticket.customerName}</strong>
                 </div>
                 {ticket.customerMobile ? (
                   <div className="ticket-side-kv">
                     <span>
-                      <PhoneOutlined /> Mobile
+                      <PhoneIcon className="admin-icon" /> Mobile
                     </span>
                     <a href={`tel:${ticket.customerMobile}`}>
                       {ticket.customerMobile}

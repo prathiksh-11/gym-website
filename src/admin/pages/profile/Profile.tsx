@@ -1,5 +1,5 @@
 import { Avatar, Card, Col, Form, Input, Row, Typography, message } from 'antd';
-import { KeyOutlined, LockOutlined, UserOutlined } from '@ant-design/icons';
+import { KeyRoundIcon, LockIcon, UserIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AppButton, PageHeader } from '@/components/common';
 import { authApi } from '@/api/auth.api';
@@ -70,7 +70,7 @@ export const Profile = () => {
   };
 
   return (
-    <div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <PageHeader
         title="Profile"
         subtitle="Your account details and security settings."
@@ -80,7 +80,7 @@ export const Profile = () => {
       <Row gutter={[16, 16]}>
         <Col xs={24} md={8}>
           <Card variant="borderless" styles={{ body: { textAlign: 'center' } }}>
-            <Avatar size={88} icon={<UserOutlined />} style={{ background: '#ff5000' }} />
+            <Avatar size={88} icon={<UserIcon className="admin-icon" />} style={{ background: '#ff5000' }} />
             <Typography.Title level={4} style={{ marginTop: 16, marginBottom: 4 }}>
               {user?.name}
             </Typography.Title>
@@ -120,7 +120,7 @@ export const Profile = () => {
             variant="borderless"
             title={
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                <KeyOutlined style={{ color: '#ff5000' }} />
+                <KeyRoundIcon className="admin-icon" style={{ color: '#ff5000' }} />
                 <span>Change Password</span>
               </span>
             }
@@ -153,7 +153,7 @@ export const Profile = () => {
                       placeholder="••••"
                       maxLength={4}
                       inputMode="numeric"
-                      prefix={<LockOutlined style={{ color: '#bfbfbf' }} />}
+                      prefix={<LockIcon className="admin-icon" style={{ color: '#bfbfbf' }} />}
                     />
                   </Form.Item>
                 </Col>
@@ -178,7 +178,7 @@ export const Profile = () => {
                       placeholder="••••"
                       maxLength={4}
                       inputMode="numeric"
-                      prefix={<LockOutlined style={{ color: '#bfbfbf' }} />}
+                      prefix={<LockIcon className="admin-icon" style={{ color: '#bfbfbf' }} />}
                     />
                   </Form.Item>
                 </Col>

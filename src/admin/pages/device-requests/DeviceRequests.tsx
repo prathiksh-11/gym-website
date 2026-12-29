@@ -1,7 +1,12 @@
-import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Empty, Input, Modal, Popconfirm, Segmented, Table } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { ArrowRightLeft, Clock3, Smartphone, SmartphoneNfc } from 'lucide-react';
+import {
+  ArrowRightLeft,
+  Smartphone,
+  SmartphoneNfc,
+  RotateCwIcon,
+  SearchIcon,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { message } from 'antd';
@@ -9,7 +14,7 @@ import {
   deviceRequestApi,
   type DeviceRequest,
 } from '@/api/deviceRequest.api';
-import { BranchCell } from '@/components/common';
+import { PageHeader, BranchCell } from '@/components/common';
 import { PAGE_SIZE_OPTIONS } from '@/constants';
 import { useBranchesAll } from '@/hooks/useBranches';
 import { formatDateTime } from '@/utils/format';
@@ -89,6 +94,7 @@ export const DeviceRequests = () => {
   const columns: ColumnsType<DeviceRequest> = [
     {
       title: 'Employee',
+      width: 210,
       render: (_, r) => (
         <div className="devreq-person">
           <span className="devreq-avatar">{(r.trainerName || '?').charAt(0).toUpperCase()}</span>
@@ -101,11 +107,12 @@ export const DeviceRequests = () => {
     },
     {
       title: 'Branch',
-      width: 260,
+      width: 190,
       render: (_, r) => <BranchCell names={namesFor(r.branchIds)} />,
     },
     {
       title: 'Type',
+      width: 180,
       dataIndex: 'requestType',
       render: (t: string) => (
         <span className="devreq-type">
@@ -135,7 +142,6 @@ export const DeviceRequests = () => {
       dataIndex: 'requestedAt',
       render: (v: string) => (
         <span className="coupon-meta">
-          <Clock3 size={14} />
           {formatDateTime(v)}
         </span>
       ),
@@ -190,53 +196,29 @@ export const DeviceRequests = () => {
 
   return (
     <div className="coupon">
-      <header className="coupon__hero">
-        <div>
-          <p className="coupon__kicker">Security</p>
-          <h1>Device Requests</h1>
-          <p className="coupon__sub">
-            Approve or reject employee device registrations and changes. One phone per employee.
-          </p>
-        </div>
-        <div className="coupon__hero-actions">
-          <div className="coupon__hero-meta">
-            <Smartphone size={18} />
-            <div>
-              <strong>{counts.pending}</strong>
-              <span>Awaiting review</span>
-            </div>
-          </div>
-          <Button size="large" icon={<ReloadOutlined />} loading={isFetching} onClick={() => void refetch()}>
+      <PageHeader
+        title="Device Requests"
+        subtitle="Approve or reject employee device registrations and changes. One phone per employee."
+        statsLoading={isLoading}
+        stats={[
+          { label: 'Total', value: counts.total },
+          { label: 'Pending', value: counts.pending, tone: 'orange' },
+          { label: 'Approved', value: counts.approved, tone: 'green' },
+          { label: 'Rejected', value: counts.rejected, tone: 'red' },
+        ]}
+        extra={
+          <Button size="large" icon={<RotateCwIcon className="admin-icon" />} loading={isFetching} onClick={() => void refetch()}>
             Refresh
           </Button>
-        </div>
-      </header>
-
-      <section className="coupon__stats devreq-stats" aria-label="Device request stats">
-        <article className="coupon-stat">
-          <span>Total</span>
-          <strong>{counts.total}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>Pending</span>
-          <strong>{counts.pending}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>Approved</span>
-          <strong>{counts.approved}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>Rejected</span>
-          <strong>{counts.rejected}</strong>
-        </article>
-      </section>
+        }
+      />
 
       <section className="coupon__panel">
         <div className="coupon__toolbar">
           <Input
             allowClear
             size="large"
-            prefix={<SearchOutlined />}
+            prefix={<SearchIcon className="admin-icon" />}
             placeholder="Search employee, mobile or approver…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}

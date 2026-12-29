@@ -1,10 +1,4 @@
-import {
-  CopyOutlined,
-  DeleteOutlined,
-  DownOutlined,
-  PlusOutlined,
-  RightOutlined,
-} from '@ant-design/icons';
+import { ChevronDownIcon, ChevronRightIcon, CopyIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import {
   Alert,
   Button,
@@ -217,7 +211,7 @@ const SlotListEditor = ({
                     <Button
                       type="text"
                       danger
-                      icon={<DeleteOutlined />}
+                      icon={<Trash2Icon className="admin-icon" />}
                       onClick={() => remove(field.name)}
                       aria-label={`Remove slot ${idx + 1}`}
                     />
@@ -233,7 +227,7 @@ const SlotListEditor = ({
                 <Button
                   type="dashed"
                   size={compact ? 'small' : 'middle'}
-                  icon={<PlusOutlined />}
+                  icon={<PlusIcon className="admin-icon" />}
                   onClick={() => add({ startTime: null, endTime: null })}
                 >
                   {fields.length === 0 ? 'Add slot' : `Add slot (${fields.length}/${SHIFT_MAX_SLOTS_PER_DAY})`}
@@ -378,7 +372,7 @@ const CopyDayPopover = ({
     >
       <Button
         size="small"
-        icon={<CopyOutlined />}
+        icon={<CopyIcon className="admin-icon" />}
         disabled={!hasSlots}
         onClick={(e) => e.stopPropagation()}
       >
@@ -654,7 +648,7 @@ export const AttendanceStep = ({ form, branches }: AttendanceStepProps) => {
                   >
                     <div className="emp-shift-day-card__title">
                       <span className="emp-shift-day-card__chevron">
-                        {isExpanded ? <DownOutlined /> : <RightOutlined />}
+                        {isExpanded ? <ChevronDownIcon className="admin-icon" /> : <ChevronRightIcon className="admin-icon" />}
                       </span>
                       <strong>{opt.label}</strong>
                       {completeForDay.length === 0 ? (

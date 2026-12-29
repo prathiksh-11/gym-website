@@ -1,12 +1,13 @@
-import { SearchOutlined } from '@ant-design/icons';
 import { Button, Empty, Input, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
-import { Activity, Calendar, Phone } from 'lucide-react';
+import {
+      SearchIcon,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { BranchCell, PageSkeleton } from '@/components/common';
+import { PageHeader, BranchCell, PageSkeleton } from '@/components/common';
 import { PAGE_SIZE_OPTIONS } from '@/constants';
 import { useMyActivity } from '@/hooks/useMyActivity';
 import { useTableParams } from '@/hooks/useTableParams';
@@ -107,10 +108,7 @@ export const MyActivity = () => {
       render: (name: string) => (
         <div className="coupon__user-cell">
           <span className="coupon__avatar">{initials(name)}</span>
-          <div>
-            <strong>{name}</strong>
-            <div className="coupon__meta">User account</div>
-          </div>
+          <strong>{name}</strong>
         </div>
       ),
     },
@@ -121,7 +119,6 @@ export const MyActivity = () => {
       width: 150,
       render: (mobile?: string) => (
         <span className="coupon__mobile">
-          <Phone size={14} />
           {mobile || '—'}
         </span>
       ),
@@ -141,7 +138,6 @@ export const MyActivity = () => {
       render: (value: string) => (
         <div className="coupon__last-active">
           <span>
-            <Calendar size={14} />
             {formatDateTime(value)}
           </span>
           <small>{dayjs(value).fromNow()}</small>
@@ -155,7 +151,6 @@ export const MyActivity = () => {
       width: 130,
       render: (status: UserActivitySession['status']) => (
         <Tag color={statusColor(status)}>
-          {status === 'online' ? '🟢 ' : ''}
           {statusLabel(status)}
         </Tag>
       ),
@@ -168,17 +163,10 @@ export const MyActivity = () => {
 
   return (
     <div className="coupon">
-      <div className="coupon__header">
-        <div>
-          <h1 className="coupon__title">
-            <Activity size={22} strokeWidth={1.75} />
-            Recently Active Users
-          </h1>
-          <p className="coupon__subtitle">
-            {data?.total ?? 0} user(s) found
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Recently Active Users"
+        subtitle={`${data?.total ?? 0} ${data?.total === 1 ? 'person' : 'people'} found`}
+      />
 
       <div className="coupon__toolbar coupon__toolbar--activity">
         <div className="coupon__preset-group">
@@ -198,7 +186,7 @@ export const MyActivity = () => {
 
         <Input
           allowClear
-          prefix={<SearchOutlined />}
+          prefix={<SearchIcon className="admin-icon" />}
           placeholder="Search name or mobile"
           value={params.search}
           onChange={(e) => setSearch(e.target.value)}

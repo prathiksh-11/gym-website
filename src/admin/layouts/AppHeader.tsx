@@ -1,11 +1,11 @@
 import {
-  BellOutlined,
-  CheckOutlined,
-  DeleteOutlined,
-  MenuFoldOutlined,
-  MenuUnfoldOutlined,
-  UserOutlined,
-} from '@ant-design/icons';
+  BellIcon,
+  CheckIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+  Trash2Icon,
+  UserIcon,
+} from 'lucide-react';
 import { Avatar, Badge, Button, Dropdown, Empty, Modal, Skeleton } from 'antd';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -70,7 +70,7 @@ const NotificationPanel = () => {
           <Button
             type="text"
             size="small"
-            icon={<CheckOutlined />}
+            icon={<CheckIcon className="admin-icon" />}
             disabled={!data.some((n) => !n.isRead)}
             loading={markRead.isPending}
             onClick={() => void markRead.mutateAsync({ readAll: true })}
@@ -81,7 +81,7 @@ const NotificationPanel = () => {
             type="text"
             size="small"
             danger
-            icon={<DeleteOutlined />}
+            icon={<Trash2Icon className="admin-icon" />}
             disabled={!data.length}
             loading={remove.isPending}
             onClick={() => void remove.mutateAsync({ deleteAll: true })}
@@ -125,7 +125,7 @@ const NotificationPanel = () => {
                     aria-label="Delete notification"
                     onClick={(event) => onDeleteItem(event, item)}
                   >
-                    <DeleteOutlined />
+                    <Trash2Icon className="admin-icon" />
                   </button>
                 </div>
               </div>
@@ -193,7 +193,7 @@ export const AppHeader = () => {
           onClick={toggleCollapsed}
           aria-label="Toggle sidebar"
         >
-          {collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+          {collapsed ? <PanelLeftOpenIcon className="admin-icon" /> : <PanelLeftCloseIcon className="admin-icon" />}
         </button>
         <div className="admin-header__greeting hide-on-mobile">
           <strong>
@@ -221,7 +221,7 @@ export const AppHeader = () => {
               className="admin-icon-btn"
               aria-label="Notifications"
             >
-              <BellOutlined />
+              <BellIcon className="admin-icon" />
             </button>
           </Dropdown>
         </Badge>
@@ -251,7 +251,7 @@ export const AppHeader = () => {
           <div className="admin-user-chip">
             <Avatar
               size={34}
-              icon={<UserOutlined />}
+              icon={<UserIcon className="admin-icon" />}
               style={{ background: 'linear-gradient(145deg,#ff5000,#e04800)' }}
             />
             <div className="admin-user-chip__meta">

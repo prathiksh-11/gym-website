@@ -1,4 +1,4 @@
-import { BellOutlined } from '@ant-design/icons';
+import { BellIcon } from 'lucide-react';
 import type { NotificationInstance } from 'antd/es/notification/interface';
 import { playNotificationSound } from './notification-sound';
 
@@ -28,7 +28,7 @@ export const showPushToast = (
     title: (
       <div className="admin-push-toast__card">
         <span className="admin-push-toast__icon" aria-hidden>
-          <BellOutlined />
+          <BellIcon className="admin-icon" />
         </span>
         <div className="admin-push-toast__copy">
           <strong className="admin-push-toast__title">{title}</strong>

@@ -1,5 +1,5 @@
 import { Avatar, Modal, Select, Tag } from 'antd';
-import { UserOutlined } from '@ant-design/icons';
+import { UserIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { trainerTypeLabel, trainerTypeTagColor } from '@/constants';
 import type { Lead, Trainer } from '@/types';
@@ -124,7 +124,7 @@ export const AssignLeadModal = ({
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <Avatar size={26} src={t.avatar} icon={<UserOutlined />} />
+                      <Avatar size={26} src={t.avatar} icon={<UserIcon className="admin-icon" />} />
                       <div>
                         <div style={{ fontWeight: 600, fontSize: 13 }}>
                           {t.name}

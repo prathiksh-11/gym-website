@@ -43,6 +43,29 @@ const Hero = () => (
   </div>
 );
 
+/** Same shape as PageHeader, so the page does not jump when it loads. */
+const PageTop = ({ stats = 0 }: { stats?: number }) => (
+  <div className="page-top">
+    <div>
+      <Skeleton.Input active size="large" style={{ width: 220, height: 30 }} />
+      <br />
+      <Skeleton.Input active size="small" style={{ width: 280, height: 16, marginTop: 8 }} />
+    </div>
+    {stats ? (
+      <div className="stat-tiles">
+        <div className="stat-tiles__row" data-count={stats}>
+          {Array.from({ length: stats }).map((_, i) => (
+            <div key={i} className="stat-tile">
+              <Skeleton.Input active size="small" style={{ width: 72, height: 16 }} />
+              <span className="stat-tile__loading" />
+            </div>
+          ))}
+        </div>
+      </div>
+    ) : null}
+  </div>
+);
+
 const Toolbar = () => (
   <div className="sk-toolbar">
     <Skeleton.Input active style={{ width: '100%', maxWidth: 280, height: 40 }} />
@@ -94,8 +117,7 @@ const DashboardSkeleton = () => (
 
 const ListSkeleton = () => (
   <div className="sk-page" aria-busy="true" aria-label="Loading">
-    <Hero />
-    <StatRow count={4} />
+    <PageTop stats={4} />
     <div className="sk-panel">
       <Toolbar />
       <TableBlock rows={9} />
@@ -105,8 +127,7 @@ const ListSkeleton = () => (
 
 const CardsSkeleton = () => (
   <div className="sk-page" aria-busy="true" aria-label="Loading">
-    <Hero />
-    <StatRow count={4} />
+    <PageTop stats={4} />
     <div className="sk-panel">
       <Toolbar />
       <CardGrid count={6} />
@@ -116,8 +137,7 @@ const CardsSkeleton = () => (
 
 const ReportSkeleton = () => (
   <div className="sk-page" aria-busy="true" aria-label="Loading report">
-    <Hero />
-    <StatRow count={4} />
+    <PageTop stats={4} />
     <div className="sk-panel">
       <Toolbar />
       <div className="sk-bento" style={{ marginTop: 12 }}>
@@ -134,7 +154,7 @@ const ReportSkeleton = () => (
 
 const InboxSkeleton = () => (
   <div className="sk-page" aria-busy="true" aria-label="Loading notifications">
-    <Hero />
+    <PageTop />
     <div className="sk-inbox">
       <div className="sk-panel">
         <Skeleton active paragraph={{ rows: 8 }} />
@@ -148,7 +168,7 @@ const InboxSkeleton = () => (
 
 const DetailSkeleton = () => (
   <div className="sk-page" aria-busy="true" aria-label="Loading">
-    <Hero />
+    <PageTop />
     <div className="sk-panel">
       <Skeleton active avatar paragraph={{ rows: 8 }} />
     </div>

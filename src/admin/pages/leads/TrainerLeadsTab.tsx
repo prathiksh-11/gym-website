@@ -1,6 +1,7 @@
-import { PlusOutlined, UserAddOutlined } from '@ant-design/icons';
+import { PlusIcon, UserPlusIcon } from 'lucide-react';
 import { Button, Empty, Select, Table, Tag } from 'antd';
 import { useMemo, useState } from 'react';
+import { StatTiles } from '@/components/common';
 import { useBranchesAll } from '@/hooks/useBranches';
 import { useLeadMutations, useLeads } from '@/hooks/useLeads';
 import { useTrainersAll } from '@/hooks/useTrainers';
@@ -94,29 +95,20 @@ export const TrainerLeadsTab = ({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div
-        className="coupon__stats"
-        style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}
-      >
-        <div className="coupon-stat">
-          <span>Assigned Leads</span>
-          <strong>{summary?.total ?? 0}</strong>
-        </div>
-        <div className="coupon-stat">
-          <span>In Progress</span>
-          <strong>{(summary?.newCount ?? 0) + (summary?.inProgress ?? 0)}</strong>
-        </div>
-        <div className="coupon-stat">
-          <span>Due / Overdue</span>
-          <strong>{(summary?.overdue ?? 0) + (summary?.dueToday ?? 0)}</strong>
-        </div>
-        <div className="coupon-stat">
-          <span>Converted</span>
-          <strong>
-            {summary?.converted ?? 0} ({summary?.conversionRate ?? 0}%)
-          </strong>
-        </div>
-      </div>
+      <StatTiles
+        label="Lead counts"
+        items={[
+          { label: 'Assigned Leads', value: summary?.total ?? 0 },
+          { label: 'In Progress', value: (summary?.newCount ?? 0) + (summary?.inProgress ?? 0), tone: 'blue' },
+          { label: 'Due / Overdue', value: (summary?.overdue ?? 0) + (summary?.dueToday ?? 0), tone: 'red' },
+          {
+            label: 'Converted',
+            value: summary?.converted ?? 0,
+            tone: 'green',
+            hint: `${summary?.conversionRate ?? 0}%`,
+          },
+        ]}
+      />
 
       {/* Assign unassigned lead to this trainer OR create new lead */}
       <div
@@ -147,7 +139,7 @@ export const TrainerLeadsTab = ({
             }))}
           />
           <Button
-            icon={<UserAddOutlined />}
+            icon={<UserPlusIcon className="admin-icon" />}
             disabled={!assignPickLeadId}
             loading={assign.isPending}
             onClick={() => void handleAssignExisting()}
@@ -158,7 +150,7 @@ export const TrainerLeadsTab = ({
 
         <Button
           type="primary"
-          icon={<PlusOutlined />}
+          icon={<PlusIcon className="admin-icon" />}
           onClick={() => {
             setEditingLead(null);
             setFormOpen(true);

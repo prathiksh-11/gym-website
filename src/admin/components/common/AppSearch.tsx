@@ -1,5 +1,5 @@
 import { Input } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { SearchIcon } from 'lucide-react';
 import { memo, useEffect, useState } from 'react';
 
 interface AppSearchProps {
@@ -30,7 +30,7 @@ export const AppSearch = memo(
     return (
       <Input
         allowClear
-        prefix={<SearchOutlined />}
+        prefix={<SearchIcon className="admin-icon" />}
         placeholder={placeholder}
         value={local}
         onChange={(e) => setLocal(e.target.value)}

@@ -1,10 +1,4 @@
-import {
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  PlusOutlined,
-  ReloadOutlined,
-  SearchOutlined,
-} from '@ant-design/icons';
+import { CheckCircle2Icon, PlusIcon, RotateCwIcon, SearchIcon, XCircleIcon } from 'lucide-react';
 import {
   Button,
   DatePicker,
@@ -23,7 +17,7 @@ import {
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import { useMemo, useState } from 'react';
-import { PageSkeleton } from '@/components/common';
+import { PageHeader, PageSkeleton } from '@/components/common';
 import { PAGE_SIZE_OPTIONS } from '@/constants';
 import { useBranchesAll } from '@/hooks/useBranches';
 import { useExpenseMutations, useExpenses } from '@/hooks/useExpenses';
@@ -210,7 +204,6 @@ export const ExpensesPage = () => {
     {
       title: 'Description',
       dataIndex: 'description',
-      ellipsis: true,
       render: (desc: string, r) => {
         const urls = parseReceiptUrls(r.receiptUrl);
         return (
@@ -244,7 +237,7 @@ export const ExpensesPage = () => {
         const meta = STATUS_META[status] ?? { label: status, color: 'default' };
         return (
           <div>
-            <Tag color={meta.color} style={{ borderRadius: 8, fontWeight: 600 }}>
+            <Tag color={meta.color}>
               {meta.label}
             </Tag>
             {r.rejectionReason ? (
@@ -283,7 +276,7 @@ export const ExpensesPage = () => {
               <Tooltip title="Approve">
                 <Button
                   type="text"
-                  icon={<CheckCircleOutlined style={{ color: '#16a34a' }} />}
+                  icon={<CheckCircle2Icon className="admin-icon" style={{ color: '#16a34a' }} />}
                 />
               </Tooltip>
             </Popconfirm>
@@ -291,7 +284,7 @@ export const ExpensesPage = () => {
               <Button
                 type="text"
                 danger
-                icon={<CloseCircleOutlined />}
+                icon={<XCircleIcon className="admin-icon" />}
                 onClick={() => {
                   setRejectTarget(r);
                   setRejectReason('');
@@ -310,66 +303,43 @@ export const ExpensesPage = () => {
 
   return (
     <div className="emp">
-      <header
-        className="emp__hero"
-        style={{ padding: '1rem 1.35rem', alignItems: 'center', borderRadius: 16 }}
-      >
-        <div>
-          <p className="emp__kicker" style={{ marginBottom: 2 }}>
-            Payroll &amp; Reimbursements
-          </p>
-          <h1 style={{ fontSize: '1.45rem' }}>Employee Expenses</h1>
-          <p className="emp__sub" style={{ marginTop: 2, fontSize: '0.84rem' }}>
-            Review and approve staff expense claims. Approved claims are automatically added to Monthly Salary &amp; Payout.
-          </p>
-        </div>
-        <div
-          className="emp__hero-actions"
-          style={{ flexWrap: 'nowrap', flexShrink: 0 }}
-        >
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => {
-              form.setFieldsValue({
-                userId: user?.id,
-                branchId: visibleBranches[0]?.id,
-                category: 'travel',
-                expenseDate: dayjs(),
-              });
-              setAddOpen(true);
-            }}
-          >
-            Add Expense
-          </Button>
-          <Button
-            icon={<ReloadOutlined />}
-            loading={isFetching}
-            onClick={() => void refetch()}
-          >
-            Refresh
-          </Button>
-        </div>
-      </header>
-
-      <section className="coupon__stats" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
-        <article className="coupon-stat">
-          <span>Total Claims</span>
-          <strong>{summary?.total ?? 0}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>Pending Approval</span>
-          <strong>{summary?.pending ?? 0}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>Approved Claims</span>
-          <strong>{summary?.approved ?? 0}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>Approved Payout</span>
-          <strong>{formatCurrency(summary?.approvedAmount ?? 0)}</strong>
-        </article>
-      </section>
+      <PageHeader
+        title="Employee Expenses"
+        subtitle="Review and approve staff expense claims. Approved claims are automatically added to Monthly Salary &amp; Payout."
+        statsLoading={isLoading}
+        stats={[
+          { label: 'Total Claims', value: summary?.total ?? 0 },
+          { label: 'Pending Approval', value: summary?.pending ?? 0, tone: 'orange' },
+          { label: 'Approved Claims', value: summary?.approved ?? 0, tone: 'green' },
+          { label: 'Approved Payout', value: formatCurrency(summary?.approvedAmount ?? 0), tone: 'green' },
+        ]}
+        extra={
+          <>
+            <Button
+              type="primary"
+              icon={<PlusIcon className="admin-icon" />}
+              onClick={() => {
+                form.setFieldsValue({
+                  userId: user?.id,
+                  branchId: visibleBranches[0]?.id,
+                  category: 'travel',
+                  expenseDate: dayjs(),
+                });
+                setAddOpen(true);
+              }}
+            >
+              Add Expense
+            </Button>
+            <Button
+              icon={<RotateCwIcon className="admin-icon" />}
+              loading={isFetching}
+              onClick={() => void refetch()}
+            >
+              Refresh
+            </Button>
+          </>
+        }
+      />
 
       <section className="emp__panel">
         <div
@@ -383,7 +353,7 @@ export const ExpensesPage = () => {
           <Input
             allowClear
             size="large"
-            prefix={<SearchOutlined />}
+            prefix={<SearchIcon className="admin-icon" />}
             placeholder="Search employee or description…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -434,6 +404,7 @@ export const ExpensesPage = () => {
           dataSource={items}
           className="emp__table"
           locale={{ emptyText: <Empty description="No expense claims found" /> }}
+          scroll={{ x: 1000 }}
           pagination={{
             pageSize: 12,
             showSizeChanger: true,

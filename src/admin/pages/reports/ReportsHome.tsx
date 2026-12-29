@@ -1,8 +1,3 @@
-import {
-  DownloadOutlined,
-  FileExcelOutlined,
-  SearchOutlined,
-} from '@ant-design/icons';
 import { Button, DatePicker, Empty, Modal, Progress, Select, Table, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -20,6 +15,9 @@ import {
   UserCheck,
   Users,
   Wallet,
+  DownloadIcon,
+  FileSpreadsheetIcon,
+  SearchIcon,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
@@ -33,7 +31,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { PageSkeleton } from '@/components/common';
+import { PageHeader, PageSkeleton } from '@/components/common';
 import { normalizeTrainerType, resolveTrainerType } from '@/constants';
 import { useBranches } from '@/hooks/useBranches';
 import { useCustomersAll } from '@/hooks/useCustomers';
@@ -978,7 +976,7 @@ const AttendanceTab = ({
             <p>Presence and working hours at a glance</p>
           </div>
           <div className="rpt__search">
-            <SearchOutlined />
+            <SearchIcon className="admin-icon" />
             <input
               value={search}
               onChange={(e) => {
@@ -1921,37 +1919,37 @@ export const ReportsHome = () => {
 
   return (
     <div className="rpt">
-      <header className="rpt__hero">
-        <div>
-          <h1>Reports</h1>
-          <p className="rpt__sub">{activeTab.hint}</p>
-        </div>
-        <div className="rpt__hero-actions">
-          {isRefreshing ? <span className="rpt__live">Updating…</span> : null}
-          {showExcelExport ? (
-            <Button
-              icon={<FileExcelOutlined />}
-              disabled={!showReports}
-              onClick={() => {
-                if (tab === 'branch' || tab === 'attendance') {
-                  openExportModal(tab);
-                }
-              }}
-            >
-              {excelLabel}
-            </Button>
-          ) : null}
-          {tab === 'branch' ? (
-            <Button
-              icon={<FileExcelOutlined />}
-              disabled={!showReports}
-              onClick={() => openExportModal('pending')}
-            >
-              Pending Amount Excel
-            </Button>
-          ) : null}
-        </div>
-      </header>
+      <PageHeader
+        title="Reports"
+        subtitle={activeTab.hint}
+        extra={
+          <>
+            {isRefreshing ? <span className="rpt__live">Updating…</span> : null}
+            {showExcelExport ? (
+              <Button
+                icon={<FileSpreadsheetIcon className="admin-icon" />}
+                disabled={!showReports}
+                onClick={() => {
+                  if (tab === 'branch' || tab === 'attendance') {
+                    openExportModal(tab);
+                  }
+                }}
+              >
+                {excelLabel}
+              </Button>
+            ) : null}
+            {tab === 'branch' ? (
+              <Button
+                icon={<FileSpreadsheetIcon className="admin-icon" />}
+                disabled={!showReports}
+                onClick={() => openExportModal('pending')}
+              >
+                Pending Amount Excel
+              </Button>
+            ) : null}
+          </>
+        }
+      />
 
       <nav className="rpt__tabs" aria-label="Report sections">
         {TABS.map((item) => (
@@ -2194,7 +2192,7 @@ export const ReportsHome = () => {
                 color: '#ff5000',
               }}
             >
-              <FileExcelOutlined style={{ fontSize: 20 }} />
+              <FileSpreadsheetIcon className="admin-icon" style={{ fontSize: 20 }} />
             </div>
             <div>
               <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#16181f' }}>
@@ -2213,7 +2211,7 @@ export const ReportsHome = () => {
             </Button>
             <Button
               type="primary"
-              icon={<DownloadOutlined />}
+              icon={<DownloadIcon className="admin-icon" />}
               loading={excel.isPending}
               onClick={handleExportDownload}
               style={{

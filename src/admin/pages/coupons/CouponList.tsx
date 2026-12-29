@@ -1,4 +1,3 @@
-import { EyeOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import {
   Button,
   Drawer,
@@ -17,14 +16,15 @@ import duration from 'dayjs/plugin/duration';
 import {
   Clock3,
   Copy,
-  MapPin,
-  Ticket,
   UserCheck,
   Users,
+  EyeIcon,
+  PlusIcon,
+  SearchIcon,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { getCouponExpiresAt } from '@/api/coupon.api';
-import { PageSkeleton } from '@/components/common';
+import { PageHeader, PageSkeleton } from '@/components/common';
 import { PAGE_SIZE_OPTIONS } from '@/constants';
 import { useBranches } from '@/hooks/useBranches';
 import { useCouponMutations, useCoupons } from '@/hooks/useCoupons';
@@ -143,6 +143,7 @@ export const CouponList = () => {
   const columns: ColumnsType<Coupon> = [
     {
       title: 'Coupon Code & Name',
+      width: 200,
       key: 'coupon',
       render: (_, row) => (
         <div className="coupon-cell">
@@ -199,7 +200,6 @@ export const CouponList = () => {
       ellipsis: true,
       render: (value?: string) => (
         <div className="coupon-meta">
-          <Users size={14} />
           <span>{value || 'System'}</span>
         </div>
       ),
@@ -212,7 +212,6 @@ export const CouponList = () => {
       render: (_, row) =>
         row.usedByName ? (
           <div className="coupon-meta coupon-meta--used">
-            <UserCheck size={14} />
             <span>{row.usedByName}</span>
           </div>
         ) : (
@@ -227,7 +226,6 @@ export const CouponList = () => {
       ellipsis: true,
       render: (value?: string) => (
         <span className="emp-branch">
-          <MapPin size={14} />
           {value ? shortBranch(value) : 'Unassigned'}
         </span>
       ),
@@ -250,7 +248,7 @@ export const CouponList = () => {
         <Tooltip title="View Coupon Details">
           <Button
             type="text"
-            icon={<EyeOutlined />}
+            icon={<EyeIcon className="admin-icon" />}
             onClick={(e) => {
               e.stopPropagation();
               setSelected(row);
@@ -268,53 +266,28 @@ export const CouponList = () => {
 
   return (
     <div className="coupon">
-      <header className="coupon__hero">
-        <div>
-          <p className="coupon__kicker">Offers & Promotions</p>
-          <h1>Coupon History</h1>
-          <p className="coupon__sub">{roleHint}</p>
-          <div className="coupon__ttl-note">
+      <PageHeader
+        title="Coupon History"
+        subtitle={roleHint}
+        note={
+          <>
             <Clock3 size={14} />
-            <span>Unused coupons automatically expire in 1 hour from creation</span>
-          </div>
-        </div>
-        <div className="coupon__hero-actions">
-          <div className="coupon__hero-meta">
-            <Ticket size={18} />
-            <div>
-              <strong>{summary?.total ?? 0}</strong>
-              <span>Issued</span>
-            </div>
-          </div>
-          <Button type="primary" size="large" icon={<PlusOutlined />} onClick={openCreate}>
+            Unused coupons automatically expire in 1 hour from creation
+          </>
+        }
+        stats={[
+          { label: 'Total', value: summary?.total },
+          { label: 'Active', value: summary?.active, tone: 'green' },
+          { label: 'Redeemed', value: summary?.used, tone: 'blue' },
+          { label: 'Expired', value: summary?.expired, tone: 'red' },
+          { label: 'Value', value: summary && formatCurrency(summary.totalValue), tone: 'orange' },
+        ]}
+        extra={
+          <Button type="primary" size="large" icon={<PlusIcon className="admin-icon" />} onClick={openCreate}>
             Create Coupon
           </Button>
-        </div>
-      </header>
-
-      {/* Stats Cards Section */}
-      <section className="coupon__stats" aria-label="Coupon stats">
-        <article className="coupon-stat">
-          <span>Total</span>
-          <strong>{summary?.total ?? '—'}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>Active</span>
-          <strong>{summary?.active ?? '—'}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>Redeemed</span>
-          <strong>{summary?.used ?? '—'}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>Expired</span>
-          <strong>{summary?.expired ?? '—'}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>Value</span>
-          <strong>{summary ? formatCurrency(summary.totalValue) : '—'}</strong>
-        </article>
-      </section>
+        }
+      />
 
       {/* Main Panel */}
       <section className="coupon__panel">
@@ -322,7 +295,7 @@ export const CouponList = () => {
           <Input
             allowClear
             size="large"
-            prefix={<SearchOutlined />}
+            prefix={<SearchIcon className="admin-icon" />}
             placeholder="Search coupon code, name, creator, customer, branch…"
             value={params.search}
             onChange={(e) => setSearch(e.target.value)}
@@ -384,7 +357,7 @@ export const CouponList = () => {
             pageSizeOptions: PAGE_SIZE_OPTIONS.map(String),
             onChange: (page, pageSize) => setPage(page, pageSize),
           }}
-          scroll={{ x: 900 }}
+          scroll={{ x: 1100 }}
         />
       </section>
 

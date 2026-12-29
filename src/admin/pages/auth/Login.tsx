@@ -1,4 +1,4 @@
-import { ArrowLeftOutlined, LockOutlined, PhoneOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
+import { ArrowLeftIcon, LockIcon, PhoneIcon, ShieldCheckIcon } from 'lucide-react';
 import { Alert, Button, Form, Input, Segmented, Typography, message } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -293,7 +293,7 @@ export const Login = () => {
                 value: 'password',
                 label: (
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <LockOutlined />
+                    <LockIcon className="admin-icon" />
                     <span>Password</span>
                   </span>
                 ),
@@ -302,7 +302,7 @@ export const Login = () => {
                 value: 'otp',
                 label: (
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <SafetyCertificateOutlined />
+                    <ShieldCheckIcon className="admin-icon" />
                     <span>Login with OTP</span>
                   </span>
                 ),
@@ -342,7 +342,7 @@ export const Login = () => {
                 ]}
               >
                 <Input
-                  prefix={<PhoneOutlined />}
+                  prefix={<PhoneIcon className="admin-icon" />}
                   placeholder="10-digit mobile"
                   maxLength={13}
                   inputMode="numeric"
@@ -360,7 +360,7 @@ export const Login = () => {
                 ]}
               >
                 <Input.Password
-                  prefix={<LockOutlined />}
+                  prefix={<LockIcon className="admin-icon" />}
                   placeholder="••••"
                   maxLength={4}
                   inputMode="numeric"
@@ -394,7 +394,7 @@ export const Login = () => {
                     ]}
                   >
                     <Input
-                      prefix={<PhoneOutlined />}
+                      prefix={<PhoneIcon className="admin-icon" />}
                       addonBefore="+91"
                       placeholder="10-digit mobile"
                       maxLength={10}
@@ -435,7 +435,7 @@ export const Login = () => {
                     <Button
                       type="link"
                       size="small"
-                      icon={<ArrowLeftOutlined />}
+                      icon={<ArrowLeftIcon className="admin-icon" />}
                       onClick={() => {
                         setOtpStep('phone');
                         setError(null);

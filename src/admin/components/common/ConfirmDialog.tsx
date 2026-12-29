@@ -1,5 +1,5 @@
 import { Modal } from 'antd';
-import { ExclamationCircleOutlined } from '@ant-design/icons';
+import { AlertCircleIcon } from 'lucide-react';
 
 interface ConfirmOptions {
   title?: string;
@@ -15,7 +15,7 @@ export const confirmDelete = ({
   Modal.confirm({
     title,
     content,
-    icon: <ExclamationCircleOutlined />,
+    icon: <AlertCircleIcon className="admin-icon" />,
     okText: 'Delete',
     okType: 'danger',
     cancelText: 'Cancel',

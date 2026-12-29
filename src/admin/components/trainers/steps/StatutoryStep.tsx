@@ -1,4 +1,4 @@
-import { EditOutlined, LockOutlined } from '@ant-design/icons';
+import { LockIcon, PencilIcon } from 'lucide-react';
 import {
   Alert,
   Button,
@@ -119,7 +119,7 @@ export const StatutoryStep = ({
                   label="Aadhaar"
                   tier="optional"
                   hint={
-                    <Tag icon={<LockOutlined />} color="default">
+                    <Tag icon={<LockIcon className="admin-icon" />} color="default">
                       {storedMaskedAadhaar}
                     </Tag>
                   }
@@ -128,11 +128,11 @@ export const StatutoryStep = ({
               extra="12 digits · Stored encrypted and shown masked (XXXX-XXXX-1234)"
             >
               <div className="emp-readonly-pill">
-                <Tag icon={<LockOutlined />}>{storedMaskedAadhaar}</Tag>
+                <Tag icon={<LockIcon className="admin-icon" />}>{storedMaskedAadhaar}</Tag>
                 <Button
                   size="small"
                   type="link"
-                  icon={<EditOutlined />}
+                  icon={<PencilIcon className="admin-icon" />}
                   onClick={() => setEditingAadhaar(true)}
                 >
                   Update Aadhaar
@@ -150,7 +150,7 @@ export const StatutoryStep = ({
                 tier="optional"
                 hint={
                   aadhaarDisplayMasked ? (
-                    <Tag icon={<LockOutlined />} color="default">
+                    <Tag icon={<LockIcon className="admin-icon" />} color="default">
                       {aadhaarDisplayMasked}
                     </Tag>
                   ) : null

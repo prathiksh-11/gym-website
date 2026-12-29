@@ -1,10 +1,5 @@
 import { useNavigate } from 'react-router-dom';
 import {
-  CheckOutlined,
-  DeleteOutlined,
-  SendOutlined,
-} from '@ant-design/icons';
-import {
   App,
   Button,
   Empty,
@@ -16,9 +11,16 @@ import {
 } from 'antd';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
-import { Bell, Inbox, Megaphone } from 'lucide-react';
+import {
+  Bell,
+  Inbox,
+  Megaphone,
+  CheckIcon,
+  SendIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { useMemo, useState, type MouseEvent } from 'react';
-import { PageSkeleton } from '@/components/common';
+import { PageHeader, PageSkeleton } from '@/components/common';
 import { useBranches } from '@/hooks/useBranches';
 import { useCustomersAll } from '@/hooks/useCustomers';
 import {
@@ -177,25 +179,14 @@ export const NotificationsPage = () => {
 
   return (
     <div className="notif-page">
-      <header className="notif-page__hero">
-        <div>
-          <p className="notif-page__kicker">Communications</p>
-          <h1>Notifications</h1>
-          <p className="notif-page__sub">
-            Send announcements and manage your inbox with live unread counts.
-          </p>
-        </div>
-        <div className="notif-page__stats">
-          <div>
-            <strong>{unread}</strong>
-            <span>Unread</span>
-          </div>
-          <div>
-            <strong>{items.length}</strong>
-            <span>Total</span>
-          </div>
-        </div>
-      </header>
+      <PageHeader
+        title="Notifications"
+        subtitle="Send announcements and manage your inbox with live unread counts."
+        stats={[
+          { label: 'Unread', value: unread, tone: 'orange' },
+          { label: 'Total', value: items.length },
+        ]}
+      />
 
       <div className="notif-page__grid">
         <section className="notif-page__compose">
@@ -311,7 +302,7 @@ export const NotificationsPage = () => {
             <Button
               type="primary"
               htmlType="submit"
-              icon={<SendOutlined />}
+              icon={<SendIcon className="admin-icon" />}
               loading={send.isPending}
               block
             >
@@ -355,7 +346,7 @@ export const NotificationsPage = () => {
               <Button
                 type="text"
                 size="small"
-                icon={<CheckOutlined />}
+                icon={<CheckIcon className="admin-icon" />}
                 disabled={!items.some((n) => !n.isRead)}
                 loading={markRead.isPending}
                 onClick={() => void markRead.mutateAsync({ readAll: true })}
@@ -366,7 +357,7 @@ export const NotificationsPage = () => {
                 type="text"
                 size="small"
                 danger
-                icon={<DeleteOutlined />}
+                icon={<Trash2Icon className="admin-icon" />}
                 disabled={!items.length}
                 loading={remove.isPending}
                 onClick={() => void remove.mutateAsync({ deleteAll: true })}
@@ -404,7 +395,7 @@ export const NotificationsPage = () => {
                         type="text"
                         size="small"
                         danger
-                        icon={<DeleteOutlined />}
+                        icon={<Trash2Icon className="admin-icon" />}
                         aria-label="Delete notification"
                         onClick={(event) => onDeleteItem(event, item)}
                       />

@@ -1,25 +1,24 @@
-import {
-  BellOutlined,
-  UserOutlined,
-} from '@ant-design/icons';
 import { Button, Input, Select, Switch, Upload, message } from 'antd';
 import axios from 'axios';
 import {
   BellRing,
   Building2,
-  Camera,
+  CalendarCheck2,
   Shield,
   Trash2,
   UploadCloud,
   UserRound,
+  type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { authApi } from '@/api/auth.api';
+import { PageHeader } from '@/components/common';
 import { useBranches } from '@/hooks/useBranches';
 import { useAuthStore } from '@/store/auth.store';
 import { useSettingsStore } from '@/store/settings.store';
 import { LeavePolicySettingsTab } from './LeavePolicySettingsTab';
+import { SettingRow, SettingsPanel } from './SettingsParts';
 
 const shortBranch = (name: string) =>
   name
@@ -55,11 +54,11 @@ const splitName = (full?: string, lastName?: string) => {
 
 type SettingsTab = 'notifications' | 'leave' | 'workspace' | 'account';
 
-const TABS: Array<{ key: SettingsTab; label: string; hint: string }> = [
-  { key: 'notifications', label: 'Notifications', hint: 'Push & digests' },
-  { key: 'leave', label: 'Leave & Holidays', hint: 'Deductions, LOP & holidays' },
-  { key: 'workspace', label: 'Workspace', hint: 'Defaults for admin' },
-  { key: 'account', label: 'Account', hint: 'Your signed-in user' },
+const TABS: Array<{ key: SettingsTab; label: string; hint: string; icon: LucideIcon }> = [
+  { key: 'notifications', label: 'Notifications', hint: 'Alerts you receive', icon: BellRing },
+  { key: 'leave', label: 'Leave & Holidays', hint: 'Deductions, overtime, holidays', icon: CalendarCheck2 },
+  { key: 'workspace', label: 'Workspace', hint: 'Default branch', icon: Building2 },
+  { key: 'account', label: 'Account', hint: 'Name, photo, password', icon: UserRound },
 ];
 
 export const Settings = () => {
@@ -97,8 +96,6 @@ export const Settings = () => {
 
   const pushBlocked =
     typeof Notification !== 'undefined' && Notification.permission === 'denied';
-
-  const active = TABS.find((t) => t.key === tab)!;
 
   useEffect(() => {
     setDraftBranchId(defaultBranchId);
@@ -209,268 +206,207 @@ export const Settings = () => {
 
   return (
     <div className="set">
-      <header className="set__hero">
-        <div>
-          <p className="set__kicker">Preferences</p>
-          <h1>Settings</h1>
-          <p className="set__sub">{active.hint}</p>
-        </div>
-        <div className="set__hero-meta">
-          <Shield size={18} />
-          <div>
-            <strong>{user?.role ?? 'Admin'}</strong>
-            <span>access level</span>
-          </div>
-        </div>
-      </header>
+      <PageHeader
+        title="Settings"
+        subtitle="Alerts, leave rules, workspace defaults and your account."
+        extra={
+          <span className="set__role">
+            <Shield size={16} />
+            {user?.role ?? 'Admin'}
+          </span>
+        }
+      />
 
-      <nav className="set__tabs" aria-label="Settings sections">
-        {TABS.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            className={tab === item.key ? 'set__tab set__tab--on' : 'set__tab'}
-            onClick={() => setTab(item.key)}
-          >
-            <strong>{item.label}</strong>
-            <span>{item.hint}</span>
-          </button>
-        ))}
-      </nav>
-
-      {tab === 'notifications' && (
-        <section className="set__panel">
-          <div className="set__panel-head">
-            <BellRing size={18} />
-            <div>
-              <h2>Notifications</h2>
-              <p>These apply to this browser session and push alerts</p>
-            </div>
-          </div>
-
-          <div className="set-row">
-            <div>
-              <strong>
-                <BellOutlined /> Browser push
-              </strong>
-              <p>
-                {pushBlocked
-                  ? 'Blocked in this browser — allow notifications in site settings'
-                  : 'Register this device for live admin alerts'}
-              </p>
-            </div>
-            <Switch
-              checked={pushEnabled}
-              disabled={pushBlocked}
-              onChange={setPushEnabled}
-            />
-          </div>
-          <div className="set-row">
-            <div>
-              <strong>
-                <BellOutlined /> Expiring subscriptions
-              </strong>
-              <p>Show alerts when memberships are ending soon</p>
-            </div>
-            <Switch
-              checked={emailExpiryAlerts}
-              onChange={setEmailExpiryAlerts}
-            />
-          </div>
-          <div className="set-row">
-            <div>
-              <strong>
-                <BellOutlined /> Session alerts
-              </strong>
-              <p>PT session reminders and session-end notices</p>
-            </div>
-            <Switch
-              checked={dailySessionSummary}
-              onChange={setDailySessionSummary}
-            />
-          </div>
-          <div className="set-row">
-            <div>
-              <strong>
-                <BellOutlined /> Special event alerts
-              </strong>
-              <p>Notify when new events are published</p>
-            </div>
-            <Switch checked={eventAlerts} onChange={setEventAlerts} />
-          </div>
-        </section>
-      )}
-
-      {tab === 'leave' && <LeavePolicySettingsTab />}
-
-      {tab === 'workspace' && (
-        <section className="set__panel">
-          <div className="set__panel-head">
-            <Building2 size={18} />
-            <div>
-              <h2>Workspace</h2>
-              <p>Default branch used on dashboard and list filters</p>
-            </div>
-          </div>
-
-          <label className="set-field">
-            <span>Default branch filter</span>
-            <Select
-              size="large"
-              value={draftBranchId}
-              onChange={setDraftBranchId}
-              options={[
-                { value: 'all', label: 'All branches' },
-                ...(branchesData?.data.map((b) => ({
-                  value: b.id,
-                  label: shortBranch(b.name),
-                })) ?? []),
-              ]}
-            />
-          </label>
-
-          <div className="set__actions">
-            <Button
-              type="primary"
-              loading={savingWorkspace}
-              onClick={saveWorkspace}
+      <div className="set__layout">
+        <nav className="set__nav" aria-label="Settings sections">
+          {TABS.map(({ key, label, hint, icon: Icon }) => (
+            <button
+              key={key}
+              type="button"
+              className={tab === key ? 'set__nav-item is-active' : 'set__nav-item'}
+              aria-current={tab === key ? 'page' : undefined}
+              onClick={() => setTab(key)}
             >
-              Save workspace
-            </Button>
-          </div>
-        </section>
-      )}
+              <Icon size={18} />
+              <span>
+                <strong>{label}</strong>
+                <small>{hint}</small>
+              </span>
+            </button>
+          ))}
+        </nav>
 
-      {tab === 'account' && (
-        <section className="set__panel">
-          <div className="set__panel-head">
-            <UserRound size={18} />
-            <div>
-              <h2>Account</h2>
-              <p>Loaded from your gym-backend profile</p>
-            </div>
-          </div>
-
-          <div className="set-account">
-            <div className="set-account__avatar-wrap" style={{ position: 'relative' }}>
-              <div className="set-account__avatar" style={{ width: 80, height: 80, borderRadius: 20 }}>
-                {avatarPreview ? (
-                  <img src={avatarPreview} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                ) : (
-                  <UserOutlined style={{ fontSize: '1.75rem' }} />
-                )}
-              </div>
-              <Upload
-                showUploadList={false}
-                beforeUpload={handleAvatarChange}
-                accept="image/png,image/jpeg,image/jpg,image/webp"
+        <div className="set__content">
+          {tab === 'notifications' && (
+            <SettingsPanel
+              icon={<BellRing size={18} />}
+              title="Notifications"
+              hint="Choose which alerts reach you. Changes apply right away on this browser."
+            >
+              <SettingRow
+                title="Browser push"
+                hint={
+                  pushBlocked
+                    ? 'Blocked in this browser. Allow notifications in your site settings.'
+                    : 'Get live admin alerts on this device'
+                }
+                muted={pushBlocked}
               >
-                <button
-                  type="button"
-                  title="Upload profile photo"
-                  style={{
-                    position: 'absolute',
-                    bottom: -4,
-                    right: -4,
-                    width: 28,
-                    height: 28,
-                    borderRadius: '50%',
-                    background: 'var(--admin-primary, #ff5000)',
-                    color: '#ffffff',
-                    border: '2px solid #ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
-                  }}
-                >
-                  <Camera size={14} />
-                </button>
-              </Upload>
-            </div>
+                <Switch
+                  aria-label="Browser push"
+                  checked={pushEnabled}
+                  disabled={pushBlocked}
+                  onChange={setPushEnabled}
+                />
+              </SettingRow>
+              <SettingRow
+                title="Expiring subscriptions"
+                hint="Show alerts when memberships are ending soon"
+              >
+                <Switch
+                  aria-label="Expiring subscriptions"
+                  checked={emailExpiryAlerts}
+                  onChange={setEmailExpiryAlerts}
+                />
+              </SettingRow>
+              <SettingRow title="Session alerts" hint="PT session reminders and session-end notices">
+                <Switch
+                  aria-label="Session alerts"
+                  checked={dailySessionSummary}
+                  onChange={setDailySessionSummary}
+                />
+              </SettingRow>
+              <SettingRow title="Special event alerts" hint="Notify when new events are published">
+                <Switch
+                  aria-label="Special event alerts"
+                  checked={eventAlerts}
+                  onChange={setEventAlerts}
+                />
+              </SettingRow>
+            </SettingsPanel>
+          )}
 
-            <div className="set-account__info" style={{ flex: 1 }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <div>
-                  <h3>{user?.name ?? 'Admin user'}</h3>
-                  <p>{user?.role ?? '—'}</p>
+          {tab === 'leave' && <LeavePolicySettingsTab />}
+
+          {tab === 'workspace' && (
+            <SettingsPanel
+              icon={<Building2 size={18} />}
+              title="Workspace"
+              hint="The branch picked for you on the dashboard and list filters"
+            >
+              <div className="set__form">
+                <label className="set-field">
+                  <span>Default branch</span>
+                  <Select
+                    size="large"
+                    value={draftBranchId}
+                    onChange={setDraftBranchId}
+                    options={[
+                      { value: 'all', label: 'All branches' },
+                      ...(branchesData?.data.map((b) => ({
+                        value: b.id,
+                        label: shortBranch(b.name),
+                      })) ?? []),
+                    ]}
+                  />
+                </label>
+              </div>
+
+              <div className="set__actions">
+                <Button
+                  type="primary"
+                  size="large"
+                  loading={savingWorkspace}
+                  onClick={saveWorkspace}
+                >
+                  Save workspace
+                </Button>
+              </div>
+            </SettingsPanel>
+          )}
+
+          {tab === 'account' && (
+            <SettingsPanel
+              icon={<UserRound size={18} />}
+              title="Account"
+              hint="Your name, photo and sign-in password"
+            >
+              <div className="set-account">
+                <div className="set-account__avatar">
+                  {avatarPreview ? (
+                    <img src={avatarPreview} alt="Profile" />
+                  ) : (
+                    <UserRound size={28} />
+                  )}
                 </div>
-                <div style={{ display: 'flex', gap: '0.4rem' }}>
+                <div className="set-account__info">
+                  <h3>{user?.name ?? 'Admin user'}</h3>
+                  <p>{[user?.role, user?.phone].filter(Boolean).join(' · ') || '—'}</p>
+                </div>
+                <div className="set-account__photo">
                   <Upload
                     showUploadList={false}
                     beforeUpload={handleAvatarChange}
                     accept="image/png,image/jpeg,image/jpg,image/webp"
                   >
-                    <Button size="small" icon={<UploadCloud size={14} />}>
-                      Change photo
-                    </Button>
+                    <Button icon={<UploadCloud size={16} />}>Change photo</Button>
                   </Upload>
                   {avatarPreview ? (
-                    <Button
-                      size="small"
-                      danger
-                      icon={<Trash2 size={14} />}
-                      onClick={handleRemoveAvatar}
-                    >
+                    <Button danger icon={<Trash2 size={16} />} onClick={handleRemoveAvatar}>
                       Remove
                     </Button>
                   ) : null}
                 </div>
               </div>
-              <dl style={{ marginTop: '0.65rem' }}>
-                <div>
-                  <dt>Mobile</dt>
-                  <dd>{user?.phone || '—'}</dd>
-                </div>
 
-              </dl>
-            </div>
-          </div>
+              <div className="set__form">
+                <label className="set-field">
+                  <span>First name</span>
+                  <Input
+                    size="large"
+                    value={firstName}
+                    disabled={loadingProfile}
+                    onChange={(e) => setFirstName(e.target.value)}
+                  />
+                </label>
+                <label className="set-field">
+                  <span>Last name</span>
+                  <Input
+                    size="large"
+                    value={lastName}
+                    disabled={loadingProfile}
+                    onChange={(e) => setLastName(e.target.value)}
+                  />
+                </label>
+                <label className="set-field">
+                  <span>New 4-digit password</span>
+                  <Input.Password
+                    size="large"
+                    maxLength={4}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value.replace(/\D/g, ''))}
+                    placeholder="Leave blank to keep current"
+                  />
+                </label>
+              </div>
 
-          <label className="set-field">
-            <span>First name</span>
-            <Input
-              size="large"
-              value={firstName}
-              disabled={loadingProfile}
-              onChange={(e) => setFirstName(e.target.value)}
-            />
-          </label>
-          <label className="set-field">
-            <span>Last name</span>
-            <Input
-              size="large"
-              value={lastName}
-              disabled={loadingProfile}
-              onChange={(e) => setLastName(e.target.value)}
-            />
-          </label>
-          <label className="set-field">
-            <span>New 4-digit password</span>
-            <Input.Password
-              size="large"
-              maxLength={4}
-              value={password}
-              onChange={(e) => setPassword(e.target.value.replace(/\D/g, ''))}
-              placeholder="Leave blank to keep current"
-            />
-          </label>
-
-          <div className="set__actions">
-            <Button
-              type="primary"
-              loading={savingAccount}
-              onClick={() => void saveAccount()}
-            >
-              Save account
-            </Button>
-            <Link to="/profile">
-              <Button>Open profile</Button>
-            </Link>
-          </div>
-        </section>
-      )}
+              <div className="set__actions">
+                <Button
+                  type="primary"
+                  size="large"
+                  loading={savingAccount}
+                  onClick={() => void saveAccount()}
+                >
+                  Save account
+                </Button>
+                <Link to="/profile">
+                  <Button size="large">Open profile</Button>
+                </Link>
+              </div>
+            </SettingsPanel>
+          )}
+        </div>
+      </div>
     </div>
   );
 };

@@ -1,10 +1,4 @@
-import {
-  CheckOutlined,
-  DeleteOutlined,
-  EditOutlined,
-  PlusOutlined,
-  SearchOutlined,
-} from '@ant-design/icons';
+import { CheckIcon, PencilIcon, PlusIcon, SearchIcon, Trash2Icon } from 'lucide-react';
 import {
   Button,
   Drawer,
@@ -15,7 +9,7 @@ import {
   Select,
 } from 'antd';
 import { useMemo, useState } from 'react';
-import { PageSkeleton, confirmDelete } from '@/components/common';
+import { PageHeader, PageSkeleton, confirmDelete } from '@/components/common';
 import { useBranches } from '@/hooks/useBranches';
 import {
   useSubscriptionMutations,
@@ -145,21 +139,21 @@ export const SubscriptionList = () => {
 
   return (
     <div className="plan">
-      <header className="plan__hero">
-        <div className="plan__hero-copy">
-          <h1>Plans for every stage of your member journey</h1>
-          <p>{roleHint}</p>
-        </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-          Add subscription
-        </Button>
-      </header>
+      <PageHeader
+        title="Subscriptions"
+        subtitle={roleHint}
+        extra={
+          <Button type="primary" icon={<PlusIcon className="admin-icon" />} onClick={openCreate}>
+            Add subscription
+          </Button>
+        }
+      />
 
       <div className="plan__controls">
         <Input
           allowClear
           size="large"
-          prefix={<SearchOutlined />}
+          prefix={<SearchIcon className="admin-icon" />}
           placeholder="Search plan, branch…"
           value={params.search}
           onChange={(e) => setSearch(e.target.value)}
@@ -211,10 +205,10 @@ export const SubscriptionList = () => {
         />
       ) : (
         <div className="plan__grid">
-          {data.data.map((plan, index) => (
+          {data.data.map((plan) => (
             <article
               key={plan.id}
-              className={`plan-card${index === 0 ? ' plan-card--featured' : ''}`}
+              className="plan-card"
             >
               <div className="plan-card__top">
                 <h3>{plan.planName}</h3>
@@ -241,7 +235,7 @@ export const SubscriptionList = () => {
                   ).map((feature) => (
                     <li key={feature}>
                       <i aria-hidden>
-                        <CheckOutlined />
+                        <CheckIcon className="admin-icon" />
                       </i>
                       <span>{feature}</span>
                     </li>
@@ -251,9 +245,8 @@ export const SubscriptionList = () => {
 
               <div className="plan-card__actions">
                 <Button
-                  type={index === 0 ? 'primary' : 'default'}
                   block
-                  icon={<EditOutlined />}
+                  icon={<PencilIcon className="admin-icon" />}
                   onClick={() => openEdit(plan)}
                 >
                   Edit plan
@@ -262,7 +255,7 @@ export const SubscriptionList = () => {
                   type="text"
                   danger
                   block
-                  icon={<DeleteOutlined />}
+                  icon={<Trash2Icon className="admin-icon" />}
                   onClick={() =>
                     confirmDelete({
                       title: 'Delete subscription plan?',

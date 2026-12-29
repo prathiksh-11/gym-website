@@ -1,4 +1,4 @@
-import { DeleteOutlined, DownloadOutlined, EyeOutlined, FileTextOutlined, UploadOutlined } from '@ant-design/icons';
+import { DownloadIcon, EyeIcon, FileTextIcon, Trash2Icon, UploadIcon } from 'lucide-react';
 import { Button, Form, Input, Modal, Tag, Upload, message } from 'antd';
 import type { FormInstance } from 'antd';
 import { useEffect, useState } from 'react';
@@ -82,7 +82,7 @@ export const DocumentsStep = ({ form }: DocumentsStepProps) => {
               <div className="emp-doc-card__head">
                 <FieldLabel label={doc.label} tier="optional" />
                 {item?.fileName && (
-                  <Tag icon={<FileTextOutlined />} color="processing" style={{ margin: 0 }}>
+                  <Tag icon={<FileTextIcon className="admin-icon" />} color="processing" style={{ margin: 0 }}>
                     {item.fileName}
                   </Tag>
                 )}
@@ -104,7 +104,7 @@ export const DocumentsStep = ({ form }: DocumentsStepProps) => {
                       return false;
                     }}
                   >
-                    <Button icon={<UploadOutlined />} size="middle">
+                    <Button icon={<UploadIcon className="admin-icon" />} size="middle">
                       {item?.fileName ? 'Replace file' : 'Upload file'}
                     </Button>
                   </Upload>
@@ -112,7 +112,7 @@ export const DocumentsStep = ({ form }: DocumentsStepProps) => {
                     <Button
                       size="middle"
                       type="link"
-                      icon={<EyeOutlined />}
+                      icon={<EyeIcon className="admin-icon" />}
                       onClick={() => {
                         const url = item?.fileUrl ?? '';
                         const name = item?.fileName || doc.label;
@@ -136,7 +136,7 @@ export const DocumentsStep = ({ form }: DocumentsStepProps) => {
                       size="middle"
                       type="text"
                       danger
-                      icon={<DeleteOutlined />}
+                      icon={<Trash2Icon className="admin-icon" />}
                       onClick={() => {
                         form.setFieldValue(['documents', doc.key, 'fileName'], undefined);
                         form.setFieldValue(['documents', doc.key, 'fileUrl'], undefined);
@@ -179,7 +179,7 @@ export const DocumentsStep = ({ form }: DocumentsStepProps) => {
           resolvedPreviewSrc ? (
             <Button
               key="open"
-              icon={<DownloadOutlined />}
+              icon={<DownloadIcon className="admin-icon" />}
               href={resolvedPreviewSrc}
               target="_blank"
               rel="noopener noreferrer"

@@ -1,4 +1,4 @@
-import { CheckOutlined, EditOutlined, MailOutlined, PrinterOutlined, UndoOutlined } from '@ant-design/icons';
+import { CheckIcon, MailIcon, PencilIcon, PrinterIcon, Undo2Icon } from 'lucide-react';
 import { Alert, Button, DatePicker, Input, Modal, Popconfirm, Segmented, Tag, Tooltip } from 'antd';
 import dayjs from 'dayjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -124,7 +124,7 @@ export const OfferLetterModal = ({
           }
         >
           <Button
-            icon={<MailOutlined />}
+            icon={<MailIcon className="admin-icon" />}
             disabled={!trainer.email || !validation.isValid}
             onClick={() => setComposing(true)}
           >
@@ -141,7 +141,7 @@ export const OfferLetterModal = ({
         >
           <Button
             type="primary"
-            icon={<PrinterOutlined />}
+            icon={<PrinterIcon className="admin-icon" />}
             disabled={!validation.isValid}
             onClick={handlePrint}
           >
@@ -175,7 +175,7 @@ export const OfferLetterModal = ({
               {onEditOnboarding && (
                 <Button
                   size="small"
-                  icon={<EditOutlined />}
+                  icon={<PencilIcon className="admin-icon" />}
                   onClick={() => {
                     onClose();
                     onEditOnboarding(trainer);
@@ -352,7 +352,7 @@ export const OfferLetterModal = ({
             {onEditOnboarding && (
               <Button
                 size="small"
-                icon={<EditOutlined />}
+                icon={<PencilIcon className="admin-icon" />}
                 onClick={() => {
                   onClose();
                   onEditOnboarding(trainer);
@@ -389,7 +389,7 @@ export const OfferLetterModal = ({
                 okText="Reset"
                 onConfirm={() => setEdits((prev) => ({ ...prev, [shown]: undefined }))}
               >
-                <Button size="small" icon={<UndoOutlined />}>
+                <Button size="small" icon={<Undo2Icon className="admin-icon" />}>
                   Reset
                 </Button>
               </Popconfirm>
@@ -397,7 +397,7 @@ export const OfferLetterModal = ({
             <Button
               size="small"
               type={editing ? 'primary' : 'default'}
-              icon={editing ? <CheckOutlined /> : <EditOutlined />}
+              icon={editing ? <CheckIcon className="admin-icon" /> : <PencilIcon className="admin-icon" />}
               onClick={() => setEditing((on) => !on)}
             >
               {editing ? 'Done' : 'Edit Text'}

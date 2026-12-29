@@ -1,4 +1,4 @@
-import { PrinterOutlined } from '@ant-design/icons';
+import { PrinterIcon } from 'lucide-react';
 import { Button, Modal, Result, Skeleton } from 'antd';
 import { useRef, useState } from 'react';
 import { useBranchQrPoster } from '@/hooks/useBranches';
@@ -41,7 +41,7 @@ export const BranchQrModal = ({ branch, onClose }: BranchQrModalProps) => {
         <Button
           key="print"
           type="primary"
-          icon={<PrinterOutlined />}
+          icon={<PrinterIcon className="admin-icon" />}
           disabled={!html || isFetching || !ready}
           onClick={print}
         >

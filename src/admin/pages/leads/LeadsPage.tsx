@@ -1,21 +1,9 @@
 import {
-  BellOutlined,
-  DeleteOutlined,
-  EditOutlined,
-  EyeOutlined,
-  PhoneOutlined,
-  PlusOutlined,
-  ReloadOutlined,
-  SearchOutlined,
-  UserAddOutlined,
-  UserOutlined,
-} from '@ant-design/icons';
-import {
+  App,
   Avatar,
   Button,
   Empty,
   Input,
-  Popconfirm,
   Segmented,
   Select,
   Table,
@@ -24,15 +12,20 @@ import {
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
-  AlertCircle,
   BellRing,
-  CalendarClock,
-  CheckCircle2,
-  UserCheck,
-  Users,
+  BellIcon,
+  EyeIcon,
+  PencilIcon,
+  PhoneIcon,
+  PlusIcon,
+  RotateCwIcon,
+  SearchIcon,
+  Trash2Icon,
+  UserIcon,
+  UserPlusIcon,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { PageSkeleton } from '@/components/common';
+import { PageHeader, PageSkeleton, RowMenu } from '@/components/common';
 import {
   LEAD_CONVERSION_STATUS_OPTIONS,
   LEAD_STATUS_OPTIONS,
@@ -138,6 +131,18 @@ export const LeadsPage = () => {
   });
 
   const { create, update, assign, remove } = useLeadMutations();
+  const { modal } = App.useApp();
+
+  const confirmDeleteLead = (lead: Lead) =>
+    modal.confirm({
+      title: `Delete ${lead.name}?`,
+      content: 'All follow-up history for this lead will also be removed.',
+      okText: 'Delete',
+      okButtonProps: { danger: true },
+      centered: true,
+      // A failure is already shown by the mutation.
+      onOk: () => remove.mutateAsync(lead.id).catch(() => undefined),
+    });
 
   const leads = leadsData?.leads ?? [];
   const summary = leadsData?.summary ?? trainerOverview?.summary;
@@ -215,7 +220,7 @@ export const LeadsPage = () => {
               width: 'fit-content',
             }}
           >
-            <PhoneOutlined style={{ fontSize: 12 }} />
+            <PhoneIcon className="admin-icon" style={{ fontSize: 12 }} />
             <span>{record.mobile}</span>
           </a>
         </div>
@@ -278,7 +283,7 @@ export const LeadsPage = () => {
       render: (status: Lead['status']) => {
         const meta = leadStatusMeta(status);
         return (
-          <Tag color={meta.color} style={{ borderRadius: 8, fontWeight: 600 }}>
+          <Tag color={meta.color}>
             {meta.label}
           </Tag>
         );
@@ -291,7 +296,7 @@ export const LeadsPage = () => {
       render: (status: Lead['conversionStatus']) => {
         const meta = conversionStatusMeta(status);
         return (
-          <Tag color={meta.color} style={{ borderRadius: 8, fontWeight: 600 }}>
+          <Tag color={meta.color}>
             {meta.label}
           </Tag>
         );
@@ -322,38 +327,39 @@ export const LeadsPage = () => {
           onClick={(e) => e.stopPropagation()}
           style={{ display: 'flex', gap: 4, alignItems: 'center' }}
         >
-          <Tooltip title="Follow-ups & Details">
+          <Tooltip title="Edit lead">
             <Button
               type="text"
-              icon={<EyeOutlined style={{ color: '#ff5000' }} />}
-              onClick={() => setSelectedLeadId(record.id)}
-            />
-          </Tooltip>
-          <Tooltip title="Assign to Trainer">
-            <Button
-              type="text"
-              icon={<UserAddOutlined />}
-              onClick={() => setAssigningLead(record)}
-            />
-          </Tooltip>
-          <Tooltip title="Edit Lead">
-            <Button
-              type="text"
-              icon={<EditOutlined />}
+              icon={<PencilIcon className="admin-icon" />}
               onClick={() => openEditModal(record)}
+              aria-label={`Edit ${record.name}`}
             />
           </Tooltip>
-          <Popconfirm
-            title="Delete this lead?"
-            description="All follow-up history for this lead will also be removed."
-            okText="Delete"
-            okButtonProps={{ danger: true }}
-            onConfirm={() => void remove.mutateAsync(record.id)}
-          >
-            <Tooltip title="Delete">
-              <Button type="text" danger icon={<DeleteOutlined />} />
-            </Tooltip>
-          </Popconfirm>
+          <RowMenu
+            name={record.name}
+            items={[
+              {
+                key: 'view',
+                icon: <EyeIcon size={16} />,
+                label: 'Follow-ups & details',
+                onClick: () => setSelectedLeadId(record.id),
+              },
+              {
+                key: 'assign',
+                icon: <UserPlusIcon size={16} />,
+                label: 'Assign to trainer',
+                onClick: () => setAssigningLead(record),
+              },
+              { type: 'divider' },
+              {
+                key: 'delete',
+                icon: <Trash2Icon size={16} />,
+                label: 'Delete lead',
+                danger: true,
+                onClick: () => confirmDeleteLead(record),
+              },
+            ]}
+          />
         </div>
       ),
     },
@@ -367,55 +373,44 @@ export const LeadsPage = () => {
 
   return (
     <div className="emp">
-      <header
-        className="emp__hero"
-        style={{ padding: '1rem 1.35rem', alignItems: 'center', borderRadius: 16 }}
-      >
-        <div>
-          <p className="emp__kicker" style={{ marginBottom: 2 }}>
-            Sales Pipeline
-          </p>
-          <h1 style={{ fontSize: '1.45rem' }}>Leads &amp; Follow-ups</h1>
-          <p className="emp__sub" style={{ marginTop: 2, fontSize: '0.84rem' }}>
-            Track inquiries, assign leads to trainers, log follow-ups, and monitor conversion reminders.
-          </p>
-        </div>
-        <div
-          className="emp__hero-actions"
-          style={{ flexWrap: 'nowrap', flexShrink: 0 }}
-        >
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => openCreateModal()}
-          >
-            Add Lead
-          </Button>
-          <Button
-            icon={<ReloadOutlined />}
-            loading={fetchingLeads || fetchingByTrainer}
-            onClick={() => {
-              void refetchLeads();
-              void refetchByTrainer();
-            }}
-          >
-            Refresh
-          </Button>
-        </div>
-      </header>
+      <PageHeader
+        title="Leads &amp; Follow-ups"
+        subtitle="Track inquiries, assign leads to trainers, log follow-ups, and monitor conversion reminders."
+        statsLoading={loadingLeads && !summary}
+        stats={[
+          { label: 'Total Leads', value: summary?.total ?? 0 },
+          { label: 'In Pipeline', value: (summary?.newCount ?? 0) + (summary?.inProgress ?? 0), tone: 'blue' },
+          { label: 'Converted', value: summary?.converted ?? 0, tone: 'green' },
+          { label: 'Overdue / Due Today', value: (summary?.overdue ?? 0) + (summary?.dueToday ?? 0), tone: 'red' },
+          { label: 'Unassigned', value: summary?.unassigned ?? 0, tone: 'orange' },
+        ]}
+        extra={
+          <>
+            <Button
+              type="primary"
+              icon={<PlusIcon className="admin-icon" />}
+              onClick={() => openCreateModal()}
+            >
+              Add Lead
+            </Button>
+            <Button
+              icon={<RotateCwIcon className="admin-icon" />}
+              loading={fetchingLeads || fetchingByTrainer}
+              onClick={() => {
+                void refetchLeads();
+                void refetchByTrainer();
+              }}
+            >
+              Refresh
+            </Button>
+          </>
+        }
+      />
 
       {/* Follow-up Reminders Alert Banner */}
       {reminderActionableCount > 0 ? (
         <section
-          style={{
-            padding: '14px 18px',
-            borderRadius: 18,
-            background:
-              (remindersData?.counts.overdue ?? 0) > 0
-                ? 'linear-gradient(135deg, #fff5f5 0%, #fff0e8 100%)'
-                : 'linear-gradient(135deg, #fff8f3 0%, #ffffff 100%)',
-            border: '1px solid rgba(255, 80, 0, 0.2)',
-          }}
+          className="lead-reminders"
         >
           <div
             style={{
@@ -427,24 +422,10 @@ export const LeadsPage = () => {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div
-                style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 12,
-                  background: '#ff5000',
-                  color: '#fff',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <BellRing size={18} />
-              </div>
+              <BellRing size={20} color="#e04800" style={{ flexShrink: 0 }} />
               <div>
                 <div style={{ fontWeight: 700, fontSize: 14.5, color: '#16181f' }}>
-                  Follow-up Reminders ({reminderActionableCount} actionable)
+                  {reminderActionableCount} follow-ups need attention
                 </div>
                 <div style={{ fontSize: 12.5, color: '#6f7685' }}>
                   {remindersData?.counts.overdue ?? 0} overdue ·{' '}
@@ -585,59 +566,6 @@ export const LeadsPage = () => {
         </section>
       ) : null}
 
-      {/* KPI Summary Strip — 5 balanced columns */}
-      <section className="coupon__stats" aria-label="Lead summary metrics">
-        <article className="coupon-stat">
-          <span>
-            <Users size={12} style={{ marginRight: 5, verticalAlign: -2 }} />
-            Total Leads
-          </span>
-          <strong>{summary?.total ?? 0}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>
-            <CalendarClock
-              size={12}
-              style={{ marginRight: 5, verticalAlign: -2 }}
-            />
-            In Pipeline
-          </span>
-          <strong>{(summary?.newCount ?? 0) + (summary?.inProgress ?? 0)}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>
-            <CheckCircle2
-              size={12}
-              style={{ marginRight: 5, verticalAlign: -2, color: '#16a34a' }}
-            />
-            Converted
-          </span>
-          <strong>{summary?.converted ?? 0}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>
-            <AlertCircle
-              size={12}
-              style={{ marginRight: 5, verticalAlign: -2, color: '#e11d48' }}
-            />
-            Overdue / Due Today
-          </span>
-          <strong>
-            {(summary?.overdue ?? 0) + (summary?.dueToday ?? 0)}
-          </strong>
-        </article>
-        <article className="coupon-stat">
-          <span>
-            <UserCheck
-              size={12}
-              style={{ marginRight: 5, verticalAlign: -2, color: '#ff5000' }}
-            />
-            Unassigned
-          </span>
-          <strong>{summary?.unassigned ?? 0}</strong>
-        </article>
-      </section>
-
       <section className="emp__panel">
         <div
           style={{
@@ -676,7 +604,7 @@ export const LeadsPage = () => {
             <Input
               allowClear
               size="large"
-              prefix={<SearchOutlined />}
+              prefix={<SearchIcon className="admin-icon" />}
               placeholder={
                 viewMode === 'by_trainer'
                   ? 'Search trainer name, mobile, or code…'
@@ -777,6 +705,7 @@ export const LeadsPage = () => {
                 <Empty description="No leads found matching your filters" />
               ),
             }}
+            scroll={{ x: 980 }}
             pagination={{
               pageSize: 12,
               showSizeChanger: true,
@@ -842,6 +771,7 @@ export const LeadsPage = () => {
               locale={{
                 emptyText: <Empty description="No trainers found" />,
               }}
+              scroll={{ x: 1000 }}
               pagination={{
                 pageSize: 10,
                 showSizeChanger: true,
@@ -894,7 +824,7 @@ export const LeadsPage = () => {
                       <Avatar
                         size={38}
                         src={trainer.image}
-                        icon={<UserOutlined />}
+                        icon={<UserIcon className="admin-icon" />}
                       />
                       <div>
                         <strong>{trainer.name}</strong>
@@ -950,7 +880,7 @@ export const LeadsPage = () => {
                       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                         {overdue > 0 ? (
                           <Tag color="red">
-                            <BellOutlined /> {overdue} overdue
+                            <BellIcon className="admin-icon" /> {overdue} overdue
                           </Tag>
                         ) : null}
                         {dueToday > 0 ? (
@@ -985,7 +915,7 @@ export const LeadsPage = () => {
                         size="small"
                         type="primary"
                         ghost
-                        icon={<PlusOutlined />}
+                        icon={<PlusIcon className="admin-icon" />}
                         onClick={() => openCreateModal(trainer.id)}
                       >
                         Add Lead

@@ -1,4 +1,3 @@
-import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import {
   Button,
   DatePicker,
@@ -14,13 +13,19 @@ import {
 import type { ColumnsType } from 'antd/es/table';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs, { type Dayjs } from 'dayjs';
-import { CheckCircle2, Clock3, Timer, XCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  XCircle,
+  RotateCwIcon,
+  SearchIcon,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   overtimeApi,
   type OvertimeEmployeeSummary,
   type OvertimeSessionRow,
 } from '@/api/overtime.api';
+import { PageHeader } from '@/components/common';
 import { PAGE_SIZE_OPTIONS } from '@/constants';
 import { useBranchesAll } from '@/hooks/useBranches';
 import { useAuthStore } from '@/store/auth.store';
@@ -201,7 +206,6 @@ export const OvertimePage = () => {
       render: (_, r) => (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' }}>
           <span className="coupon-meta" style={{ fontSize: 13 }}>
-            <Clock3 size={13} />
             <span>
               {formatTime12(r.check_in_time)} – {formatTime12(r.check_out_time)}
             </span>
@@ -356,58 +360,34 @@ export const OvertimePage = () => {
 
   return (
     <div className="coupon">
-      <header className="coupon__hero">
-        <div>
-          <p className="coupon__kicker">Time & Attendance</p>
-          <h1>Overtime Approvals</h1>
-          <p className="coupon__sub">
-            Review extra hours logged after shift checkout or on off-days. Only approved hours count toward payroll.
-          </p>
-        </div>
-        <div className="coupon__hero-actions">
-          <div className="coupon__hero-meta">
-            <Timer size={18} />
-            <div>
-              <strong>{stats.pendingCount}</strong>
-              <span>Awaiting approval</span>
-            </div>
-          </div>
+      <PageHeader
+        title="Overtime Approvals"
+        subtitle="Review extra hours logged after shift checkout or on off-days. Only approved hours count toward payroll."
+        statsLoading={isLoading}
+        stats={[
+          { label: 'Pending Sessions', value: stats.pendingCount, tone: 'orange' },
+          { label: 'Pending OT Hours', value: formatMinutesReadable(stats.pendingMinutes), tone: 'orange' },
+          { label: 'Approved OT Hours', value: formatMinutesReadable(stats.approvedMinutes), tone: 'green' },
+          { label: 'Rejected OT Hours', value: formatMinutesReadable(stats.rejectedMinutes), tone: 'red' },
+        ]}
+        extra={
           <Button
             size="large"
-            icon={<ReloadOutlined />}
+            icon={<RotateCwIcon className="admin-icon" />}
             loading={isFetching}
             onClick={() => void refetch()}
           >
             Refresh
           </Button>
-        </div>
-      </header>
-
-      <section className="coupon__stats devreq-stats" aria-label="Overtime stats">
-        <article className="coupon-stat">
-          <span>Pending Sessions</span>
-          <strong>{stats.pendingCount}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>Pending OT Hours</span>
-          <strong>{formatMinutesReadable(stats.pendingMinutes)}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>Approved OT Hours</span>
-          <strong>{formatMinutesReadable(stats.approvedMinutes)}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>Rejected OT Hours</span>
-          <strong>{formatMinutesReadable(stats.rejectedMinutes)}</strong>
-        </article>
-      </section>
+        }
+      />
 
       <section className="coupon__panel">
         <div className="coupon__toolbar" style={{ flexWrap: 'wrap', gap: 12 }}>
           <Input
             allowClear
             size="large"
-            prefix={<SearchOutlined />}
+            prefix={<SearchIcon className="admin-icon" />}
             placeholder="Search employee, mobile or branch…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}

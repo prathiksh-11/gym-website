@@ -1,4 +1,4 @@
-import { FilePdfOutlined, SendOutlined } from '@ant-design/icons';
+import { FileTextIcon, SendIcon } from 'lucide-react';
 import { Alert, Button, Input, message as toast, Modal } from 'antd';
 import dayjs from 'dayjs';
 import { useState } from 'react';
@@ -90,7 +90,7 @@ export const OfferLetterEmailModal = ({
         <Button
           key="send"
           type="primary"
-          icon={<SendOutlined />}
+          icon={<SendIcon className="admin-icon" />}
           loading={sending}
           disabled={!subject.trim() || !message.trim()}
           onClick={send}
@@ -131,7 +131,7 @@ export const OfferLetterEmailModal = ({
         </div>
 
         <div className="offer-email__file">
-          <FilePdfOutlined />
+          <FileTextIcon className="admin-icon" />
           <span>2 PDFs attached: Offer Letter, Terms &amp; Conditions</span>
         </div>
       </div>

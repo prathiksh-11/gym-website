@@ -1,9 +1,3 @@
-import {
-  DeleteOutlined,
-  DownloadOutlined,
-  PlusOutlined,
-  UploadOutlined,
-} from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Button,
@@ -20,9 +14,19 @@ import {
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs, { type Dayjs } from 'dayjs';
-import { CalendarCheck2, Percent } from 'lucide-react';
+import {
+  CalendarCheck2,
+  ClipboardList,
+  Clock3,
+  Percent,
+  DownloadIcon,
+  PlusIcon,
+  Trash2Icon,
+  UploadIcon,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { leaveApi } from '@/api/leave.api';
+import { leaveApi, type LeaveSettingsData } from '@/api/leave.api';
+import { SettingRow, SettingsPanel } from './SettingsParts';
 
 export interface HolidayEntry {
   id: string;
@@ -53,6 +57,22 @@ const DEFAULT_STATE: LeaveSettingsUiState = {
   overtimeHourlyRate: 0,
   holidays: [],
 };
+
+const toUiState = ({ settings: s, holidays }: LeaveSettingsData): LeaveSettingsUiState => ({
+  deductLeaveSalary: s.deduct_leave_salary,
+  lopCutPercent: s.lop_cut_percent,
+  halfDayCutPercent: s.half_day_cut_percent,
+  allowHalfDayLeave: s.allow_half_day_leave,
+  sandwichRule: s.sandwich_rule,
+  paidHolidays: s.paid_holidays,
+  overtimePayEnabled: Boolean(s.overtime_pay_enabled),
+  overtimeHourlyRate: Number(s.overtime_hourly_rate ?? 0),
+  holidays: (holidays ?? []).map((h, idx) => ({
+    id: h.id != null ? String(h.id) : `srv-${idx}`,
+    date: h.date,
+    name: h.name,
+  })),
+});
 
 const parseFlexibleDate = (raw: string): string | null => {
   const trimmed = raw.trim().replace(/^["']|["']$/g, '');
@@ -104,22 +124,7 @@ export const LeavePolicySettingsTab = () => {
 
   useEffect(() => {
     if (!serverData) return;
-    const s = serverData.settings;
-    setState({
-      deductLeaveSalary: s.deduct_leave_salary,
-      lopCutPercent: s.lop_cut_percent,
-      halfDayCutPercent: s.half_day_cut_percent,
-      allowHalfDayLeave: s.allow_half_day_leave,
-      sandwichRule: s.sandwich_rule,
-      paidHolidays: s.paid_holidays,
-      overtimePayEnabled: Boolean(s.overtime_pay_enabled),
-      overtimeHourlyRate: Number(s.overtime_hourly_rate ?? 0),
-      holidays: (serverData.holidays ?? []).map((h, idx) => ({
-        id: h.id != null ? String(h.id) : `srv-${idx}`,
-        date: h.date,
-        name: h.name,
-      })),
-    });
+    setState(toUiState(serverData));
   }, [serverData]);
 
   const saveMutation = useMutation({
@@ -243,7 +248,7 @@ export const LeavePolicySettingsTab = () => {
           type="text"
           danger
           size="small"
-          icon={<DeleteOutlined />}
+          icon={<Trash2Icon className="admin-icon" />}
           onClick={() => removeHoliday(row.id)}
           aria-label={`Remove ${row.name}`}
         />
@@ -252,6 +257,14 @@ export const LeavePolicySettingsTab = () => {
   ];
 
   const sortedHolidays = [...state.holidays].sort((a, b) => a.date.localeCompare(b.date));
+
+  const hasChanges =
+    serverData && JSON.stringify(state) !== JSON.stringify(toUiState(serverData));
+  const saveNote = !serverData
+    ? 'Could not load your saved settings'
+    : hasChanges
+      ? 'You have unsaved changes'
+      : 'All changes saved';
 
   if (isLoading && !serverData) {
     return (
@@ -262,33 +275,29 @@ export const LeavePolicySettingsTab = () => {
   }
 
   return (
-    <div className="leave-set-wrap">
-      <section className="set__panel">
-        <div className="set__panel-head">
-          <Percent size={18} />
-          <div>
-            <h2>Leave &amp; Deduction Settings</h2>
-            <p>Configure salary deduction, LOP cut percentage, half-day cut, and basic leave rules</p>
-          </div>
-        </div>
-
-        <div className="set-row">
-          <div>
-            <strong>Employee leave salary deduction</strong>
-            <p>Deduct pay automatically when employee exceeds paid leave quota</p>
-          </div>
+    <>
+      <SettingsPanel
+        icon={<Percent size={18} />}
+        title="Salary deduction"
+        hint="What happens to pay when leave goes over the paid quota"
+      >
+        <SettingRow
+          title="Deduct salary for extra leave"
+          hint="Cut pay automatically when an employee goes over the paid leave quota"
+        >
           <Switch
+            aria-label="Deduct salary for extra leave"
             checked={state.deductLeaveSalary}
             onChange={(v) => update('deductLeaveSalary', v)}
           />
-        </div>
-
-        <div className="set-row">
-          <div>
-            <strong>LOP deduction percentage</strong>
-            <p>How much % of daily pay to cut per Loss of Pay day</p>
-          </div>
+        </SettingRow>
+        <SettingRow
+          title="Loss of Pay (LOP) day"
+          hint="Share of one day's pay to cut for each LOP day"
+          muted={!state.deductLeaveSalary}
+        >
           <InputNumber
+            aria-label="Loss of Pay day deduction percentage"
             size="large"
             min={0}
             max={200}
@@ -299,14 +308,14 @@ export const LeavePolicySettingsTab = () => {
             suffix="%"
             style={{ width: 120 }}
           />
-        </div>
-
-        <div className="set-row">
-          <div>
-            <strong>Half-day deduction percentage</strong>
-            <p>How much % of daily pay to deduct for a half-day leave</p>
-          </div>
+        </SettingRow>
+        <SettingRow
+          title="Half-day leave"
+          hint="Share of one day's pay to cut for a half-day leave"
+          muted={!state.deductLeaveSalary}
+        >
           <InputNumber
+            aria-label="Half-day deduction percentage"
             size="large"
             min={0}
             max={100}
@@ -317,48 +326,58 @@ export const LeavePolicySettingsTab = () => {
             suffix="%"
             style={{ width: 120 }}
           />
-        </div>
+        </SettingRow>
+      </SettingsPanel>
 
-        <div className="set-row">
-          <div>
-            <strong>Allow half-day leave requests</strong>
-            <p>Staff can request 1st half or 2nd half leave</p>
-          </div>
+      <SettingsPanel
+        icon={<ClipboardList size={18} />}
+        title="Leave rules"
+        hint="How staff can request leave and how days are counted"
+      >
+        <SettingRow
+          title="Allow half-day leave requests"
+          hint="Staff can request 1st half or 2nd half leave"
+        >
           <Switch
+            aria-label="Allow half-day leave requests"
             checked={state.allowHalfDayLeave}
             onChange={(v) => update('allowHalfDayLeave', v)}
           />
-        </div>
-
-        <div className="set-row">
-          <div>
-            <strong>Sandwich rule</strong>
-            <p>Count Sundays or holidays falling between continuous leave days as leave</p>
-          </div>
+        </SettingRow>
+        <SettingRow
+          title="Sandwich rule"
+          hint="Count Sundays or holidays between continuous leave days as leave"
+        >
           <Switch
+            aria-label="Sandwich rule"
             checked={state.sandwichRule}
             onChange={(v) => update('sandwichRule', v)}
           />
-        </div>
+        </SettingRow>
+      </SettingsPanel>
 
-        <div className="set-row">
-          <div>
-            <strong>Overtime pay</strong>
-            <p>Applicable to all overtime-eligible employees (unless a custom employee rate is set)</p>
-          </div>
+      <SettingsPanel
+        icon={<Clock3 size={18} />}
+        title="Overtime"
+        hint="Extra pay for approved overtime hours"
+      >
+        <SettingRow
+          title="Overtime pay"
+          hint="Applies to all overtime-eligible employees, unless they have their own rate"
+        >
           <Switch
+            aria-label="Overtime pay"
             checked={state.overtimePayEnabled}
             onChange={(v) => update('overtimePayEnabled', v)}
           />
-        </div>
-
+        </SettingRow>
         {state.overtimePayEnabled && (
-          <div className="set-row">
-            <div>
-              <strong>Overtime amount per hour</strong>
-              <p>Studio default hourly rate added to base salary for approved overtime hours</p>
-            </div>
+          <SettingRow
+            title="Amount per hour"
+            hint="Studio default rate, added to base salary for approved hours"
+          >
             <InputNumber
+              aria-label="Overtime amount per hour"
               size="large"
               min={0}
               max={100000}
@@ -369,59 +388,27 @@ export const LeavePolicySettingsTab = () => {
               suffix="/ hr"
               style={{ width: 170 }}
             />
-          </div>
+          </SettingRow>
         )}
+      </SettingsPanel>
 
-        <div className="set__actions" style={{ marginTop: '0.9rem' }}>
-          <Button
-            type="primary"
-            loading={saveMutation.isPending}
-            onClick={() => saveMutation.mutate()}
-          >
-            Save settings
-          </Button>
-        </div>
-      </section>
-
-      <section className="set__panel">
-        <div className="set__panel-head">
-          <CalendarCheck2 size={18} />
-          <div>
-            <h2>Holidays List</h2>
-            <p>Upload a holiday CSV / Excel file or add holidays below</p>
-          </div>
-        </div>
-
-        <div className="set-row">
-          <div>
-            <strong>Paid holidays</strong>
-            <p>Do not deduct salary or leave quota on uploaded holidays</p>
-          </div>
+      <SettingsPanel
+        icon={<CalendarCheck2 size={18} />}
+        title="Holidays"
+        hint="Add holidays one by one, or upload a CSV file"
+      >
+        <SettingRow
+          title="Paid holidays"
+          hint="Do not cut salary or leave quota on these holidays"
+        >
           <Switch
+            aria-label="Paid holidays"
             checked={state.paidHolidays}
             onChange={(v) => update('paidHolidays', v)}
           />
-        </div>
+        </SettingRow>
 
-        <div className="leave-holiday-bar">
-          <div className="leave-holiday-bar__left">
-            <Upload
-              accept=".csv,.xlsx,.xls"
-              showUploadList={false}
-              beforeUpload={handleUpload}
-            >
-              <Button type="primary" icon={<UploadOutlined />}>
-                Upload Holidays List
-              </Button>
-            </Upload>
-            <Button icon={<DownloadOutlined />} onClick={handleDownloadSample}>
-              Sample CSV
-            </Button>
-            {uploadedFileName && <Tag color="green">{uploadedFileName}</Tag>}
-          </div>
-        </div>
-
-        <div className="leave-holiday-add__row" style={{ marginBottom: '0.85rem' }}>
+        <div className="set-holidays__add">
           <DatePicker
             size="large"
             format="DD MMM YYYY"
@@ -432,13 +419,13 @@ export const LeavePolicySettingsTab = () => {
           <Input
             size="large"
             placeholder="Holiday name"
+            aria-label="Holiday name"
             value={holidayName}
             onChange={(e) => setHolidayName(e.target.value)}
-            style={{ flex: 1, minWidth: 180 }}
           />
           <Button
             size="large"
-            icon={<PlusOutlined />}
+            icon={<PlusIcon className="admin-icon" />}
             onClick={handleAddHoliday}
           >
             Add
@@ -455,22 +442,38 @@ export const LeavePolicySettingsTab = () => {
             emptyText: (
               <Empty
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description="No holidays uploaded yet"
+                description="No holidays added yet"
               />
             ),
           }}
         />
 
-        <div className="set__actions" style={{ marginTop: '1rem' }}>
+        <div className="set-holidays__file">
+          <Upload accept=".csv,.xlsx,.xls" showUploadList={false} beforeUpload={handleUpload}>
+            <Button icon={<UploadIcon className="admin-icon" />}>Upload list</Button>
+          </Upload>
           <Button
-            type="primary"
-            loading={saveMutation.isPending}
-            onClick={() => saveMutation.mutate()}
+            type="text"
+            icon={<DownloadIcon className="admin-icon" />}
+            onClick={handleDownloadSample}
           >
-            Save settings
+            Sample CSV
           </Button>
+          {uploadedFileName && <Tag color="green">{uploadedFileName}</Tag>}
         </div>
-      </section>
-    </div>
+      </SettingsPanel>
+
+      <div className="set__save">
+        <span className={saveNote === 'All changes saved' ? undefined : 'is-dirty'}>{saveNote}</span>
+        <Button
+          type="primary"
+          size="large"
+          loading={saveMutation.isPending}
+          onClick={() => saveMutation.mutate()}
+        >
+          Save settings
+        </Button>
+      </div>
+    </>
   );
 };

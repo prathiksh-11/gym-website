@@ -1,12 +1,4 @@
 import {
-  CheckOutlined,
-  CloseOutlined,
-  EyeOutlined,
-  PaperClipOutlined,
-  ReloadOutlined,
-  SearchOutlined,
-} from '@ant-design/icons';
-import {
   Alert,
   Button,
   DatePicker,
@@ -26,13 +18,23 @@ import {
 import type { ColumnsType } from 'antd/es/table';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs, { type Dayjs } from 'dayjs';
-import { CalendarOff, Clock3, FileText } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import {
+  Clock3,
+  FileText,
+  CheckIcon,
+  EyeIcon,
+  PaperclipIcon,
+  RotateCwIcon,
+  SearchIcon,
+  XIcon,
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   leaveApi,
   type LeaveBalanceResponse,
   type LeaveRequestItem,
 } from '@/api/leave.api';
+import { PageHeader } from '@/components/common';
 import { PAGE_SIZE_OPTIONS } from '@/constants';
 import { useBranchesAll } from '@/hooks/useBranches';
 import { useAuthStore } from '@/store/auth.store';
@@ -320,7 +322,13 @@ export const LeaveRequestsPage = () => {
     },
   });
 
-  const counts = data?.counts ?? {
+  // Keep the last counts on screen while another filter loads.
+  const lastCounts = useRef(data?.counts);
+  useEffect(() => {
+    if (data?.counts) lastCounts.current = data.counts;
+  }, [data?.counts]);
+
+  const counts = data?.counts ?? lastCounts.current ?? {
     all: 0,
     pending: 0,
     approved: 0,
@@ -333,6 +341,11 @@ export const LeaveRequestsPage = () => {
   const hasActiveFilters = Boolean(
     search.trim() || selectedBranchId || fromDate || toDate || statusFilter !== 'all',
   );
+
+  const showStatus = (status: StatusFilter) => {
+    setStatusFilter(status);
+    setPage(1);
+  };
 
   const clearAllFilters = () => {
     setSearch('');
@@ -445,7 +458,7 @@ export const LeaveRequestsPage = () => {
                 className="leave-attach-link"
                 onClick={(e) => e.stopPropagation()}
               >
-                <PaperClipOutlined /> Attachment
+                <PaperclipIcon className="admin-icon" /> Attachment
               </a>
             )}
           </div>
@@ -491,7 +504,7 @@ export const LeaveRequestsPage = () => {
             <Tooltip title="View details & quota">
               <Button
                 size="small"
-                icon={<EyeOutlined />}
+                icon={<EyeIcon className="admin-icon" />}
                 onClick={() => setSelectedLeave(r)}
                 aria-label={`View leave request #${r.id}`}
               />
@@ -512,7 +525,7 @@ export const LeaveRequestsPage = () => {
                   type="primary"
                   size="small"
                   className="leave-btn-approve"
-                  icon={<CheckOutlined />}
+                  icon={<CheckIcon className="admin-icon" />}
                   loading={busyApprove}
                 >
                   Approve
@@ -524,7 +537,7 @@ export const LeaveRequestsPage = () => {
               <Button
                 danger
                 size="small"
-                icon={<CloseOutlined />}
+                icon={<XIcon className="admin-icon" />}
                 onClick={() => {
                   setRejectReason('');
                   setRejecting(r);
@@ -547,101 +560,57 @@ export const LeaveRequestsPage = () => {
 
   return (
     <div className="coupon">
-      <header className="coupon__hero">
-        <div>
-          <p className="coupon__kicker">Time &amp; Attendance</p>
-          <h1>Leave Requests</h1>
-          <p className="coupon__sub">
-            Review, approve, or reject staff leave requests across your branches.
-          </p>
-        </div>
-        <div className="coupon__hero-actions" style={{ flexWrap: 'nowrap' }}>
-          <div className="coupon__hero-meta">
-            <CalendarOff size={18} />
-            <div>
-              <strong>{counts.pending}</strong>
-              <span>Awaiting review</span>
-            </div>
-          </div>
+      <PageHeader
+        title="Leave Requests"
+        subtitle="Review, approve, or reject staff leave requests across your branches."
+        statsLoading={isLoading && !lastCounts.current}
+        stats={[
+          {
+            label: 'Pending',
+            value: counts.pending,
+            tone: 'orange',
+            active: statusFilter === 'pending',
+            onClick: () => showStatus('pending'),
+          },
+          {
+            label: 'Approved',
+            value: counts.approved,
+            tone: 'green',
+            active: statusFilter === 'approved',
+            onClick: () => showStatus('approved'),
+          },
+          {
+            label: 'Rejected',
+            value: counts.rejected,
+            tone: 'red',
+            active: statusFilter === 'rejected',
+            onClick: () => showStatus('rejected'),
+          },
+          {
+            label: 'Total Requests',
+            value: counts.all,
+            active: statusFilter === 'all',
+            onClick: () => showStatus('all'),
+          },
+        ]}
+        extra={
           <Button
             size="large"
-            icon={<ReloadOutlined />}
+            icon={<RotateCwIcon className="admin-icon" />}
             loading={isFetching}
             onClick={() => void refetch()}
           >
             Refresh
           </Button>
-        </div>
-      </header>
-
-      <section className="coupon__stats devreq-stats" aria-label="Leave request stats">
-        <button
-          type="button"
-          className={`coupon-stat leave-stat-btn ${statusFilter === 'pending' ? 'leave-stat-btn--active' : ''}`}
-          onClick={() => {
-            setStatusFilter('pending');
-            setPage(1);
-          }}
-        >
-          <span className="leave-stat-label">
-            <i className="leave-stat-dot leave-stat-dot--pending" />
-            Pending
-          </span>
-          <strong>{counts.pending}</strong>
-        </button>
-
-        <button
-          type="button"
-          className={`coupon-stat leave-stat-btn ${statusFilter === 'approved' ? 'leave-stat-btn--active' : ''}`}
-          onClick={() => {
-            setStatusFilter('approved');
-            setPage(1);
-          }}
-        >
-          <span className="leave-stat-label">
-            <i className="leave-stat-dot leave-stat-dot--approved" />
-            Approved
-          </span>
-          <strong>{counts.approved}</strong>
-        </button>
-
-        <button
-          type="button"
-          className={`coupon-stat leave-stat-btn ${statusFilter === 'rejected' ? 'leave-stat-btn--active' : ''}`}
-          onClick={() => {
-            setStatusFilter('rejected');
-            setPage(1);
-          }}
-        >
-          <span className="leave-stat-label">
-            <i className="leave-stat-dot leave-stat-dot--rejected" />
-            Rejected
-          </span>
-          <strong>{counts.rejected}</strong>
-        </button>
-
-        <button
-          type="button"
-          className={`coupon-stat leave-stat-btn ${statusFilter === 'all' ? 'leave-stat-btn--active' : ''}`}
-          onClick={() => {
-            setStatusFilter('all');
-            setPage(1);
-          }}
-        >
-          <span className="leave-stat-label">
-            <i className="leave-stat-dot leave-stat-dot--total" />
-            Total Requests
-          </span>
-          <strong>{counts.all}</strong>
-        </button>
-      </section>
+        }
+      />
 
       <section className="coupon__panel">
         <div className="coupon__toolbar">
           <Input
             allowClear
             size="large"
-            prefix={<SearchOutlined />}
+            prefix={<SearchIcon className="admin-icon" />}
             placeholder="Search employee name, mobile or reason…"
             value={search}
             onChange={(e) => {
@@ -766,7 +735,7 @@ export const LeaveRequestsPage = () => {
                 <Button
                   danger
                   size="large"
-                  icon={<CloseOutlined />}
+                  icon={<XIcon className="admin-icon" />}
                   onClick={() => {
                     setRejectReason('');
                     setRejecting(selectedLeave);
@@ -790,7 +759,7 @@ export const LeaveRequestsPage = () => {
                     type="primary"
                     size="large"
                     className="leave-btn-approve"
-                    icon={<CheckOutlined />}
+                    icon={<CheckIcon className="admin-icon" />}
                     loading={approveMutation.isPending}
                   >
                     Approve Leave

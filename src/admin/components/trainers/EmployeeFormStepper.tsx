@@ -1,9 +1,4 @@
-import {
-  ArrowLeftOutlined,
-  ArrowRightOutlined,
-  MailOutlined,
-  SaveOutlined,
-} from '@ant-design/icons';
+import { ArrowLeftIcon, ArrowRightIcon, MailIcon, SaveIcon } from 'lucide-react';
 import {
   Button,
   Drawer,
@@ -366,18 +361,18 @@ export const EmployeeFormStepper = ({
           </div>
           <div className="emp-stepper-footer__right">
             {mode !== 'exit' && !isFirstStep && (
-              <Button icon={<ArrowLeftOutlined />} onClick={handlePrevious} disabled={saving}>
+              <Button icon={<ArrowLeftIcon className="admin-icon" />} onClick={handlePrevious} disabled={saving}>
                 Previous
               </Button>
             )}
             {mode !== 'exit' && !isLastStep && (
               <Button type="default" onClick={() => void handleNext()} disabled={saving}>
-                Next <ArrowRightOutlined />
+                Next <ArrowRightIcon className="admin-icon" />
               </Button>
             )}
             {mode === 'create' && isLastStep && canViewSalary && (
               <Button
-                icon={<MailOutlined />}
+                icon={<MailIcon className="admin-icon" />}
                 disabled={saving || loading}
                 onClick={() => void handleSubmit(true)}
               >
@@ -386,7 +381,7 @@ export const EmployeeFormStepper = ({
             )}
             <Button
               type="primary"
-              icon={<SaveOutlined />}
+              icon={<SaveIcon className="admin-icon" />}
               loading={saving}
               disabled={loading}
               onClick={() => void handleSubmit()}

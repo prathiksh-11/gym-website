@@ -1,4 +1,3 @@
-import { PlusOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Button,
@@ -14,9 +13,12 @@ import {
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs, { type Dayjs } from 'dayjs';
-import { Gift } from 'lucide-react';
+import {
+  PlusIcon,
+} from 'lucide-react';
 import { useState } from 'react';
 import { monthlyGiftApi, type MonthlyGift, type MonthlyGiftForm } from '@/api/monthlyGift.api';
+import { PageHeader } from '@/components/common';
 import { GiftWinnersModal } from './GiftWinnersModal';
 
 interface FormValues {
@@ -128,34 +130,28 @@ export const MonthlyGiftPage = () => {
 
   return (
     <div className="coupon">
-      <header className="coupon__hero">
-        <div>
-          <p className="coupon__kicker">Members</p>
-          <h1>Monthly Gift</h1>
-          <p className="coupon__sub">
-            Members who come on every gym day of the month win this gift. It stays a surprise in the
-            app until they complete the month. Sundays and holidays are not counted.
-          </p>
-        </div>
-        <div className="coupon__hero-actions">
-          <div className="coupon__hero-meta">
-            <Gift size={18} />
-            <div>
-              <strong>{current?.title ?? 'No gift yet'}</strong>
-              <span>{monthName(thisMonth)}</span>
-            </div>
-          </div>
+      <PageHeader
+        title="Monthly Gift"
+        subtitle="Members who come on every gym day of the month win this gift. It stays a surprise in the app until they complete the month. Sundays and holidays are not counted."
+        note={
+          data ? (
+            <span>
+              {monthName(thisMonth)}: <strong>{current?.title ?? 'No gift yet'}</strong>
+            </span>
+          ) : null
+        }
+        extra={
           <Button
             type="primary"
             size="large"
-            icon={<PlusOutlined />}
+            icon={<PlusIcon className="admin-icon" />}
             disabled={!data}
             onClick={() => openForm(null)}
           >
             Add gift
           </Button>
-        </div>
-      </header>
+        }
+      />
 
       <section className="coupon__panel">
         {isError ? (

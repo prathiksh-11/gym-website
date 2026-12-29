@@ -1,4 +1,4 @@
-import { SearchOutlined } from '@ant-design/icons';
+import { SearchIcon } from 'lucide-react';
 import { Avatar, Button, Drawer, Empty, Input, Skeleton } from 'antd';
 import { useState } from 'react';
 import { useEventBookings } from '@/hooks/useEvents';
@@ -106,7 +106,7 @@ export const EventBookingsDrawer = ({
           {bookings.length > 0 && (
             <Input
               allowClear
-              prefix={<SearchOutlined />}
+              prefix={<SearchIcon className="admin-icon" />}
               placeholder="Search name or mobile"
               value={search}
               onChange={(e) => setSearch(e.target.value)}

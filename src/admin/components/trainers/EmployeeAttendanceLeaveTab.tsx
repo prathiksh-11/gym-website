@@ -1,11 +1,4 @@
 import {
-  CloseOutlined,
-  EditOutlined,
-  LeftOutlined,
-  RightOutlined,
-  SaveOutlined,
-} from '@ant-design/icons';
-import {
   Alert,
   Button,
   Empty,
@@ -21,7 +14,17 @@ import {
 } from 'antd';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs, { type Dayjs } from 'dayjs';
-import { CalendarDays, FileText, IndianRupee, UserCheck } from 'lucide-react';
+import {
+  CalendarDays,
+  FileText,
+  IndianRupee,
+  UserCheck,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  PencilIcon,
+  SaveIcon,
+  XIcon,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   attendanceApi,
@@ -455,7 +458,7 @@ const SalaryLopDeductionCard = ({
           {!editing && (
             <Button
               size="small"
-              icon={<EditOutlined />}
+              icon={<PencilIcon className="admin-icon" />}
               onClick={() => setEditing(true)}
             >
               Edit
@@ -540,7 +543,7 @@ const SalaryLopDeductionCard = ({
               <Button
                 type="primary"
                 size="middle"
-                icon={<SaveOutlined />}
+                icon={<SaveIcon className="admin-icon" />}
                 loading={saveSalaryMutation.isPending}
                 onClick={() => saveSalaryMutation.mutate()}
               >
@@ -549,7 +552,7 @@ const SalaryLopDeductionCard = ({
               {(savedBase > 0 || savedBasic != null || savedEmpOtRate != null) && (
                 <Button
                   size="middle"
-                  icon={<CloseOutlined />}
+                  icon={<XIcon className="admin-icon" />}
                   onClick={cancelEdit}
                   aria-label="Cancel salary edit"
                 />
@@ -885,13 +888,13 @@ export const EmployeeAttendanceLeaveTab = ({
           )}
           <Button
             size="small"
-            icon={<LeftOutlined />}
+            icon={<ChevronLeftIcon className="admin-icon" />}
             aria-label="Previous month"
             onClick={() => setCursorMonth((m) => m.subtract(1, 'month'))}
           />
           <Button
             size="small"
-            icon={<RightOutlined />}
+            icon={<ChevronRightIcon className="admin-icon" />}
             aria-label="Next month"
             onClick={() => setCursorMonth((m) => m.add(1, 'month'))}
           />

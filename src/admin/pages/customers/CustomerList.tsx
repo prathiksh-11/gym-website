@@ -1,10 +1,3 @@
-import {
-  EyeOutlined,
-  FileExcelOutlined,
-  PhoneOutlined,
-  SearchOutlined,
-  UserOutlined,
-} from '@ant-design/icons';
 import { Button, DatePicker, Drawer, Empty, Input, message, Modal, Progress, Select, Skeleton, Table, Tag } from 'antd';
 import dayjs from 'dayjs';
 import { useMemo, useState } from 'react';
@@ -22,9 +15,12 @@ import {
   Phone,
   ShieldCheck,
   UserCheck,
-  Users,
+  EyeIcon,
+  FileSpreadsheetIcon,
+  SearchIcon,
+  UserIcon,
 } from 'lucide-react';
-import { PageSkeleton, StatusBadge } from '@/components/common';
+import { PageHeader, PageSkeleton, RowMenu, StatusBadge } from '@/components/common';
 import { PAGE_SIZE_OPTIONS } from '@/constants';
 import { useBranches } from '@/hooks/useBranches';
 import { useCustomerDetails, useCustomers, useCustomersAll } from '@/hooks/useCustomers';
@@ -180,46 +176,33 @@ export const CustomerList = () => {
 
   return (
     <div className="cust">
-      <header className="cust__hero">
-        <div>
-          <p className="cust__kicker">Members</p>
-          <h1>Customers</h1>
-          <p className="cust__sub">{roleHint}</p>
-        </div>
-        <div className="cust__hero-meta">
-          <Users size={18} />
-          <div>
-            <strong>{stats.total}</strong>
-            <span>total loaded</span>
-          </div>
-        </div>
-      </header>
-
-      <section className="cust__stats" aria-label="Customer stats">
-        <article className="cust-stat">
-          <span>Total members</span>
-          <strong>{loadingAll ? '—' : stats.total}</strong>
-        </article>
-        <article className="cust-stat">
-          <span>Active</span>
-          <strong>{loadingAll ? '—' : stats.active}</strong>
-        </article>
-        <article className="cust-stat">
-          <span>Branches</span>
-          <strong>{loadingAll ? '—' : stats.branches}</strong>
-        </article>
-        <article className="cust-stat">
-          <span>Unassigned</span>
-          <strong>{loadingAll ? '—' : stats.unassigned}</strong>
-        </article>
-      </section>
+      <PageHeader
+        title="Customers"
+        subtitle={roleHint}
+        statsLoading={loadingAll}
+        stats={[
+          { label: 'Total members', value: stats.total },
+          { label: 'Active', value: stats.active, tone: 'green' },
+          { label: 'Branches', value: stats.branches, tone: 'blue' },
+          { label: 'Unassigned', value: stats.unassigned, tone: 'orange' },
+        ]}
+        extra={
+          <Button
+            size="large"
+            icon={<Download className="admin-icon" />}
+            onClick={openSummaryExport}
+          >
+            Export summary
+          </Button>
+        }
+      />
 
       <section className="cust__panel">
         <div className="cust__toolbar">
           <Input
             allowClear
             size="large"
-            prefix={<SearchOutlined />}
+            prefix={<SearchIcon className="admin-icon" />}
             placeholder="Search name, mobile, branch…"
             value={params.search}
             onChange={(e) => setSearch(e.target.value)}
@@ -256,23 +239,6 @@ export const CustomerList = () => {
               })) || []),
             ]}
           />
-          <Button
-            icon={<FileExcelOutlined style={{ color: '#ff5000' }} />}
-            onClick={openSummaryExport}
-            size="large"
-            style={{
-              borderRadius: 10,
-              fontWeight: 600,
-              borderColor: 'rgba(22, 24, 31, 0.12)',
-              color: '#16181f',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
-            }}
-          >
-            Export Summary
-          </Button>
         </div>
 
         <Table<Customer>
@@ -289,6 +255,7 @@ export const CustomerList = () => {
               <Empty description="No customers match your filters" />
             ),
           }}
+          scroll={{ x: 860 }}
           pagination={{
             current: data?.page,
             pageSize: data?.pageSize,
@@ -308,7 +275,7 @@ export const CustomerList = () => {
                     <img src={record.avatar} alt="" className="cust-member__avatar" />
                   ) : (
                     <span className="cust-member__avatar cust-member__avatar--fallback">
-                      {initials(record.name) || <UserOutlined />}
+                      {initials(record.name) || <UserIcon className="admin-icon" />}
                     </span>
                   )}
                   <div>
@@ -333,7 +300,7 @@ export const CustomerList = () => {
                     href={`tel:${phone}`}
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <PhoneOutlined /> {phone}
+                    {phone}
                   </a>
                 ) : (
                   '—'
@@ -344,7 +311,6 @@ export const CustomerList = () => {
               dataIndex: 'branchName',
               render: (name: string) => (
                 <span className="cust-branch">
-                  <MapPin size={14} />
                   {shortBranch(name)}
                 </span>
               ),
@@ -364,29 +330,26 @@ export const CustomerList = () => {
             {
               title: '',
               key: 'view',
-              width: 100,
+              width: 72,
+              align: 'right',
               render: (_, record) => (
-                <div style={{ display: 'flex', gap: '0.2rem', justifyContent: 'flex-end' }}>
-                  <Button
-                    type="text"
-                    icon={<FileExcelOutlined style={{ color: '#ff5000' }} />}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openDetailedExport(record);
-                    }}
-                    title="Export Excel Report"
-                    aria-label={`Export Excel Report for ${record.name}`}
-                  />
-                  <Button
-                    type="text"
-                    icon={<EyeOutlined />}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedId(record.id);
-                    }}
-                    aria-label={`View ${record.name}`}
-                  />
-                </div>
+                <RowMenu
+                  name={record.name}
+                  items={[
+                    {
+                      key: 'view',
+                      icon: <EyeIcon size={16} />,
+                      label: 'View profile',
+                      onClick: () => setSelectedId(record.id),
+                    },
+                    {
+                      key: 'report',
+                      icon: <FileSpreadsheetIcon size={16} />,
+                      label: 'Download report',
+                      onClick: () => openDetailedExport(record),
+                    },
+                  ]}
+                />
               ),
             },
           ]}
@@ -397,12 +360,12 @@ export const CustomerList = () => {
         title={
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', paddingRight: '1rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-              <UserOutlined style={{ color: '#ff5000' }} />
+              <UserIcon className="admin-icon" style={{ color: '#ff5000' }} />
               <span style={{ fontWeight: 700, fontSize: '1.05rem' }}>Member Profile</span>
             </div>
             {customerDetails && (
               <Button
-                icon={<FileExcelOutlined style={{ color: '#ff5000' }} />}
+                icon={<FileSpreadsheetIcon className="admin-icon" />}
                 onClick={() => {
                   const found = (allCustomers ?? []).find((c) => c.id === customerDetails.id) || {
                     id: customerDetails.id,
@@ -466,7 +429,7 @@ export const CustomerList = () => {
                 />
               ) : (
                 <span className="cust-detail__avatar cust-detail__avatar--fallback">
-                  {initials(customerDetails.name) || <UserOutlined />}
+                  {initials(customerDetails.name) || <UserIcon className="admin-icon" />}
                 </span>
               )}
               <div className="cust-detail__hero-info">
@@ -474,11 +437,11 @@ export const CustomerList = () => {
                 <div className="cust-detail__hero-tags">
                   <StatusBadge status={customerDetails.status || 'active'} />
                   {customerDetails.membership_type && (
-                    <Tag color="orange" style={{ borderRadius: 8, fontWeight: 600 }}>
+                    <Tag color="orange" >
                       {customerDetails.membership_type.trim()}
                     </Tag>
                   )}
-                  <Tag style={{ borderRadius: 8, fontWeight: 600 }}>ID #{customerDetails.id}</Tag>
+                  <Tag >ID #{customerDetails.id}</Tag>
                 </div>
               </div>
             </div>
@@ -687,7 +650,7 @@ export const CustomerList = () => {
                       <Dumbbell size={18} />
                       <span>PT Session Packages</span>
                     </div>
-                    <Tag color="orange" style={{ borderRadius: 8, fontWeight: 600 }}>
+                    <Tag color="orange" >
                       {(customerDetails.session_plans?.length || 1)}{' '}
                       {(customerDetails.session_plans?.length || 1) === 1
                         ? 'Active Package'
@@ -798,7 +761,7 @@ export const CustomerList = () => {
                   <UserCheck size={18} />
                   <span>Attendance History</span>
                 </div>
-                <Tag style={{ borderRadius: 8, fontWeight: 600 }}>
+                <Tag >
                   {customerDetails.attendance_history?.length || 0} Sessions
                 </Tag>
               </div>
@@ -879,7 +842,7 @@ export const CustomerList = () => {
               color: '#ff5000',
               fontWeight: 700,
             }}>
-              <FileExcelOutlined style={{ fontSize: 22 }} />
+              <FileSpreadsheetIcon className="admin-icon" style={{ fontSize: 22 }} />
             </div>
             <div>
               <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#16181f' }}>
@@ -908,7 +871,7 @@ export const CustomerList = () => {
                 <img src={exportCustomer.avatar} alt="" style={{ width: 38, height: 38, borderRadius: '50%', objectFit: 'cover' }} />
               ) : (
                 <div style={{ width: 38, height: 38, borderRadius: '50%', background: '#fff0e8', color: '#ff5000', display: 'grid', placeItems: 'center', fontWeight: 700 }}>
-                  {initials(exportCustomer.name) || <UserOutlined />}
+                  {initials(exportCustomer.name) || <UserIcon className="admin-icon" />}
                 </div>
               )}
               <div>

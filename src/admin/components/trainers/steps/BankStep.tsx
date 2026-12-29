@@ -1,4 +1,4 @@
-import { CheckCircleOutlined, LoadingOutlined } from '@ant-design/icons';
+import { CheckCircle2Icon, Loader2Icon } from 'lucide-react';
 import { Form, Input, Tag } from 'antd';
 import type { FormInstance } from 'antd';
 import { useEffect, useRef, useState } from 'react';
@@ -81,12 +81,12 @@ export const BankStep = ({ form }: BankStepProps) => {
         <div className="emp-section-card__head">
           <FieldLabel label="Bank account details" tier="before_payroll" />
           {ifscLoading && (
-            <Tag icon={<LoadingOutlined />} color="processing">
+            <Tag icon={<Loader2Icon className="admin-icon admin-icon--spin" />} color="processing">
               Looking up IFSC...
             </Tag>
           )}
           {!ifscLoading && ifscSource && (
-            <Tag icon={<CheckCircleOutlined />} color="success">
+            <Tag icon={<CheckCircle2Icon className="admin-icon" />} color="success">
               {ifscSource === 'razorpay' ? 'Verified via IFSC' : 'Bank detected'}
             </Tag>
           )}

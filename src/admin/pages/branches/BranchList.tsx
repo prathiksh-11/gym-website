@@ -1,13 +1,4 @@
 import {
-  ClockCircleOutlined,
-  EditOutlined,
-  MailOutlined,
-  PhoneOutlined,
-  QrcodeOutlined,
-  SearchOutlined,
-  UserOutlined,
-} from '@ant-design/icons';
-import {
   Avatar,
   Button,
   Drawer,
@@ -23,9 +14,19 @@ import {
 } from 'antd';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
-import { Building2, MapPin } from 'lucide-react';
+import {
+  Building2,
+  MapPin,
+  ClockIcon,
+  MailIcon,
+  PencilIcon,
+  PhoneIcon,
+  QrCodeIcon,
+  SearchIcon,
+  UserIcon,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { StatusBadge, PageSkeleton } from '@/components/common';
+import { PageHeader, StatusBadge, PageSkeleton } from '@/components/common';
 import {
   useBranchDetails,
   useBranchMutations,
@@ -188,42 +189,23 @@ export const BranchList = () => {
 
   return (
     <div className="brch">
-      <header className="brch__hero">
-        <div>
-          <p className="brch__kicker">Locations</p>
-          <h1>Branches</h1>
-          <p className="brch__sub">{roleHint}</p>
-        </div>
-        <div className="brch__hero-meta">
-          <Building2 size={18} />
-          <div>
-            <strong>{stats.total}</strong>
-            <span>clubs loaded</span>
-          </div>
-        </div>
-      </header>
-
-      <section className="brch__stats" aria-label="Branch stats">
-        <article className="brch-stat">
-          <span>Total branches</span>
-          <strong>{loadingAll ? '—' : stats.total}</strong>
-        </article>
-        <article className="brch-stat">
-          <span>Active</span>
-          <strong>{loadingAll ? '—' : stats.active}</strong>
-        </article>
-        <article className="brch-stat">
-          <span>Total people</span>
-          <strong>{loadingAll ? '—' : stats.members}</strong>
-        </article>
-      </section>
+      <PageHeader
+        title="Branches"
+        subtitle={roleHint}
+        statsLoading={loadingAll}
+        stats={[
+          { label: 'Total branches', value: stats.total },
+          { label: 'Active', value: stats.active, tone: 'green' },
+          { label: 'Total people', value: stats.members, tone: 'blue' },
+        ]}
+      />
 
       <section className="brch__panel">
         <div className="brch__toolbar">
           <Input
             allowClear
             size="large"
-            prefix={<SearchOutlined />}
+            prefix={<SearchIcon className="admin-icon" />}
             placeholder="Search name, address, manager, phone…"
             value={params.search}
             onChange={(e) => setSearch(e.target.value)}
@@ -284,7 +266,7 @@ export const BranchList = () => {
                     <div className="brch-card__meta">
                       {(branch.openingTime || branch.closingTime) && (
                         <span>
-                          <ClockCircleOutlined />
+                          <ClockIcon className="admin-icon" />
                           {formatBranchHours(
                             branch.openingTime,
                             branch.closingTime,
@@ -295,7 +277,7 @@ export const BranchList = () => {
 
                     <div className="brch-card__foot">
                       <span>
-                        <UserOutlined />
+                        <UserIcon className="admin-icon" />
                         {branch.managerName}
                       </span>
                     </div>
@@ -306,7 +288,7 @@ export const BranchList = () => {
                   {branch.status === 'active' && (
                     <Button
                       type="text"
-                      icon={<QrcodeOutlined />}
+                      icon={<QrCodeIcon className="admin-icon" />}
                       onClick={() => setQrBranch(branch)}
                       className="brch-card__btn-edit"
                     >
@@ -315,7 +297,7 @@ export const BranchList = () => {
                   )}
                   <Button
                     type="text"
-                    icon={<EditOutlined />}
+                    icon={<PencilIcon className="admin-icon" />}
                     onClick={() => openEdit(branch)}
                     className="brch-card__btn-edit"
                   >
@@ -365,7 +347,7 @@ export const BranchList = () => {
           selectedListItem || details ? (
             <Button
               type="primary"
-              icon={<EditOutlined />}
+              icon={<PencilIcon className="admin-icon" />}
               onClick={() => openEdit(details ?? selectedListItem!)}
             >
               Edit
@@ -412,7 +394,7 @@ export const BranchList = () => {
                     <dd>
                       {branch.phone ? (
                         <a href={`tel:${branch.phone}`}>
-                          <PhoneOutlined /> {branch.phone}
+                          <PhoneIcon className="admin-icon" /> {branch.phone}
                         </a>
                       ) : (
                         '—'
@@ -424,7 +406,7 @@ export const BranchList = () => {
                     <dd>
                       {branch.email ? (
                         <a href={`mailto:${branch.email}`}>
-                          <MailOutlined /> {branch.email}
+                          <MailIcon className="admin-icon" /> {branch.email}
                         </a>
                       ) : (
                         '—'

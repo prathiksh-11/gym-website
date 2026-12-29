@@ -1,10 +1,4 @@
 import {
-  DeleteOutlined,
-  EditOutlined,
-  PlusOutlined,
-  SearchOutlined,
-} from '@ant-design/icons';
-import {
   Button,
   Checkbox,
   Drawer,
@@ -14,9 +8,18 @@ import {
   InputNumber,
   Select,
 } from 'antd';
-import { Dumbbell, Layers, Percent, Tag } from 'lucide-react';
+import {
+  Dumbbell,
+  Layers,
+  Percent,
+  Tag,
+  PencilIcon,
+  PlusIcon,
+  SearchIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { StatusBadge, PageSkeleton, confirmDelete } from '@/components/common';
+import { PageHeader, StatusBadge, PageSkeleton, confirmDelete } from '@/components/common';
 import { useBranches } from '@/hooks/useBranches';
 import {
   useSessionMutations,
@@ -196,47 +199,28 @@ export const SessionList = () => {
 
   return (
     <div className="sess">
-      <header className="sess__hero">
-        <div>
-          <p className="sess__kicker">Training</p>
-          <h1>PT Packages</h1>
-          <p className="sess__sub">{roleHint}</p>
-        </div>
-        <div className="sess__hero-actions">
-          <div className="sess__hero-meta">
-            <Dumbbell size={18} />
-            <div>
-              <strong>{stats.total}</strong>
-              <span>packages</span>
-            </div>
-          </div>
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+      <PageHeader
+        title="PT Packages"
+        subtitle={roleHint}
+        statsLoading={loadingAll}
+        stats={[
+          { label: 'Total packages', value: stats.total },
+          { label: 'Active', value: stats.active, tone: 'green' },
+          { label: 'Installment plans', value: stats.partial, tone: 'blue' },
+        ]}
+        extra={
+          <Button type="primary" icon={<PlusIcon className="admin-icon" />} onClick={openCreate}>
             Add session
           </Button>
-        </div>
-      </header>
-
-      <section className="sess__stats" aria-label="Session package stats">
-        <article className="sess-stat">
-          <span>Total packages</span>
-          <strong>{loadingAll ? '—' : stats.total}</strong>
-        </article>
-        <article className="sess-stat">
-          <span>Active</span>
-          <strong>{loadingAll ? '—' : stats.active}</strong>
-        </article>
-        <article className="sess-stat">
-          <span>Installment plans</span>
-          <strong>{loadingAll ? '—' : stats.partial}</strong>
-        </article>
-      </section>
+        }
+      />
 
       <section className="sess__panel">
         <div className="sess__toolbar">
           <Input
             allowClear
             size="large"
-            prefix={<SearchOutlined />}
+            prefix={<SearchIcon className="admin-icon" />}
             placeholder="Search package, features, branch…"
             value={params.search}
             onChange={(e) => setSearch(e.target.value)}
@@ -390,7 +374,7 @@ export const SessionList = () => {
                     <div className="sess-card__actions">
                       <Button
                         type="text"
-                        icon={<EditOutlined />}
+                        icon={<PencilIcon className="admin-icon" />}
                         onClick={() => openEdit(session)}
                         className="sess-card__btn-edit"
                       >
@@ -399,7 +383,7 @@ export const SessionList = () => {
                       <Button
                         type="text"
                         danger
-                        icon={<DeleteOutlined />}
+                        icon={<Trash2Icon className="admin-icon" />}
                         onClick={() =>
                           confirmDelete({
                             title: 'Delete session package?',

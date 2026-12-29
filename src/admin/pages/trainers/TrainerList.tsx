@@ -1,35 +1,36 @@
 import dayjs from 'dayjs';
 import {
-  DownloadOutlined,
-  EditOutlined,
-  EyeOutlined,
-  FileExcelOutlined,
-  LogoutOutlined,
-  PhoneOutlined,
-  PlusOutlined,
-  SearchOutlined,
-  UserOutlined,
-} from '@ant-design/icons';
-import {
+  App,
   Button,
   DatePicker,
   Drawer,
   Empty,
   Input,
   Modal,
-  Popconfirm,
+  Popover,
   Segmented,
   Select,
   Skeleton,
-  Switch,
   Table,
   Tag,
   Tooltip,
-  message,
 } from 'antd';
-import { BarChart3, Dumbbell, MapPin } from 'lucide-react';
+import {
+  BarChart3,
+  Download,
+  Eye,
+  FileSpreadsheet,
+  LogOut,
+  Pencil,
+  Plus,
+  Search,
+  User,
+  UserCheck,
+  UserX,
+} from 'lucide-react';
+import type { MenuProps } from 'antd';
 import { useMemo, useState } from 'react';
-import { StatusBadge, PageSkeleton } from '@/components/common';
+import { PageHeader, PageSkeleton, RowMenu, StatusBadge } from '@/components/common';
 import { EmployeeAttendanceLeaveTab } from '@/components/trainers/EmployeeAttendanceLeaveTab';
 import { EmployeeFormStepper } from '@/components/trainers/EmployeeFormStepper';
 import { EmployeeOnboardingSummary } from '@/components/trainers/EmployeeOnboardingSummary';
@@ -102,13 +103,71 @@ const TrainerAvatar = ({
 
   return (
     <span className={`${imgClassName} ${fallbackClassName}`}>
-      {initials(trainer.name) || <UserOutlined />}
+      {initials(trainer.name) || <User size={18} />}
     </span>
+  );
+};
+
+/** The first branch; the others open on hover or click. */
+const StaffBranches = ({ names }: { names: string[] }) => {
+  if (!names.length) return <span className="staff-muted">Unassigned</span>;
+  const [first, ...rest] = names;
+  return (
+    <span className="staff-branch">
+      {first}
+      {rest.length > 0 && (
+        <Popover
+          trigger={['hover', 'click']}
+          title={`${names.length} branches`}
+          content={
+            <ul className="staff-branch__list">
+              {names.map((name) => (
+                <li key={name}>{name}</li>
+              ))}
+            </ul>
+          }
+        >
+          <button
+            type="button"
+            onClick={(e) => e.stopPropagation()}
+            aria-label={`See all ${names.length} branches`}
+          >
+            +{rest.length}
+          </button>
+        </Popover>
+      )}
+    </span>
+  );
+};
+
+const StaffStatus = ({ trainer }: { trainer: Trainer }) => {
+  const [tone, label] =
+    trainer.status === 'inactive'
+      ? ['off', 'Disabled']
+      : trainer.employmentStatus === 'on_notice'
+        ? ['notice', 'On notice']
+        : ['on', 'Active'];
+  return (
+    <div className="staff-status">
+      <span className={`staff-status__state is-${tone}`}>{label}</span>
+      {trainer.payrollReady === false && (
+        <Tooltip
+          title={
+            trainer.missingPayrollFields?.length
+              ? `Missing for payroll: ${trainer.missingPayrollFields.join(', ')}`
+              : 'Missing required payroll details'
+          }
+        >
+          <small>Profile incomplete</small>
+        </Tooltip>
+      )}
+    </div>
   );
 };
 
 export const TrainerList = () => {
   const user = useAuthStore((s) => s.user);
+  const { message, modal } = App.useApp();
   const { params, setSearch, setBranchId, setTrainerType, setPage } = useTableParams({
     pageSize: 12,
   });
@@ -277,10 +336,7 @@ export const TrainerList = () => {
     [allTrainers, selectedId],
   );
 
-  const roleHint =
-    user?.role === 'Super Admin'
-      ? 'Trainers & staff across all branches'
-      : 'Employees for your assigned branches';
+  const summary = `${stats.total} ${stats.total === 1 ? 'person' : 'people'} across ${stats.branches} ${stats.branches === 1 ? 'branch' : 'branches'}`;
 
   const resolveRecordBranchIds = (record: Trainer): string[] => {
     if (record.branchIds && record.branchIds.length > 0) {
@@ -349,114 +405,139 @@ export const TrainerList = () => {
     setStepperOpen(false);
   };
 
+  const confirmStatus = (record: Trainer) => {
+    const disabled = record.status === 'inactive';
+    modal.confirm({
+      title: `${disabled ? 'Enable' : 'Disable'} ${record.name}?`,
+      content: disabled
+        ? 'They will be able to sign in again.'
+        : 'They will be signed out and unable to sign in.',
+      okText: disabled ? 'Enable' : 'Disable',
+      okButtonProps: { danger: !disabled },
+      centered: true,
+      // A failure is already shown by the mutation.
+      onOk: () =>
+        setStatus
+          .mutateAsync({ id: record.id, status: disabled ? 'active' : 'inactive' })
+          .catch(() => undefined),
+    });
+  };
+
+  const rowMenu = (record: Trainer): MenuProps['items'] => {
+    const disabled = record.status === 'inactive';
+    return [
+      {
+        key: 'view',
+        icon: <Eye size={16} />,
+        label: 'View details',
+        onClick: () => openAnalyticsDrawer(record.id),
+      },
+      {
+        key: 'report',
+        icon: <FileSpreadsheet size={16} />,
+        label: 'Download report',
+        onClick: () => openDetailedExport(record),
+      },
+      // Nobody can end or disable their own account.
+      ...(record.id === String(user?.id)
+        ? []
+        : [
+            { type: 'divider' as const },
+            {
+              key: 'exit',
+              icon: <LogOut size={16} />,
+              label: 'Start exit',
+              onClick: () => openInitiateExit(record),
+            },
+            {
+              key: 'status',
+              icon: disabled ? <UserCheck size={16} /> : <UserX size={16} />,
+              label: disabled ? 'Enable login' : 'Disable login',
+              danger: !disabled,
+              onClick: () => confirmStatus(record),
+            },
+          ]),
+    ];
+  };
+
   const allTrainerCount = Array.isArray(allTrainers) ? allTrainers.length : 0;
   if (loadingAll && allTrainerCount === 0) {
     return <PageSkeleton variant="list" />;
   }
 
   return (
-    <div className="emp">
-      <header className="emp__hero">
-        <div>
-          <p className="emp__kicker">Staff</p>
-          <h1>Trainers</h1>
-          <p className="emp__sub">{roleHint}</p>
-        </div>
-        <div className="emp__hero-actions">
-          <div className="emp__hero-meta">
-            <Dumbbell size={18} />
-            <div>
-              <strong>{stats.total}</strong>
-              <span>trainers</span>
-            </div>
-          </div>
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-            Add Employee
-          </Button>
-        </div>
-      </header>
+    <div className="staff">
+      <PageHeader
+        title="Employees"
+        subtitle={isLoading ? 'Loading…' : summary}
+        extra={
+          <>
+            <Button size="large" icon={<Download size={17} />} onClick={openSummaryExport}>
+              Export summary
+            </Button>
+            <Button size="large" type="primary" icon={<Plus size={18} />} onClick={openCreate}>
+              Add employee
+            </Button>
+          </>
+        }
+      />
 
-      <section className="emp__stats" aria-label="Trainer stats">
-        <article className="emp-stat">
-          <span>Total staff</span>
-          <strong>{isLoading ? '—' : stats.total}</strong>
-        </article>
-        <article className="emp-stat">
-          <span>Branches covered</span>
-          <strong>{isLoading ? '—' : stats.branches}</strong>
-        </article>
-      </section>
-
-      <section className="emp__panel">
-        <div className="emp__toolbar" style={{ flexWrap: 'wrap', gap: '0.75rem' }}>
+      <section className="staff__panel">
+        <div className="staff__toolbar">
           <Input
             allowClear
             size="large"
-            prefix={<SearchOutlined />}
-            placeholder="Search trainer, mobile, specialization…"
+            variant="filled"
+            prefix={<Search size={17} />}
+            placeholder="Search name, mobile or specialization"
+            aria-label="Search employees"
             value={params.search}
             onChange={(e) => setSearch(e.target.value)}
-            className="emp__search"
-            style={{ minWidth: 240 }}
+            className="staff__search"
           />
           <Select
             allowClear
             showSearch
             optionFilterProp="label"
             size="large"
-            placeholder="Branch"
-            className="emp__filter"
-            value={params.branchId}
+            variant="filled"
+            placeholder="All branches"
+            aria-label="Branch"
+            className="staff__filter"
+            value={params.branchId || undefined}
             onChange={setBranchId}
-            options={[
-              { value: '', label: 'All Branches' },
-              ...(branchesData?.data.map((b) => ({
-                value: b.id,
-                label: shortBranch(b.name),
-              })) || []),
-            ]}
-            style={{ width: 170 }}
+            options={branchesData?.data.map((b) => ({
+              value: b.id,
+              label: shortBranch(b.name),
+            }))}
           />
           <Select
             allowClear
             showSearch
             optionFilterProp="label"
             size="large"
-            placeholder="Type"
-            className="emp__filter"
+            variant="filled"
+            placeholder="All roles"
+            aria-label="Role"
+            className="staff__filter"
             value={params.trainerType}
             onChange={setTrainerType}
             options={TRAINER_TYPE_OPTIONS}
-            style={{ width: 200 }}
           />
-          <Button
-            size="large"
-            icon={<FileExcelOutlined style={{ color: '#ff5000' }} />}
-            onClick={openSummaryExport}
-            style={{
-              borderRadius: 10,
-              fontWeight: 600,
-              borderColor: 'rgba(22, 24, 31, 0.12)',
-              color: '#16181f',
-              background: '#ffffff',
-              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
-            }}
-          >
-            Export Summary
-          </Button>
         </div>
 
         <Table<Trainer>
           rowKey="id"
           loading={isLoading}
           dataSource={data?.data}
-          className="emp__table"
+          className="staff__table"
+          scroll={{ x: 900 }}
           onRow={(record) => ({
             onClick: () => openAnalyticsDrawer(record.id),
-            style: { cursor: 'pointer' },
           })}
+          rowClassName={(record) => (record.status === 'inactive' ? 'is-disabled' : '')}
           locale={{
-            emptyText: <Empty description="No trainers match your filters" />,
+            emptyText: <Empty description="No employees match your filters" />,
           }}
           pagination={{
             current: data?.page,
@@ -464,165 +545,100 @@ export const TrainerList = () => {
             total: data?.total,
             showSizeChanger: true,
             pageSizeOptions: PAGE_SIZE_OPTIONS.map(String),
-            showTotal: (total) => `${total} trainers`,
+            showTotal: (total, [from, to]) => `${from}–${to} of ${total}`,
             onChange: setPage,
           }}
           columns={[
             {
-              title: 'Trainer',
+              title: 'Name',
               dataIndex: 'name',
+              width: 290,
               render: (_, record) => (
-                <div className="emp-member">
+                <div className="staff-person">
                   <TrainerAvatar
                     trainer={record}
-                    imgClassName="emp-member__avatar"
-                    fallbackClassName="emp-member__avatar--fallback"
+                    imgClassName="staff-person__avatar"
+                    fallbackClassName="staff-person__avatar--fallback"
                   />
                   <div>
                     <strong>{record.name}</strong>
-                    <small>
-                      {record.employeeCode ? `${record.employeeCode} · ` : ''}
-                      {trainerTypeLabel(resolveTrainerType(record))}
-                      {record.gender ? ` · ${record.gender}` : ''}
-                    </small>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
-                      {record.status === 'inactive' && <Tag color="error">Disabled</Tag>}
-                      {record.employmentStatus === 'on_notice' && (
-                        <Tag color="warning">On notice</Tag>
-                      )}
-                      {record.payrollReady === false && (
-                        <Tooltip
-                          title={
-                            record.missingPayrollFields?.length
-                              ? `Missing for payroll: ${record.missingPayrollFields.join(', ')}`
-                              : 'Missing required payroll details'
-                          }
-                        >
-                          <Tag color="gold">Profile incomplete</Tag>
-                        </Tooltip>
-                      )}
-                    </div>
+                    {(record.employeeCode || record.gender) && (
+                      <small>
+                        {[record.employeeCode, record.gender].filter(Boolean).join(' · ')}
+                      </small>
+                    )}
                   </div>
                 </div>
               ),
             },
             {
-              title: 'Type',
+              title: 'Role',
               dataIndex: 'trainerType',
-              width: 150,
+              width: 190,
               render: (_, record) => {
-                const type = resolveTrainerType(record);
+                const role = trainerTypeLabel(resolveTrainerType(record));
+                const skill = record.specialization?.trim();
                 return (
-                  <Tag
-                    color={trainerTypeTagColor(type)}
-                    style={{ borderRadius: 8, fontWeight: 600 }}
-                  >
-                    {trainerTypeLabel(type)}
-                  </Tag>
+                  <div className="staff-role">
+                    <span>{role}</span>
+                    {skill && skill.toLowerCase() !== role.toLowerCase() && (
+                      <small title={skill}>{skill}</small>
+                    )}
+                  </div>
                 );
               },
             },
             {
               title: 'Mobile',
               dataIndex: 'phone',
+              width: 140,
               render: (phone: string) =>
                 phone ? (
                   <a
-                    className="emp-phone"
+                    className="staff-phone"
                     href={`tel:${phone}`}
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <PhoneOutlined /> {phone}
+                    {phone}
                   </a>
                 ) : (
                   '—'
                 ),
             },
             {
-              title: 'Branches',
+              title: 'Branch',
               dataIndex: 'branchNames',
+              width: 200,
               render: (names: string[], record) => (
-                <span className="emp-branch">
-                  <MapPin size={14} />
-                  {(names?.length ? names : [record.branchName])
+                <StaffBranches
+                  names={(names?.length ? names : [record.branchName])
                     .filter(Boolean)
-                    .map(shortBranch)
-                    .join(', ') || 'Unassigned'}
-                </span>
+                    .map(shortBranch)}
+                />
               ),
             },
             {
-              title: 'Specialization',
-              dataIndex: 'specialization',
-              ellipsis: true,
-              render: (v: string) => v || '—',
+              title: 'Status',
+              dataIndex: 'status',
+              width: 170,
+              render: (_, record) => <StaffStatus trainer={record} />,
             },
             {
-              title: 'Actions',
+              title: <span className="staff__sr">Actions</span>,
               key: 'actions',
-              width: 215,
+              width: 100,
+              align: 'right',
               render: (_, record) => (
-                <div onClick={(e) => e.stopPropagation()} style={{ display: 'flex', gap: '0.2rem', alignItems: 'center' }}>
-                  <Tooltip title="Export Trainer Report">
+                <div className="staff-actions" onClick={(e) => e.stopPropagation()}>
+                  <Tooltip title="Edit">
                     <Button
                       type="text"
-                      icon={<FileExcelOutlined style={{ color: '#ff5000' }} />}
-                      onClick={() => openDetailedExport(record)}
-                      aria-label={`Export report for ${record.name}`}
-                    />
-                  </Tooltip>
-                  <Tooltip title="View Session Details & Analytics">
-                    <Button
-                      type="text"
-                      icon={<EyeOutlined style={{ color: '#ff5000' }} />}
-                      onClick={() => openAnalyticsDrawer(record.id)}
-                      aria-label={`View ${record.name}`}
-                    />
-                  </Tooltip>
-                  <Tooltip title="Edit Employee">
-                    <Button
-                      type="text"
-                      icon={<EditOutlined />}
+                      icon={<Pencil size={17} />}
                       onClick={() => openEdit(record)}
                       aria-label={`Edit ${record.name}`}
                     />
                   </Tooltip>
-                  {record.id !== String(user?.id) && (
-                    <Tooltip title="Initiate Exit">
-                      <Button
-                        type="text"
-                        danger
-                        icon={<LogoutOutlined />}
-                        onClick={() => openInitiateExit(record)}
-                        aria-label={`Initiate exit for ${record.name}`}
-                      />
-                    </Tooltip>
-                  )}
-                  {record.id !== String(user?.id) && (
-                    <Popconfirm
-                      title={record.status === 'inactive' ? 'Enable employee?' : 'Disable employee?'}
-                      description={
-                        record.status === 'inactive'
-                          ? 'They will be able to sign in again.'
-                          : 'They will be signed out and unable to sign in.'
-                      }
-                      okText={record.status === 'inactive' ? 'Enable' : 'Disable'}
-                      okButtonProps={{ danger: record.status !== 'inactive' }}
-                      onConfirm={() =>
-                        setStatus.mutateAsync({
-                          id: record.id,
-                          status: record.status === 'inactive' ? 'active' : 'inactive',
-                        })
-                      }
-                    >
-                      <Switch
-                        size="small"
-                        checked={record.status !== 'inactive'}
-                        loading={setStatus.isPending && setStatus.variables?.id === record.id}
-                        aria-label={`${record.status === 'inactive' ? 'Enable' : 'Disable'} ${record.name}`}
-                      />
-                    </Popconfirm>
-                  )}
+                  <RowMenu name={record.name} items={rowMenu(record)} />
                 </div>
               ),
             },
@@ -708,7 +724,7 @@ export const TrainerList = () => {
                   <div className="emp-detail__hero-actions">
                     <div className="emp-detail__hero-actions-left">
                       <Button
-                        icon={<EditOutlined />}
+                        icon={<Pencil size={16} />}
                         onClick={() => {
                           setSelectedId(null);
                           openEdit(trainer);
@@ -720,7 +736,7 @@ export const TrainerList = () => {
                       {trainer.id !== String(user?.id) && (
                         <Button
                           danger
-                          icon={<LogoutOutlined />}
+                          icon={<LogOut size={16} />}
                           onClick={() => openInitiateExit(trainer)}
                           className="emp-detail__action-btn"
                         >
@@ -730,7 +746,7 @@ export const TrainerList = () => {
                     </div>
                     <Button
                       type="primary"
-                      icon={<FileExcelOutlined />}
+                      icon={<FileSpreadsheet size={16} />}
                       onClick={() => openDetailedExport(trainer)}
                       className="emp-detail__export-btn"
                     >
@@ -849,7 +865,7 @@ export const TrainerList = () => {
               justifyContent: 'center',
               color: '#ff5000',
             }}>
-              <FileExcelOutlined style={{ fontSize: 20 }} />
+              <FileSpreadsheet size={20} />
             </div>
             <div>
               <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#16181f' }}>
@@ -870,7 +886,7 @@ export const TrainerList = () => {
             </Button>
             <Button
               type="primary"
-              icon={<DownloadOutlined />}
+              icon={<Download size={16} />}
               loading={exporting}
               onClick={handleExportDownload}
               style={{
@@ -912,7 +928,7 @@ export const TrainerList = () => {
                   justifyContent: 'center',
                   fontWeight: 700,
                 }}>
-                  {initials(exportTrainer.name) || <UserOutlined />}
+                  {initials(exportTrainer.name) || <User size={18} />}
                 </span>
               )}
               <div>
@@ -925,7 +941,7 @@ export const TrainerList = () => {
                   </Tag>
                   {exportTrainer.phone && (
                     <span style={{ fontSize: '0.78rem', color: '#6f7685' }}>
-                      <PhoneOutlined /> {exportTrainer.phone}
+                      {exportTrainer.phone}
                     </span>
                   )}
                 </div>

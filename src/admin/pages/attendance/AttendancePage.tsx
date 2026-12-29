@@ -1,4 +1,3 @@
-import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import {
   Alert,
   Button,
@@ -23,12 +22,16 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import dayjs, { type Dayjs } from 'dayjs';
-import { Clock3, UserCheck } from 'lucide-react';
+import {
+  RotateCwIcon,
+  SearchIcon,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   attendanceApi,
   type DailyAttendanceSession,
 } from '@/api/attendance.api';
+import { PageHeader } from '@/components/common';
 import { PAGE_SIZE_OPTIONS } from '@/constants';
 import { useBranchesAll } from '@/hooks/useBranches';
 import { useAuthStore } from '@/store/auth.store';
@@ -304,7 +307,6 @@ export const AttendancePage = () => {
         if (s && e) {
           return (
             <span className="coupon-meta" style={{ fontSize: 12.5 }}>
-              <Clock3 size={13} />
               <span>
                 {s} – {e}
               </span>
@@ -425,58 +427,34 @@ export const AttendancePage = () => {
 
   return (
     <div className="coupon">
-      <header className="coupon__hero">
-        <div>
-          <p className="coupon__kicker">Time & Attendance</p>
-          <h1>Staff Attendance</h1>
-          <p className="coupon__sub">
-            Monitor staff check-ins across branches and add missing check-out timings.
-          </p>
-        </div>
-        <div className="coupon__hero-actions">
-          <div className="coupon__hero-meta">
-            <UserCheck size={18} />
-            <div>
-              <strong>{stats.missedCount}</strong>
-              <span>Missed checkouts</span>
-            </div>
-          </div>
+      <PageHeader
+        title="Staff Attendance"
+        subtitle="Monitor staff check-ins across branches and add missing check-out timings."
+        statsLoading={isLoading}
+        stats={[
+          { label: 'Total Punches', value: stats.total },
+          { label: 'Present', value: stats.presentCount, tone: 'green' },
+          { label: 'Missed Check-outs', value: stats.missedCount, tone: 'red' },
+          { label: 'Currently Checked In', value: stats.ongoingCount, tone: 'blue' },
+        ]}
+        extra={
           <Button
             size="large"
-            icon={<ReloadOutlined />}
+            icon={<RotateCwIcon className="admin-icon" />}
             loading={isFetching}
             onClick={() => void refetch()}
           >
             Refresh
           </Button>
-        </div>
-      </header>
-
-      <section className="coupon__stats devreq-stats" aria-label="Attendance stats">
-        <article className="coupon-stat">
-          <span>Total Punches</span>
-          <strong>{stats.total}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>Present</span>
-          <strong>{stats.presentCount}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>Missed Check-outs</span>
-          <strong>{stats.missedCount}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>Currently Checked In</span>
-          <strong>{stats.ongoingCount}</strong>
-        </article>
-      </section>
+        }
+      />
 
       <section className="coupon__panel">
         <div className="coupon__toolbar" style={{ flexWrap: 'wrap', gap: 10 }}>
           <Input
             allowClear
             size="large"
-            prefix={<SearchOutlined />}
+            prefix={<SearchIcon className="admin-icon" />}
             placeholder="Search name, mobile or branch…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}

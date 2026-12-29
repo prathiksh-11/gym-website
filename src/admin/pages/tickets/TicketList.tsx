@@ -1,11 +1,4 @@
 import {
-  CheckCircleOutlined,
-  MessageOutlined,
-  PlusOutlined,
-  ReloadOutlined,
-  SearchOutlined,
-} from '@ant-design/icons';
-import {
   Button,
   Empty,
   Input,
@@ -18,14 +11,15 @@ import {
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
-  Clock3,
-  LifeBuoy,
-  Smartphone,
-  UserCheck,
+  CheckCircle2Icon,
+  MessageSquareIcon,
+  PlusIcon,
+  RotateCwIcon,
+  SearchIcon,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { BranchCell } from '@/components/common';
+import { PageHeader, BranchCell } from '@/components/common';
 import {
   PAGE_SIZE_OPTIONS,
   TICKET_CATEGORY_OPTIONS,
@@ -247,7 +241,6 @@ export const TicketList = () => {
           <div className="coupon-cell">
             <strong>{r.customerName}</strong>
             <span className="coupon-muted">
-              <Smartphone size={11} style={{ verticalAlign: '-1px' }} />{' '}
               {r.customerMobile ?? 'Mobile App'}
             </span>
           </div>
@@ -315,7 +308,6 @@ export const TicketList = () => {
       width: 170,
       render: (_, r) => (
         <span className="coupon-meta">
-          <Clock3 size={14} />
           {formatDateTime(r.updatedAt || r.createdAt)}
         </span>
       ),
@@ -330,7 +322,7 @@ export const TicketList = () => {
             type="primary"
             ghost
             size="small"
-            icon={<MessageOutlined />}
+            icon={<MessageSquareIcon className="admin-icon" />}
             onClick={() => setSelectedTicketId(r.id)}
           >
             View &amp; Reply
@@ -338,7 +330,7 @@ export const TicketList = () => {
           {r.status !== 'closed' ? (
             <Button
               size="small"
-              icon={<CheckCircleOutlined />}
+              icon={<CheckCircle2Icon className="admin-icon" />}
               onClick={() => setClosingTicket(r)}
             >
               Close
@@ -351,78 +343,46 @@ export const TicketList = () => {
 
   return (
     <div className="coupon">
-      <header className="coupon__hero ticket-hero">
-        <div>
-          <p className="coupon__kicker">Support &amp; Escalations</p>
-          <h1>Tickets &amp; Complaints</h1>
-          <p className="coupon__sub">
-            Client complaints raised from the mobile app. Reply, assign branch
-            staff, and resolve or close tickets.
-          </p>
-        </div>
-        <div className="coupon__hero-actions">
-          <div className="coupon__hero-meta">
-            <LifeBuoy size={18} />
-            <div>
-              <strong>{counts.open + counts.inProgress}</strong>
-              <span>Active issues</span>
-            </div>
-          </div>
-          <div className="coupon__hero-meta">
-            <UserCheck size={18} />
-            <div>
-              <strong>{counts.unassigned}</strong>
-              <span>Unassigned</span>
-            </div>
-          </div>
-          <Button
-            type="primary"
-            size="large"
-            icon={<PlusOutlined />}
-            onClick={() => setCreateOpen(true)}
-          >
-            Log Ticket
-          </Button>
-          <Button
-            size="large"
-            icon={<ReloadOutlined />}
-            loading={isFetching}
-            onClick={() => void refetch()}
-          >
-            Refresh
-          </Button>
-        </div>
-      </header>
-
-      <section className="coupon__stats" aria-label="Ticket stats">
-        <article className="coupon-stat">
-          <span>Total Tickets</span>
-          <strong>{counts.total}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>Open</span>
-          <strong>{counts.open}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>In Progress</span>
-          <strong>{counts.inProgress}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>Waiting on Client</span>
-          <strong>{counts.waiting}</strong>
-        </article>
-        <article className="coupon-stat">
-          <span>Resolved / Closed</span>
-          <strong>{counts.closedOrResolved}</strong>
-        </article>
-      </section>
+      <PageHeader
+        title="Tickets &amp; Complaints"
+        subtitle="Client complaints raised from the mobile app. Reply, assign branch staff, and resolve or close tickets."
+        statsLoading={isLoading}
+        stats={[
+          { label: 'Total Tickets', value: counts.total },
+          { label: 'Open', value: counts.open, tone: 'orange' },
+          { label: 'In Progress', value: counts.inProgress, tone: 'blue' },
+          { label: 'Waiting on Client', value: counts.waiting },
+          { label: 'Unassigned', value: counts.unassigned, tone: 'red' },
+          { label: 'Resolved / Closed', value: counts.closedOrResolved, tone: 'green' },
+        ]}
+        extra={
+          <>
+            <Button
+              type="primary"
+              size="large"
+              icon={<PlusIcon className="admin-icon" />}
+              onClick={() => setCreateOpen(true)}
+            >
+              Log Ticket
+            </Button>
+            <Button
+              size="large"
+              icon={<RotateCwIcon className="admin-icon" />}
+              loading={isFetching}
+              onClick={() => void refetch()}
+            >
+              Refresh
+            </Button>
+          </>
+        }
+      />
 
       <section className="coupon__panel">
         <div className="coupon__toolbar">
           <Input
             allowClear
             size="large"
-            prefix={<SearchOutlined />}
+            prefix={<SearchIcon className="admin-icon" />}
             placeholder="Search ticket #, client name, mobile, or issue…"
             value={search}
             onChange={(e) => {

@@ -1,4 +1,3 @@
-import { SearchOutlined, UserOutlined } from '@ant-design/icons';
 import { Empty, Input, Progress, Select, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
@@ -10,6 +9,8 @@ import {
   Phone,
   PlayCircle,
   ShieldCheck,
+  SearchIcon,
+  UserIcon,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
@@ -226,7 +227,7 @@ export const EmployeePerformanceAnalytics = ({
             <img src={c.image} alt={c.customerName} className="emp-detail__chart-avatar" />
           ) : (
             <span className="emp-detail__chart-avatar emp-detail__chart-avatar--fallback">
-              {initials(c.customerName) || <UserOutlined />}
+              {initials(c.customerName) || <UserIcon className="admin-icon" />}
             </span>
           )}
           <div className="emp-perf-client-cell__copy">
@@ -533,7 +534,7 @@ export const EmployeePerformanceAnalytics = ({
                       <img src={s.customerImage} alt={s.customerName} className="emp-detail__chart-avatar" />
                     ) : (
                       <span className="emp-detail__chart-avatar emp-detail__chart-avatar--fallback">
-                        {initials(s.customerName) || <UserOutlined />}
+                        {initials(s.customerName) || <UserIcon className="admin-icon" />}
                       </span>
                     )}
                     <div className="emp-detail__session-copy">
@@ -591,7 +592,7 @@ export const EmployeePerformanceAnalytics = ({
                       <img src={b.customerImage} alt={b.customerName} className="emp-detail__chart-avatar" />
                     ) : (
                       <span className="emp-detail__chart-avatar emp-detail__chart-avatar--fallback">
-                        {initials(b.customerName) || <UserOutlined />}
+                        {initials(b.customerName) || <UserIcon className="admin-icon" />}
                       </span>
                     )}
                     <div className="emp-detail__session-copy">
@@ -645,7 +646,7 @@ export const EmployeePerformanceAnalytics = ({
               <Input
                 allowClear
                 size="middle"
-                prefix={<SearchOutlined />}
+                prefix={<SearchIcon className="admin-icon" />}
                 placeholder="Search client or mobile…"
                 value={clientSearch}
                 onChange={(e) => setClientSearch(e.target.value)}
