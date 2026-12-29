@@ -23,6 +23,7 @@ import {
   UserCog,
   UserPlus,
   Users,
+  UsersRound,
 } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -152,6 +153,12 @@ const MENU_SECTIONS: NavSection[] = [
         label: 'PT Sessions',
         permission: 'sessions',
         icon: <Dumbbell {...iconProps} />,
+      },
+      {
+        key: '/group-classes',
+        label: 'Group Classes',
+        permission: 'group-classes',
+        icon: <UsersRound {...iconProps} />,
       },
       {
         key: '/events',

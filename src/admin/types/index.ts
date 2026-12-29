@@ -345,7 +345,7 @@ export interface UserActivitySession {
   status: ActivitySessionStatus;
 }
 
-export interface UserActivityListParams extends PaginatedRequest {}
+export interface UserActivityListParams extends PaginatedRequest { }
 
 export interface UserActivityListResult {
   items: UserActivitySession[];
@@ -658,6 +658,37 @@ export interface GymEvent {
   gstType?: string;
   gstPercentage?: number;
   location?: string;
+}
+
+export type GroupClassStatus = 'active' | 'paused';
+
+export type GroupClassBookingStatus = 'booked' | 'attended' | 'cancelled';
+
+export interface GroupClass {
+  id: string;
+  title: string;
+  category: string;
+  description?: string;
+  branchId: string;
+  branchName: string;
+  daysOfWeek: WeekDay[];
+  startTime: string;
+  endTime: string;
+  status: GroupClassStatus;
+  bookingsByDate?: Record<string, number>;
+}
+
+export interface GroupClassBooking {
+  id: string;
+  classId: string;
+  classDate: string;
+  customerId: string;
+  name: string;
+  mobile?: string;
+  image?: string;
+  branchName?: string;
+  bookedAt: string;
+  status: GroupClassBookingStatus;
 }
 
 export interface DashboardSummary {
@@ -994,10 +1025,10 @@ export interface GymReport {
   branches: ReportBranch[];
   staff?: ReportStaffCounts;
   totals: ReportBranchSummary &
-    ReportBranchHighlights & {
-      branchCount: number;
-      trainerCount: number;
-    };
+  ReportBranchHighlights & {
+    branchCount: number;
+    trainerCount: number;
+  };
 }
 
 export interface ApiError {
@@ -1057,16 +1088,16 @@ export interface TicketActivityLog {
   actorName: string;
   actorRole?: string;
   action:
-    | 'created'
-    | 'assigned'
-    | 'reassigned'
-    | 'status_changed'
-    | 'priority_changed'
-    | 'replied'
-    | 'internal_note'
-    | 'resolved'
-    | 'closed'
-    | 'reopened';
+  | 'created'
+  | 'assigned'
+  | 'reassigned'
+  | 'status_changed'
+  | 'priority_changed'
+  | 'replied'
+  | 'internal_note'
+  | 'resolved'
+  | 'closed'
+  | 'reopened';
   note?: string;
   createdAt: string;
 }
