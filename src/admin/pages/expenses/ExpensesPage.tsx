@@ -22,7 +22,6 @@ import {
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
-import { ReceiptIndianRupee } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { PageSkeleton } from '@/components/common';
 import { PAGE_SIZE_OPTIONS } from '@/constants';
@@ -311,25 +310,25 @@ export const ExpensesPage = () => {
 
   return (
     <div className="emp">
-      <header className="emp__hero">
+      <header
+        className="emp__hero"
+        style={{ padding: '1rem 1.35rem', alignItems: 'center', borderRadius: 16 }}
+      >
         <div>
-          <p className="emp__kicker">Payroll &amp; Reimbursements</p>
-          <h1>Employee Expenses</h1>
-          <p className="emp__sub">
+          <p className="emp__kicker" style={{ marginBottom: 2 }}>
+            Payroll &amp; Reimbursements
+          </p>
+          <h1 style={{ fontSize: '1.45rem' }}>Employee Expenses</h1>
+          <p className="emp__sub" style={{ marginTop: 2, fontSize: '0.84rem' }}>
             Review and approve staff expense claims. Approved claims are automatically added to Monthly Salary &amp; Payout.
           </p>
         </div>
-        <div className="emp__hero-actions">
-          <div className="emp__hero-meta">
-            <ReceiptIndianRupee size={18} style={{ color: '#ff5000' }} />
-            <div>
-              <strong>{formatCurrency(summary?.approvedAmount ?? 0)}</strong>
-              <span>approved</span>
-            </div>
-          </div>
+        <div
+          className="emp__hero-actions"
+          style={{ flexWrap: 'nowrap', flexShrink: 0 }}
+        >
           <Button
             type="primary"
-            size="large"
             icon={<PlusOutlined />}
             onClick={() => {
               form.setFieldsValue({
@@ -344,7 +343,6 @@ export const ExpensesPage = () => {
             Add Expense
           </Button>
           <Button
-            size="large"
             icon={<ReloadOutlined />}
             loading={isFetching}
             onClick={() => void refetch()}

@@ -28,7 +28,6 @@ import {
   BellRing,
   CalendarClock,
   CheckCircle2,
-  Target,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -234,43 +233,43 @@ export const LeadsPage = () => {
     },
     ...(!hideTrainerSelect
       ? [
-          {
-            title: 'Assigned Trainer',
-            dataIndex: 'assignedTo',
-            width: 210,
-            render: (_: unknown, record: Lead) => {
-              const branchCandidates = activeTrainers.filter((t) =>
-                trainerMatchesBranch(t, record.branchId),
-              );
-              return (
-                <div onClick={(e) => e.stopPropagation()}>
-                  <Select
-                    allowClear
-                    showSearch
-                    size="small"
-                    style={{ width: '100%' }}
-                    optionFilterProp="label"
-                    placeholder="Assign trainer"
-                    value={record.assignedTo ?? undefined}
-                    loading={
-                      assign.isPending && assign.variables?.leadId === record.id
-                    }
-                    onChange={(val) =>
-                      void assign.mutateAsync({
-                        leadId: record.id,
-                        assignedTo: val ?? null,
-                      })
-                    }
-                    options={branchCandidates.map((t) => ({
-                      value: t.id,
-                      label: `${t.name} (${trainerTypeLabel(t.trainerType)})`,
-                    }))}
-                  />
-                </div>
-              );
-            },
-          } as ColumnsType<Lead>[number],
-        ]
+        {
+          title: 'Assigned Trainer',
+          dataIndex: 'assignedTo',
+          width: 210,
+          render: (_: unknown, record: Lead) => {
+            const branchCandidates = activeTrainers.filter((t) =>
+              trainerMatchesBranch(t, record.branchId),
+            );
+            return (
+              <div onClick={(e) => e.stopPropagation()}>
+                <Select
+                  allowClear
+                  showSearch
+                  size="small"
+                  style={{ width: '100%' }}
+                  optionFilterProp="label"
+                  placeholder="Assign trainer"
+                  value={record.assignedTo ?? undefined}
+                  loading={
+                    assign.isPending && assign.variables?.leadId === record.id
+                  }
+                  onChange={(val) =>
+                    void assign.mutateAsync({
+                      leadId: record.id,
+                      assignedTo: val ?? null,
+                    })
+                  }
+                  options={branchCandidates.map((t) => ({
+                    value: t.id,
+                    label: `${t.name} (${trainerTypeLabel(t.trainerType)})`,
+                  }))}
+                />
+              </div>
+            );
+          },
+        } as ColumnsType<Lead>[number],
+      ]
       : []),
     {
       title: 'Stage',
@@ -368,32 +367,31 @@ export const LeadsPage = () => {
 
   return (
     <div className="emp">
-      <header className="emp__hero">
+      <header
+        className="emp__hero"
+        style={{ padding: '1rem 1.35rem', alignItems: 'center', borderRadius: 16 }}
+      >
         <div>
-          <p className="emp__kicker">Sales Pipeline</p>
-          <h1>Leads &amp; Follow-ups</h1>
-          <p className="emp__sub">
+          <p className="emp__kicker" style={{ marginBottom: 2 }}>
+            Sales Pipeline
+          </p>
+          <h1 style={{ fontSize: '1.45rem' }}>Leads &amp; Follow-ups</h1>
+          <p className="emp__sub" style={{ marginTop: 2, fontSize: '0.84rem' }}>
             Track inquiries, assign leads to trainers, log follow-ups, and monitor conversion reminders.
           </p>
         </div>
-        <div className="emp__hero-actions">
-          <div className="emp__hero-meta">
-            <Target size={18} style={{ color: '#ff5000' }} />
-            <div>
-              <strong>{summary?.conversionRate ?? 0}%</strong>
-              <span>conversion</span>
-            </div>
-          </div>
+        <div
+          className="emp__hero-actions"
+          style={{ flexWrap: 'nowrap', flexShrink: 0 }}
+        >
           <Button
             type="primary"
-            size="large"
             icon={<PlusOutlined />}
             onClick={() => openCreateModal()}
           >
             Add Lead
           </Button>
           <Button
-            size="large"
             icon={<ReloadOutlined />}
             loading={fetchingLeads || fetchingByTrainer}
             onClick={() => {
