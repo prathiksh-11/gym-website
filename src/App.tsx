@@ -20,9 +20,11 @@ import PromotionalOffers from './components/PromotionalOffers';
 
 import WhatsAppIcon from './components/WhatsAppIcon';
 
-const WHATSAPP_FREE_TRIAL_URL =
+const WHATSAPP_JOIN_URL =
   'https://wa.me/919148974009?text=' +
-  encodeURIComponent("Hi, I'd like to book a free trial at Game On Fitness.");
+  encodeURIComponent(
+    "Hi! I'm interested in joining Game On Fitness. Could you please help me get started?"
+  );
 
 function App() {
   const isMaintenanceMode = false;
@@ -68,16 +70,16 @@ function App() {
       <BackToTop />
 
       <a
-        href={WHATSAPP_FREE_TRIAL_URL}
+        href={WHATSAPP_JOIN_URL}
         target="_blank"
         rel="noopener noreferrer"
         className="whatsapp-fab group/wa fixed bottom-6 right-6 z-[9999] w-14 h-14 rounded-full bg-[#25D366] flex items-center justify-center text-white"
-        aria-label="Book free trial on WhatsApp"
+        aria-label="Chat on WhatsApp"
       >
         <span className="whatsapp-ping absolute inset-0 rounded-full bg-[#25D366]" />
         <WhatsAppIcon size={28} className="relative z-10" />
         <span className="absolute right-full mr-3 px-3 py-1.5 rounded-full bg-[#16181f] text-white text-xs font-semibold whitespace-nowrap opacity-0 translate-x-2 group-hover/wa:opacity-100 group-hover/wa:translate-x-0 transition-all duration-300 pointer-events-none">
-          Book Free Trial
+          Chat on WhatsApp
         </span>
       </a>
     </div>
