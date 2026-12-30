@@ -1,5 +1,4 @@
 import {
-  ClockCircleOutlined,
   DeleteOutlined,
   EditOutlined,
   PauseCircleOutlined,
@@ -13,13 +12,16 @@ import {
   Empty,
   Form,
   Input,
-  Pagination,
   Select,
+  Space,
+  Table,
   Tag,
   TimePicker,
+  Tooltip,
 } from 'antd';
+import type { ColumnsType } from 'antd/es/table';
 import dayjs, { type Dayjs } from 'dayjs';
-import { CalendarDays, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { PageSkeleton, confirmDelete } from '@/components/common';
 import { GroupClassBookingsDrawer } from '@/components/group-classes/GroupClassBookingsDrawer';
@@ -174,25 +176,183 @@ export const GroupClassList = () => {
     form.resetFields();
   };
 
-  if (isLoading && !items.length) return <PageSkeleton variant="cards" />;
+  if (isLoading && !items.length) return <PageSkeleton variant="list" />;
+
+  const columns: ColumnsType<GroupClass> = [
+    {
+      title: 'Class',
+      dataIndex: 'title',
+      key: 'title',
+      render: (title: string, record) => (
+        <div>
+          <div className="font-semibold text-neutral-900">{title}</div>
+          {record.description && (
+            <div className="text-xs text-neutral-500 line-clamp-1 max-w-xs">
+              {record.description}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      title: 'Branch',
+      dataIndex: 'branchName',
+      key: 'branchName',
+      render: (name: string) => (
+        <span className="font-medium text-neutral-700">
+          {shortBranch(name)}
+        </span>
+      ),
+    },
+    {
+      title: 'Category',
+      dataIndex: 'category',
+      key: 'category',
+      render: (category: string) => <Tag>{category}</Tag>,
+    },
+    {
+      title: 'Days',
+      dataIndex: 'daysOfWeek',
+      key: 'daysOfWeek',
+      render: (days: WeekDay[]) =>
+        days?.length ? (
+          <div className="flex flex-wrap gap-1">
+            {days.map((d) => (
+              <Tag key={d} style={{ margin: 0 }}>
+                {SHORT_DAY_LABEL[d]}
+              </Tag>
+            ))}
+          </div>
+        ) : (
+          <span className="text-xs text-neutral-400">—</span>
+        ),
+    },
+    {
+      title: 'Time',
+      key: 'time',
+      render: (_value, record) => (
+        <span className="whitespace-nowrap text-sm text-neutral-700">
+          {formatTime12h(record.startTime)} – {formatTime12h(record.endTime)}
+        </span>
+      ),
+    },
+    {
+      title: 'Next Session',
+      key: 'nextSession',
+      render: (_value, record) => {
+        const nextDate =
+          getNextClassDate(record.daysOfWeek) ?? dayjs().format('YYYY-MM-DD');
+        const nextBooked = record.bookingsByDate?.[nextDate] ?? 0;
+
+        return (
+          <div className="flex items-center gap-2 whitespace-nowrap">
+            <span className="text-xs text-neutral-500">
+              {formatClassDateChip(nextDate)}
+            </span>
+            <Button
+              size="small"
+              type="link"
+              icon={<Users size={13} />}
+              onClick={() => setBookingsFor(record)}
+              style={{ paddingInline: 4 }}
+            >
+              {nextBooked} joined
+            </Button>
+          </div>
+        );
+      },
+    },
+    {
+      title: 'Status',
+      dataIndex: 'status',
+      key: 'status',
+      render: (status: GroupClassStatus) => (
+        <Tag color={status === 'active' ? 'success' : 'default'}>
+          {status === 'active' ? 'Active' : 'Paused'}
+        </Tag>
+      ),
+    },
+    {
+      title: 'Actions',
+      key: 'actions',
+      align: 'right',
+      render: (_value, record) => (
+        <Space size={2}>
+          <Tooltip title="Edit">
+            <Button
+              type="text"
+              size="small"
+              icon={<EditOutlined />}
+              onClick={() => openEdit(record)}
+            />
+          </Tooltip>
+          <Tooltip title={record.status === 'active' ? 'Pause' : 'Resume'}>
+            <Button
+              type="text"
+              size="small"
+              icon={
+                record.status === 'active' ? (
+                  <PauseCircleOutlined />
+                ) : (
+                  <PlayCircleOutlined />
+                )
+              }
+              onClick={() =>
+                update.mutate({
+                  id: record.id,
+                  payload: {
+                    status: record.status === 'active' ? 'paused' : 'active',
+                  },
+                })
+              }
+            />
+          </Tooltip>
+          <Tooltip title="Delete">
+            <Button
+              type="text"
+              danger
+              size="small"
+              icon={<DeleteOutlined />}
+              onClick={() =>
+                confirmDelete({
+                  title: `Delete "${record.title}"?`,
+                  content: 'This removes the class from this branch.',
+                  onOk: () => remove.mutateAsync(record.id),
+                })
+              }
+            />
+          </Tooltip>
+        </Space>
+      ),
+    },
+  ];
 
   return (
-    <div className="evt">
-      <header className="evt__hero">
+    <div className="evt" style={{ gap: 14 }}>
+      <header
+        className="evt__hero"
+        style={{ padding: '16px 22px', marginBottom: 0 }}
+      >
         <div>
-          <p className="evt__kicker">Classes</p>
-          <h1>Group Classes</h1>
-          <p className="evt__sub">
+          <h1 style={{ margin: 0, fontSize: 22 }}>Group Classes</h1>
+          <p className="evt__sub" style={{ marginTop: 2 }}>
             Manage branch-wise group class timings for the customer app.
           </p>
         </div>
-        <div className="evt__hero-actions">
-          <div className="evt__hero-meta">
-            <CalendarDays size={18} />
-            <div>
-              <strong>{allClasses.length}</strong>
-              <span>classes</span>
-            </div>
+        <div className="evt__hero-actions" style={{ gap: 12 }}>
+          <div className="hidden sm:flex items-center gap-3 rounded-xl bg-white/80 px-3.5 py-1.5 border border-black/5 text-xs">
+            <span>
+              Total <strong className="text-sm ml-0.5">{allClasses.length}</strong>
+            </span>
+            <span className="text-neutral-300">|</span>
+            <span>
+              Active <strong className="text-sm ml-0.5">{activeCount}</strong>
+            </span>
+            <span className="text-neutral-300">|</span>
+            <span>
+              Branches{' '}
+              <strong className="text-sm ml-0.5">{branchCoverageCount}</strong>
+            </span>
           </div>
           <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
             Add Group Class
@@ -200,26 +360,10 @@ export const GroupClassList = () => {
         </div>
       </header>
 
-      <section className="evt__stats" aria-label="Group class stats">
-        <article className="evt-stat">
-          <span>Total classes</span>
-          <strong>{allClasses.length}</strong>
-        </article>
-        <article className="evt-stat">
-          <span>Active classes</span>
-          <strong>{activeCount}</strong>
-        </article>
-        <article className="evt-stat">
-          <span>Branches covered</span>
-          <strong>{branchCoverageCount}</strong>
-        </article>
-      </section>
-
-      <section className="evt__panel">
-        <div className="evt__toolbar">
+      <section className="evt__panel" style={{ padding: 16 }}>
+        <div className="evt__toolbar" style={{ marginBottom: 14 }}>
           <Input
             allowClear
-            size="large"
             prefix={<SearchOutlined />}
             placeholder="Search class or category…"
             className="evt__search"
@@ -228,7 +372,6 @@ export const GroupClassList = () => {
           />
           <Select
             allowClear
-            size="large"
             placeholder="All Days"
             className="evt__filter"
             value={selectedDay}
@@ -240,7 +383,6 @@ export const GroupClassList = () => {
           />
           <Select
             allowClear
-            size="large"
             placeholder="Status"
             className="evt__filter"
             value={params.status}
@@ -254,7 +396,6 @@ export const GroupClassList = () => {
             allowClear
             showSearch
             optionFilterProp="label"
-            size="large"
             placeholder="Branch"
             className="evt__filter evt__filter--wide"
             value={params.branchId}
@@ -266,138 +407,37 @@ export const GroupClassList = () => {
           />
         </div>
 
-        {!items.length ? (
-          <Empty description="No group classes found">
-            <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-              Add First Group Class
-            </Button>
-          </Empty>
-        ) : (
-          <div className="evt__grid">
-            {items.map((item) => {
-              const nextDate =
-                getNextClassDate(item.daysOfWeek) ??
-                dayjs().format('YYYY-MM-DD');
-              const nextBooked = item.bookingsByDate?.[nextDate] ?? 0;
-
-              return (
-                <article key={item.id} className="evt-card">
-                  <div className="evt-card__body" style={{ paddingTop: 18 }}>
-                    <div className="flex items-start justify-between gap-2 mb-2">
-                      <div className="evt-card__branches" style={{ margin: 0 }}>
-                        <em>{shortBranch(item.branchName)}</em>
-                        <em>{item.category}</em>
-                      </div>
-                      <Tag
-                        color={item.status === 'active' ? 'success' : 'default'}
-                        style={{ margin: 0 }}
-                      >
-                        {item.status === 'active' ? 'Active' : 'Paused'}
-                      </Tag>
-                    </div>
-
-                    <h3>{item.title}</h3>
-                    <p className="evt-card__desc">
-                      {item.description || 'No notes added'}
-                    </p>
-
-                    {item.daysOfWeek.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mb-2">
-                        {item.daysOfWeek.map((day) => (
-                          <Tag key={day} style={{ margin: 0 }}>
-                            {SHORT_DAY_LABEL[day]}
-                          </Tag>
-                        ))}
-                      </div>
-                    )}
-
-                    <div className="evt-card__meta">
-                      <span>
-                        <ClockCircleOutlined />
-                        {formatTime12h(item.startTime)} –{' '}
-                        {formatTime12h(item.endTime)}
-                      </span>
-                    </div>
-
-                    <div className="evt-card__slots">
-                      <div>
-                        <CalendarDays size={14} />
-                        <span>Next: {formatClassDateChip(nextDate)}</span>
-                      </div>
-                      <strong>{nextBooked} joined</strong>
-                    </div>
-
-                    <div className="evt-card__actions">
-                      <Button
-                        type="text"
-                        className="evt-card__who"
-                        icon={<Users size={15} />}
-                        onClick={() => setBookingsFor(item)}
-                      >
-                        Joined ({nextBooked})
-                      </Button>
-                      <Button
-                        type="text"
-                        icon={<EditOutlined />}
-                        onClick={() => openEdit(item)}
-                      >
-                        Edit
-                      </Button>
-                      <Button
-                        type="text"
-                        icon={
-                          item.status === 'active' ? (
-                            <PauseCircleOutlined />
-                          ) : (
-                            <PlayCircleOutlined />
-                          )
-                        }
-                        onClick={() =>
-                          update.mutate({
-                            id: item.id,
-                            payload: {
-                              status:
-                                item.status === 'active' ? 'paused' : 'active',
-                            },
-                          })
-                        }
-                      >
-                        {item.status === 'active' ? 'Pause' : 'Resume'}
-                      </Button>
-                      <Button
-                        type="text"
-                        danger
-                        icon={<DeleteOutlined />}
-                        onClick={() =>
-                          confirmDelete({
-                            title: `Delete "${item.title}"?`,
-                            content:
-                              'This removes the class from this branch.',
-                            onOk: () => remove.mutateAsync(item.id),
-                          })
-                        }
-                      >
-                        Delete
-                      </Button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-
-        {total > (params.pageSize ?? 12) && (
-          <div className="flex justify-end mt-4">
-            <Pagination
-              current={params.page ?? 1}
-              pageSize={params.pageSize ?? 12}
-              total={total}
-              onChange={(p) => setPage(p)}
-              showSizeChanger={false}
-            />
-          </div>
-        )}
+        <Table
+          rowKey="id"
+          columns={columns}
+          dataSource={items}
+          loading={isLoading}
+          scroll={{ x: 860 }}
+          locale={{
+            emptyText: (
+              <Empty description="No group classes found">
+                <Button
+                  type="primary"
+                  icon={<PlusOutlined />}
+                  onClick={openCreate}
+                >
+                  Add First Group Class
+                </Button>
+              </Empty>
+            ),
+          }}
+          pagination={
+            total > (params.pageSize ?? 12)
+              ? {
+                  current: params.page ?? 1,
+                  pageSize: params.pageSize ?? 12,
+                  total,
+                  onChange: (p) => setPage(p),
+                  showSizeChanger: false,
+                }
+              : false
+          }
+        />
       </section>
 
       <Drawer

@@ -986,6 +986,22 @@ export interface ReportStaffCounts {
 export interface ReportTrainerAttendance {
   presentDays: number;
   totalDays: number;
+  scheduledDays: number;
+  presentFullDays: number;
+  halfDays: number;
+  shortDays: number;
+  absentDays: number;
+  weeklyOffDays: number;
+  holidayDays: number;
+  paidLeaveDays: number;
+  lopLeaveDays: number;
+  otWorkedDays: number;
+  missedCheckoutCount: number;
+  lateCount: number;
+  totalLateMinutes: number;
+  earlyExitCount: number;
+  approvedOtMinutes: number;
+  hasShiftSchedule: boolean;
   attendanceDisplay: string;
   attendancePercentage: number;
 }

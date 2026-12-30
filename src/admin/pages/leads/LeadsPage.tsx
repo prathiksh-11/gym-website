@@ -71,7 +71,7 @@ export const LeadsPage = () => {
   const [conversionFilter, setConversionFilter] = useState<string>('all');
   const [reminderFilter, setReminderFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
-  const [showRemindersStrip, setShowRemindersStrip] = useState(true);
+  const [showRemindersStrip, setShowRemindersStrip] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingLead, setEditingLead] = useState<Lead | null>(null);
@@ -372,16 +372,16 @@ export const LeadsPage = () => {
   }
 
   return (
-    <div className="emp">
+    <div className="emp" style={{ gap: 12 }}>
       <PageHeader
         title="Leads &amp; Follow-ups"
-        subtitle="Track inquiries, assign leads to trainers, log follow-ups, and monitor conversion reminders."
+        subtitle="Track inquiries, assign leads, and manage today's follow-ups."
         statsLoading={loadingLeads && !summary}
         stats={[
           { label: 'Total Leads', value: summary?.total ?? 0 },
-          { label: 'In Pipeline', value: (summary?.newCount ?? 0) + (summary?.inProgress ?? 0), tone: 'blue' },
+          { label: 'In Pipeline', value: summary?.inProgress ?? 0, tone: 'blue' },
           { label: 'Converted', value: summary?.converted ?? 0, tone: 'green' },
-          { label: 'Overdue / Due Today', value: (summary?.overdue ?? 0) + (summary?.dueToday ?? 0), tone: 'red' },
+          { label: 'Due Today', value: (summary?.overdue ?? 0) + (summary?.dueToday ?? 0), tone: 'red' },
           { label: 'Unassigned', value: summary?.unassigned ?? 0, tone: 'orange' },
         ]}
         extra={
@@ -411,6 +411,7 @@ export const LeadsPage = () => {
       {reminderActionableCount > 0 ? (
         <section
           className="lead-reminders"
+          style={{ padding: '10px 14px' }}
         >
           <div
             style={{
@@ -418,35 +419,36 @@ export const LeadsPage = () => {
               flexWrap: 'wrap',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: 12,
+              gap: 10,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <BellRing size={20} color="#e04800" style={{ flexShrink: 0 }} />
-              <div>
-                <div style={{ fontWeight: 700, fontSize: 14.5, color: '#16181f' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <BellRing size={17} color="#e04800" style={{ flexShrink: 0 }} />
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 }}>
+                <span style={{ fontWeight: 700, fontSize: 13.5, color: '#16181f' }}>
                   {reminderActionableCount} follow-ups need attention
-                </div>
-                <div style={{ fontSize: 12.5, color: '#6f7685' }}>
-                  {remindersData?.counts.overdue ?? 0} overdue ·{' '}
+                </span>
+                <span style={{ fontSize: 12, color: '#6f7685' }}>
                   {remindersData?.counts.dueToday ?? 0} due today ·{' '}
                   {remindersData?.counts.upcoming ?? 0} upcoming in 48h
-                </div>
+                </span>
               </div>
             </div>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-              <Button
-                size="small"
-                danger={(remindersData?.counts.overdue ?? 0) > 0}
-                type={reminderFilter === 'overdue' ? 'primary' : 'default'}
-                onClick={() => {
-                  setViewMode('all');
-                  setReminderFilter(reminderFilter === 'overdue' ? 'all' : 'overdue');
-                }}
-              >
-                Overdue ({remindersData?.counts.overdue ?? 0})
-              </Button>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+              {(remindersData?.counts.overdue ?? 0) > 0 && (
+                <Button
+                  size="small"
+                  danger
+                  type={reminderFilter === 'overdue' ? 'primary' : 'default'}
+                  onClick={() => {
+                    setViewMode('all');
+                    setReminderFilter(reminderFilter === 'overdue' ? 'all' : 'overdue');
+                  }}
+                >
+                  Overdue ({remindersData?.counts.overdue ?? 0})
+                </Button>
+              )}
               <Button
                 size="small"
                 type={reminderFilter === 'due_today' ? 'primary' : 'default'}
@@ -470,6 +472,7 @@ export const LeadsPage = () => {
               <Button
                 size="small"
                 type="link"
+                style={{ paddingInline: 4 }}
                 onClick={() => setShowRemindersStrip((prev) => !prev)}
               >
                 {showRemindersStrip ? 'Hide queue' : 'Show queue'}
@@ -571,8 +574,8 @@ export const LeadsPage = () => {
           style={{
             display: 'flex',
             flexDirection: 'column',
-            gap: 12,
-            marginBottom: 16,
+            gap: 8,
+            marginBottom: 12,
           }}
         >
           {/* Row 1: View mode switcher + Search */}
@@ -580,13 +583,12 @@ export const LeadsPage = () => {
             style={{
               display: 'flex',
               flexWrap: 'wrap',
-              gap: 12,
+              gap: 10,
               alignItems: 'center',
               justifyContent: 'space-between',
             }}
           >
             <Segmented
-              size="large"
               value={viewMode}
               onChange={(v) => setViewMode(v as ViewMode)}
               options={[
@@ -603,7 +605,6 @@ export const LeadsPage = () => {
 
             <Input
               allowClear
-              size="large"
               prefix={<SearchIcon className="admin-icon" />}
               placeholder={
                 viewMode === 'by_trainer'
@@ -612,7 +613,7 @@ export const LeadsPage = () => {
               }
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              style={{ flex: '1 1 280px', maxWidth: 380 }}
+              style={{ flex: '1 1 260px', maxWidth: 360 }}
             />
           </div>
 
@@ -620,12 +621,11 @@ export const LeadsPage = () => {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-              gap: 10,
+              gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+              gap: 8,
             }}
           >
             <Select
-              size="large"
               value={branchFilter}
               onChange={setBranchFilter}
               options={[
@@ -639,7 +639,6 @@ export const LeadsPage = () => {
 
             {viewMode === 'all' ? (
               <Select
-                size="large"
                 showSearch
                 optionFilterProp="label"
                 value={assignedFilter}
@@ -656,7 +655,6 @@ export const LeadsPage = () => {
             ) : null}
 
             <Select
-              size="large"
               value={statusFilter}
               onChange={setStatusFilter}
               options={[
@@ -666,7 +664,6 @@ export const LeadsPage = () => {
             />
 
             <Select
-              size="large"
               value={conversionFilter}
               onChange={setConversionFilter}
               options={[
@@ -676,7 +673,6 @@ export const LeadsPage = () => {
             />
 
             <Select
-              size="large"
               value={reminderFilter}
               onChange={setReminderFilter}
               options={[

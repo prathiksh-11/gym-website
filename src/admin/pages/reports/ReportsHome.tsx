@@ -1023,12 +1023,33 @@ const AttendanceTab = ({
 
                     <div className="rpt-att-card__body">
                       <div className="rpt-att-card__stat">
-                        <span>Present days</span>
+                        <span>
+                          {t.attendance.hasShiftSchedule
+                            ? 'Present / Sched.'
+                            : 'Present days'}
+                        </span>
                         <strong>{t.attendance.attendanceDisplay}</strong>
                       </div>
                       <div className="rpt-att-card__stat">
                         <span>Hours</span>
                         <strong>{t.workingHours || '00:00'}</strong>
+                      </div>
+                      <div className="rpt-att-card__stat">
+                        <span>Absent / Leave</span>
+                        <strong>
+                          {t.attendance.absentDays} /{' '}
+                          {t.attendance.paidLeaveDays +
+                            t.attendance.lopLeaveDays}
+                        </strong>
+                      </div>
+                      <div className="rpt-att-card__stat">
+                        <span>Late / OT</span>
+                        <strong>
+                          {t.attendance.lateCount} /{' '}
+                          {t.attendance.approvedOtMinutes > 0
+                            ? `${Math.floor(t.attendance.approvedOtMinutes / 60)}h ${t.attendance.approvedOtMinutes % 60}m`
+                            : '0m'}
+                        </strong>
                       </div>
                     </div>
 

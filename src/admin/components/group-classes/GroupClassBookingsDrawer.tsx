@@ -1,4 +1,4 @@
-import { CheckOutlined, SearchOutlined, UndoOutlined } from '@ant-design/icons';
+import { SearchOutlined } from '@ant-design/icons';
 import {
   Avatar,
   Button,
@@ -7,14 +7,10 @@ import {
   Empty,
   Input,
   Skeleton,
-  Tag,
 } from 'antd';
 import dayjs from 'dayjs';
 import { useEffect, useMemo, useState } from 'react';
-import {
-  useGroupClassBookings,
-  useGroupClassMutations,
-} from '@/hooks/useGroupClasses';
+import { useGroupClassBookings } from '@/hooks/useGroupClasses';
 import type { GroupClass, GroupClassBooking } from '@/types';
 import { formatDateTime } from '@/utils/format';
 import {
@@ -34,12 +30,6 @@ const matches = (booking: GroupClassBooking, text: string) =>
   `${booking.name} ${booking.mobile ?? ''} ${booking.branchName ?? ''}`
     .toLowerCase()
     .includes(text.trim().toLowerCase());
-
-const statusTagColor = (status: GroupClassBooking['status']) => {
-  if (status === 'attended') return 'success';
-  if (status === 'cancelled') return 'default';
-  return 'processing';
-};
 
 export const GroupClassBookingsDrawer = ({
   groupClass,
@@ -65,7 +55,7 @@ export const GroupClassBookingsDrawer = ({
 
   const occurrenceDates = useMemo(
     () =>
-      groupClass ? getClassOccurrenceDates(groupClass.daysOfWeek, 2, 4) : [],
+      groupClass ? getClassOccurrenceDates(groupClass.daysOfWeek, 1, 2) : [],
     [groupClass],
   );
 
@@ -73,11 +63,8 @@ export const GroupClassBookingsDrawer = ({
     groupClass?.id,
     selectedDate,
   );
-  const { updateBookingStatus } = useGroupClassMutations();
 
-  const bookings = data ?? [];
-  const activeBookings = bookings.filter((b) => b.status !== 'cancelled');
-  const attendedCount = bookings.filter((b) => b.status === 'attended').length;
+  const bookings = (data ?? []).filter((b) => b.status !== 'cancelled');
   const shown = bookings.filter((b) => matches(b, search));
 
   const renderList = () => {
@@ -92,7 +79,7 @@ export const GroupClassBookingsDrawer = ({
     if (!bookings.length) {
       return (
         <Empty
-          description={`No members joined for ${formatClassDateChip(selectedDate)}`}
+          description={`No members registered for ${formatClassDateChip(selectedDate)}`}
         />
       );
     }
@@ -108,42 +95,9 @@ export const GroupClassBookingsDrawer = ({
             <div className="evt-who__member">
               <strong>{b.name}</strong>
               {b.mobile && <a href={`tel:${b.mobile}`}>{b.mobile}</a>}
-              <span>
-                Joined {b.bookedAt ? formatDateTime(b.bookedAt) : '—'}
-              </span>
             </div>
             <div className="evt-who__paid">
-              <Tag color={statusTagColor(b.status)} style={{ margin: 0 }}>
-                {b.status === 'attended'
-                  ? 'Attended'
-                  : b.status === 'cancelled'
-                    ? 'Cancelled'
-                    : 'Booked'}
-              </Tag>
-              {groupClass && b.status !== 'cancelled' && (
-                <Button
-                  size="small"
-                  type={b.status === 'attended' ? 'default' : 'primary'}
-                  ghost={b.status !== 'attended'}
-                  icon={
-                    b.status === 'attended' ? (
-                      <UndoOutlined />
-                    ) : (
-                      <CheckOutlined />
-                    )
-                  }
-                  loading={updateBookingStatus.isPending}
-                  onClick={() =>
-                    updateBookingStatus.mutate({
-                      classId: groupClass.id,
-                      bookingId: b.id,
-                      status: b.status === 'attended' ? 'booked' : 'attended',
-                    })
-                  }
-                >
-                  {b.status === 'attended' ? 'Undo' : 'Check in'}
-                </Button>
-              )}
+              <span>{b.bookedAt ? formatDateTime(b.bookedAt) : '—'}</span>
             </div>
           </li>
         ))}
@@ -156,7 +110,7 @@ export const GroupClassBookingsDrawer = ({
       title="Registered Members"
       open={Boolean(groupClass)}
       onClose={onClose}
-      width={540}
+      width={520}
       destroyOnHidden
     >
       {groupClass && (
@@ -173,45 +127,48 @@ export const GroupClassBookingsDrawer = ({
             </p>
           </div>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="text-xs font-medium text-neutral-500 uppercase tracking-wide">
-                Select Class Date
+              <span className="text-xs font-medium text-neutral-600">
+                Class Date
               </span>
               <DatePicker
                 size="small"
                 allowClear={false}
+                format="ddd, DD MMM YYYY"
                 value={dayjs(selectedDate, 'YYYY-MM-DD')}
                 onChange={(d) => {
                   if (d) setSelectedDate(d.format('YYYY-MM-DD'));
                 }}
               />
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {occurrenceDates.map((dateStr) => {
-                const isSelected = dateStr === selectedDate;
-                return (
-                  <Button
-                    key={dateStr}
-                    size="small"
-                    type={isSelected ? 'primary' : 'default'}
-                    onClick={() => setSelectedDate(dateStr)}
-                  >
-                    {formatClassDateChip(dateStr)}
-                  </Button>
-                );
-              })}
-            </div>
+            {occurrenceDates.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {occurrenceDates.map((dateStr) => {
+                  const isSelected = dateStr === selectedDate;
+                  return (
+                    <Button
+                      key={dateStr}
+                      size="small"
+                      type={isSelected ? 'primary' : 'default'}
+                      onClick={() => setSelectedDate(dateStr)}
+                    >
+                      {formatClassDateChip(dateStr)}
+                    </Button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <dl className="evt-who__totals">
             <div>
-              <dt>Joined</dt>
-              <dd>{activeBookings.length}</dd>
+              <dt>Total Registered</dt>
+              <dd>{bookings.length}</dd>
             </div>
             <div>
-              <dt>Attended</dt>
-              <dd>{attendedCount}</dd>
+              <dt>For Date</dt>
+              <dd>{dayjs(selectedDate, 'YYYY-MM-DD').format('DD MMM YYYY')}</dd>
             </div>
           </dl>
 
